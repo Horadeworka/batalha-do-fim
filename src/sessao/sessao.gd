@@ -1,0 +1,346 @@
+extends Node
+
+signal changed
+signal opened
+signal closed(reason: String)
+const Sala = preload("sala.gd")
+const MatchState = preload("../partida/partida.gd")
+const PORT = 38427
+var lan := preload("lan.gd").new()
+var room := Sala.new()
+var peer: ENetMultiplayerPeer
+var host := false
+var searching := false
+var joining := false
+var active := false
+var pending := false
+var nick := ""
+var host_nick := ""
+var code := ""
+var notice := ""
+var me := 1
+var deadline := 0
+var next_ping := 0
+var seen := {}
+var countdown := 0
+var game
+var ack_at := 0
+var elapsed := 0
+var lost := false
+var leaving := false
+
+func _ready():
+	multiplayer.connected_to_server.connect(_connected)
+	multiplayer.connection_failed.connect(_failed)
+	multiplayer.server_disconnected.connect(_lost)
+	multiplayer.peer_disconnected.connect(_disconnect)
+	multiplayer.peer_connected.connect(_incoming)
+
+func stop():
+	lan.close()
+	searching = false
+	joining = false
+	active = false
+	host = false
+	pending = false
+	lost = false
+	game = null
+	ack_at = 0
+	seen.clear()
+	room = Sala.new()
+	if peer:
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+		peer.close()
+		peer = null
+
+func leave():
+	if leaving:
+		return
+	if active and not lost:
+		leaving = true
+		lan.close()
+		if host:
+			_finish.rpc("O anfitrião fechou a sala.")
+		else:
+			_depart.rpc_id(1)
+		peer.host.flush()
+		# ENet descarta pacotes pendentes se o transporte for fechado no mesmo quadro.
+		await get_tree().create_timer(0.25).timeout
+		leaving = false
+	stop()
+
+func create(name_input: String):
+	if peer or not Sala.valid(name_input):
+		return
+	nick = name_input
+	peer = ENetMultiplayerPeer.new()
+	var bound := lan.open(true)
+	if bound:
+		peer.set_bind_ip(lan.ip)
+	if not bound or peer.create_server(PORT,16) != OK:
+		stop()
+		report("Verifique a rede e as portas UDP. Tente criar novamente.")
+		return
+	host = true
+	active = true
+	me = 1
+	host_nick = nick
+	code = Crypto.new().generate_random_bytes(8).hex_encode()
+	multiplayer.server_relay = false
+	multiplayer.multiplayer_peer = peer
+	room.join(1,nick,lan.ip)
+	notice = ""
+	opened.emit()
+
+func search(name_input: String):
+	if joining or active or not Sala.valid(name_input):
+		return
+	nick = name_input
+	searching = lan.open(false)
+	elapsed = Time.get_ticks_msec() + 2300
+	report("Procurando salas…" if searching else "Rede indisponível. Verifique a conexão e atualize.")
+
+func connect_room(key: String):
+	if joining or not searching or not lan.rooms.has(key):
+		return
+	code = key
+	joining = true
+	deadline = Time.get_ticks_msec() + 5000
+	peer = ENetMultiplayerPeer.new()
+	peer.set_bind_ip(lan.ip)
+	if peer.create_client(lan.rooms[key].ip, PORT) != OK:
+		_failed()
+		return
+	multiplayer.multiplayer_peer = peer
+	report("Conectando…")
+
+func report(msg: String):
+	notice = msg
+	changed.emit()
+
+func _failed():
+	if joining:
+		_finish("Sala sem resposta ou encerrada. Atualize a busca.")
+
+func _connected():
+	if joining:
+		me = multiplayer.get_unique_id()
+		_join.rpc_id(1,code,nick)
+
+func _incoming(id: int):
+	if host:
+		seen[id] = Time.get_ticks_msec()
+
+func _lost():
+	if leaving:
+		return
+	if joining:
+		_failed()
+	elif active:
+		lost = true
+		report("Anfitrião sem resposta. Aguardando reconexão…")
+
+func _disconnect(id: int):
+	if host and not leaving and room.players.has(id):
+		_mark(id,true)
+
+@rpc("authority","reliable")
+func _finish(reason: String):
+	var retry := joining
+	stop()
+	if retry:
+		search(nick)
+		report(reason)
+	else:
+		closed.emit(reason)
+
+@rpc("any_peer","reliable")
+func _join(key: String, name_input: String):
+	if not host or leaving:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	var error := "A sala foi encerrada."
+	var old_ids := room.players.keys()
+	if code == key:
+		error = room.join(id,name_input,peer.get_peer(id).get_remote_address())
+	if error != "":
+		_finish.rpc_id(id,error)
+	else:
+		for old_id in old_ids:
+			if not room.players.has(old_id) and multiplayer.get_peers().has(old_id):
+				_finish.rpc_id(old_id,"Seu apelido reconectou em outra sessão.")
+		seen[id] = Time.get_ticks_msec()
+		_sync()
+
+@rpc("any_peer","reliable")
+func _depart():
+	if host:
+		var id := multiplayer.get_remote_sender_id()
+		if room.players.has(id):
+			_remove(id)
+
+func _remove(id: int):
+	var name_left = room.players[id].nick
+	room.players.erase(id)
+	seen.erase(id)
+	room.reset()
+	_sync(name_left + " saiu da sala.")
+
+func _mark(id: int, offline: bool):
+	if room.players[id].offline == offline:
+		return
+	room.players[id].offline = offline
+	room.reset()
+	_sync(room.players[id].nick + (" sem resposta." if offline else " reconectou."))
+
+func act(action: String):
+	if not active or pending or lost:
+		return
+	if host:
+		_apply(1,action,room.revision)
+	else:
+		pending = true
+		_request.rpc_id(1,action,room.revision)
+		changed.emit()
+
+@rpc("any_peer","reliable")
+func _request(action: String, version: int):
+	if host:
+		_apply(multiplayer.get_remote_sender_id(),action,version)
+
+func _apply(id: int, action: String, version: int):
+	if not room.players.has(id):
+		return
+	var ok := room.act(id,action,version)
+	if ok and action == "start":
+		deadline = Time.get_ticks_msec()+5000
+		countdown = 5
+	var msg := "Início cancelado." if ok and action == "cancel" else ""
+	if not ok:
+		msg = "A sala mudou. Confira e tente novamente."
+	_sync(msg,id)
+
+func _sync(msg := "", response := 0):
+	for id in multiplayer.get_peers():
+		if room.players.has(id):
+			_snapshot.rpc_id(id,code,host_nick,room.players,room.phase,room.revision,room.round_id,room.ready,countdown,msg,response)
+	_update(msg)
+
+@rpc("authority","reliable")
+func _snapshot(key: String, creator: String, players: Dictionary, phase: String, revision: int, token: int, ready: Dictionary, seconds: int, msg: String, response: int):
+	if leaving or key != code or not players.has(me) or revision < room.revision:
+		return
+	host_nick = creator
+	room.players = players
+	room.phase = phase
+	room.revision = revision
+	room.round_id = token
+	room.ready = ready
+	countdown = seconds
+	if response == me or phase != "lobby":
+		pending = false
+	if joining:
+		joining = false
+		searching = false
+		lan.close()
+		active = true
+		seen[1] = Time.get_ticks_msec()
+		opened.emit()
+	_update(msg)
+
+func _update(msg: String):
+	if room.phase == "loading":
+		if not room.ready.has(me) and ack_at == 0:
+			ack_at = Time.get_ticks_msec()+350
+	else:
+		ack_at = 0
+		if room.phase == "prepared":
+			game = MatchState.new(code,room.round_id,room.players)
+		else:
+			game = null
+	report(msg)
+
+@rpc("any_peer","reliable")
+func _confirm(token: int):
+	if host and room.confirm(multiplayer.get_remote_sender_id(),token):
+		_sync()
+
+@rpc("any_peer","unreliable")
+func _pulse():
+	var id := multiplayer.get_remote_sender_id()
+	if host and room.players.has(id):
+		seen[id] = Time.get_ticks_msec()
+		_mark(id,false)
+	elif not host and id == 1 and active:
+		seen[1] = Time.get_ticks_msec()
+		if lost:
+			lost = false
+			report("")
+
+func _process(_delta):
+	if leaving:
+		return
+	var now := Time.get_ticks_msec()
+	if host or (searching and not joining):
+		var offer := {}
+		if host and room.phase == "lobby" and (room.players.size()<4 or room.players.values().any(func(p): return p.offline)):
+			offer = {id=code,nick=host_nick}
+		var result := lan.poll(now,host,offer)
+		if searching:
+			if result < 0:
+				searching = false
+				report("Falha de rede. Atualize a busca.")
+			elif result or (elapsed and now >= elapsed):
+				elapsed = 0
+				report("Nenhuma sala encontrada." if lan.rooms.is_empty() else "")
+	if joining and now >= deadline:
+		_failed()
+	if not active:
+		return
+	if now >= next_ping:
+		next_ping = now + 300
+		if host:
+			_pulse.rpc()
+		elif peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_pulse.rpc_id(1)
+	if host:
+		for id in seen.keys():
+			var age = now - seen[id]
+			if age >= 5000:
+				if room.players.has(id):
+					if multiplayer.get_peers().has(id):
+						_finish.rpc_id(id,"Você foi removido por falta de resposta.")
+					_remove(id)
+					continue
+				else:
+					seen.erase(id)
+				if multiplayer.get_peers().has(id):
+					peer.disconnect_peer(id)
+			elif age >= 1200 and room.players.has(id):
+				_mark(id,true)
+		if room.phase == "countdown":
+			var seconds := ceili((deadline-now)/1000.0)
+			if seconds <= 0:
+				room.phase = "loading"
+				deadline = now+10000
+				_sync()
+			elif seconds != countdown:
+				countdown = seconds
+				_sync()
+		elif room.phase == "loading" and now >= deadline:
+			room.reset()
+			_sync("Tempo de carregamento esgotado. Tente novamente.")
+	else:
+		var silence = now - seen[1]
+		if silence >= 5000:
+			_finish("Conexão com o anfitrião perdida.")
+			return
+		if silence >= 1200 and not lost:
+			_lost()
+	if ack_at and now >= ack_at:
+		ack_at = 0
+		if host:
+			if room.confirm(1,room.round_id):
+				_sync()
+		elif not lost:
+			_confirm.rpc_id(1,room.round_id)

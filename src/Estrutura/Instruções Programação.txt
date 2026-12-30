@@ -1,0 +1,19 @@
+-> O jogo deve ser feito na plataforma Godot
+
+-> O jogo deve funcionar com um host que será o jogador que criou a sala. Sendo os demais jogadores clientes.
+
+-> Nunca duplique informações e descrições, dados devem ser centralizados, por exemplo, deve haver uma pasta balanceamento, que concentra os arquivos com os valores dos personagens (dano, vida, descrição do personagem e demais atributos). Para que ao balancear os números do jogo a informação só precise ser alterada em um único lugar.
+
+->Utilize testes unitários para garantir os funcionamentos das features
+
+-> A parte de batalha e gerenciamento devem ser bem definidas e separadas. Mantendo Apenas Input/Output de comunicação entre elas
+
+-> Os arquivos de frontend do jogo também devem estar separados do motor do jogo e seu backend. Se comunicando por chamadas.
+
+-> O gerenciamento das páginas em que o jogador está devem ser controladas por um único motor. 
+
+-> Use Principais Estruturas.txt como referência para decidir qual módulo é dono de cada estado. Combine os contratos entre módulos antes de alterar seus consumidores.
+
+-> Para o lobby LAN, use o host como autoridade sobre a composição da sala e a validação do início. Os clientes solicitam ações e exibem o estado confirmado pelo host.
+
+-> Teste as regras que independem da interface e da rede, como a condição de início da partida. Valide conexão e sincronização separadamente com instâncias de host e cliente.

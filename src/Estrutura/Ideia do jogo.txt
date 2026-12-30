@@ -1,0 +1,22 @@
+-> Jogo Lan
+-> Jogo 2x2 (Dois jogadores contra outros dois em Lan)
+-> Parecido com um RTS, mas um membro do time é responsável pelo gerenciamento da base e o outro pelo combate.
+
+-> O jogador de combate será chamado CombatPlayer
+-> O jogador do gerenciamento será chamado de MngPlayer
+
+-> O CombatPlayer não interfere nos assuntos de gerenciamento
+-> O MngPlayer não controla unidades ou participa ativamente do combate
+-> Eles devem apenas poder visualizar as informações do parceiro
+
+-> O jogo funciona por partidas 2v2 sem manter nenhum progresso entre elas.
+
+Decisões para a fase de partida
+
+- Ao detectar um jogador com perda de conexão o jogo deve ser imediatamente pausado. E deve ser possível entrar em uma sala em andamento (durante a partida) caso a mesma esteja pausada
+- A vitória de uma partida acontece quando o CombatPlayer consegue destruir o portão do castelo do outro CombatPlayer, ideia equivalente ao Nexus de League of Legends, mas representado por um portão
+- O MngPlayer cumpre as funções ligadas ao motor de gerenciamento, o CombatPlayer as ligadas ao motor de combate.
+O MngPlayer pode visualizar o campo de batalha, mas não controla nenhuma unidade nele
+O CombatPlayer pode visualizar todas as variaveis presentes no "Feudo", como uma lista ex: nivel das construções, recursos (madeira, ferro, pedra, comida, etc), etc
+Uma ação recebida para a função errada deve ser recusada pelo módulo responsável.
+- Ao começar outra partida, iniciar um novo estado de batalha e gerenciamento. Limpar comandos pendentes e impedir que mensagens atrasadas da partida anterior alterem o novo estado.

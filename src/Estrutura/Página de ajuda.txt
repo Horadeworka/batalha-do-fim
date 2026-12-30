@@ -1,0 +1,7 @@
+A página de ajuda deve mostrar os recursos, personagens suas descrições.
+Tome cuidado para não duplicar informações, a página de ajuda deve puxar informações e descrições do próprio jogo, para que elas se atualizem sozinhas.
+
+Casos de exceção
+
+- Se o catálogo estiver vazio ou indisponível, mostre uma mensagem adequada e mantenha a navegação de volta disponível.
+- Se uma entrada estiver incompleta, preserve as demais entradas válidas e aponte no registro do jogo qual ID e campo precisam ser corrigidos na fonte.

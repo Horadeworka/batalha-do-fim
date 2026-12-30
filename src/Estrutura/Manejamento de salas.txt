@@ -1,0 +1,37 @@
+-> Toda sala deve possuir um identificador ID e manter uma lista dos jogadores e do seu IP.
+-> Ao buscar salas deve ser buscado na lan as salas validas e dar a opção de se conectar.
+-> Os nomes das salas sempre serão: "Sala de {nickname do jogador}"
+-> A sala deve mostrar todos os jogadores com seus IPs e permitir que cada jogador troque de time e sua posição (CombatPlayer ou MngPlayer).
+-> A sala deve poder ser iniciada quando houver exatamente 2 players em cada time
+-> Os dois times devem poder ser identificados visualmente como Time Azul e Time Vermelho
+
+Critérios de aceite
+
+- Um cliente encontra uma sala válida na LAN e pode solicitar entrada.
+- Mudanças aceitas pelo host na lista de jogadores, nos times e nas funções aparecem para os participantes da sala.
+- O início fica indisponível enquanto algum time tiver menos ou mais de dois jogadores. O host valida essa condição ao receber a solicitação de início.
+
+- Cada time precisa ter exatamente um CombatPlayer e um MngPlayer para iniciar 
+Ao ocupar uma função já escolhida, ficam dois jogadores com a mesma função, mas o iniciar fica bloqueado.
+- Apenas o dono da sala pode iniciar a partida.
+- Caso um jogador se desconecte de uma sala, um aviso deve aparecer, e após 5 segundos sem resposta ele é removido da sala. Podendo entrar novamente mais tarde.
+- Salas sem nenhum jogador com resposta devem ser removidas.
+- Caso o host seja removido da sala ela é fechada junto com ele, voltando todos jogadores ao menu principal
+
+Casos de exceção no lobby
+
+- Uma sala pode lotar, fechar ou começar a carregar enquanto aparece na busca. O host revalida a entrada ao receber o pedido. Se a conexão ou a entrada falhar, o cliente permanece na busca, recebe o motivo e pode atualizar a lista.
+- Salas que têm o mesmo nome devem aparecer separadamente pelo ID. Anúncios repetidos do mesmo ID atualizam a entrada existente. O prazo para retirar anúncios da busca deve ser 10 segundos. A tolerância de 5 segundos vale para jogadores na sala.
+- O host aplica pedidos de entrada, troca de time ou função e início em sequência. Ao iniciar, revalida o elenco confirmado e congela times e funções durante o carregamento. Cliques repetidos usam a operação em andamento. Se uma solicitação perder a corrida para outra mudança, o cliente recebe o estado atualizado.
+- Enquanto um jogador estiver sem resposta, mantenha-o visível com um aviso e bloqueie o início. Se a comunicação voltar antes de completar 5 segundos sem resposta, limpe o aviso e preserve seu lugar na sala. Após a remoção, a entrada é uma nova solicitação e depende de vaga e do estado da sala.
+- Se o host fechar a sala voluntariamente, os clientes voltam ao menu principal com um aviso. Se ele desaparecer sem enviar um fechamento, cada cliente aplica o prazo de 5 segundos e volta ao menu por conta própria.
+
+- um time pode ficar temporariamente com mais de dois jogadores durante trocas, mesmo com quatro vagas totais na sala.
+- Ao entrar na sala, as funções atribuidas devem seguir essa ordem:
+-> 1 jogador = Time Azul CombatPlayer
+-> 2 jogador = Time Vermelho CombatPlayer
+-> 3 jogador = Time Azul MngPlayer
+-> 4 jogador = Time Vermelho MngPlayer
+No frontend, os nomes utilizados devem ser: CombatPlayer = Combatente, MngPlayer = Gerenciador
+
+- Identifique jogadores que perderam a conexão e voltaram para a sala com o nickname, sobrescrevendo o ip. Não é um grande problema a identificação erronea do jogador nesta etapa. Apenas não permita nicknames duplicados na sala, retornando um aviso quando acontecer. Se o usuário com aquele nick estiver inativo na sala, você entra no lugar como se fosse aquele player.

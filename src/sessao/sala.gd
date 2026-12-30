@@ -1,0 +1,78 @@
+extends RefCounted
+
+const ROLES = ["CombatPlayer", "MngPlayer"]
+var players := {}
+var phase := "lobby"
+var revision := 0
+var ready := {}
+var round_id := 0
+
+static func valid(name: String) -> bool:
+	return RegEx.create_from_string("\\A[\\p{L}\\p{N}]{3,16}\\z").search(name) != null
+
+func join(id: int, nick: String, ip: String) -> String:
+	if not valid(nick):
+		return "Use de 3 a 16 letras ou números."
+	if phase != "lobby":
+		return "A sala já iniciou a preparação."
+	if players.has(id):
+		return ""
+	for key in players.keys():
+		var p = players[key]
+		if p.nick.nocasecmp_to(nick) == 0:
+			if not p.offline:
+				return "Apelido em uso. Escolha outro no menu."
+			players.erase(key)
+			p.ip = ip
+			p.offline = false
+			players[id] = p
+			revision += 1
+			return ""
+	if players.size() >= 4:
+		return "Sala cheia."
+	var slot := players.size()
+	players[id] = {nick=nick, ip=ip, team=slot%2, role=ROLES[slot/2], offline=false}
+	revision += 1
+	return ""
+
+static func complete(roster: Dictionary) -> bool:
+	var slots := {}
+	for p in roster.values():
+		if p.offline or p.team not in [0,1] or p.role not in ROLES:
+			return false
+		slots[[p.team,p.role]] = true
+	return roster.size() == 4 and slots.size() == 4
+
+func act(id: int, action: String, version: int) -> bool:
+	if not players.has(id) or players[id].offline:
+		return false
+	if action == "cancel" and phase == "countdown" and version == revision:
+		reset()
+		return true
+	if phase != "lobby" or version != revision:
+		return false
+	var p = players[id]
+	match action:
+		"team": p.team = 1-p.team
+		"role": p.role = ROLES[1-ROLES.find(p.role)]
+		"start":
+			if id != 1 or not complete(players):
+				return false
+			phase = "countdown"
+			round_id += 1
+		_: return false
+	revision += 1
+	return true
+
+func reset():
+	phase = "lobby"
+	ready.clear()
+	revision += 1
+
+func confirm(id: int, token: int) -> bool:
+	if phase != "loading" or token != round_id or not players.has(id) or ready.has(id):
+		return false
+	ready[id] = true
+	if ready.size() == 4 and complete(players):
+		phase = "prepared"
+	return true
