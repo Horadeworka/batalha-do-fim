@@ -1,0 +1,11 @@
+match,sprite,v9_size,max_active_tracks,clients_in_agreement,replay_error_detected
+1,original,,3,2,no
+2,units/w2-walk/loyalists/lancer.png,,3,2,no
+3,units/w2-walk/v9/lancer.png,112x112,3,2,no
+4,units/w2-walk/v9/grand-knight.png,112x112,3,2,no
+5,units/w2-walk/v9/knight.png,112x112,3,2,no
+6,units/w2-walk/v9/paladin.png,112x112,3,2,no
+7,units/w2-walk/v9/horseman.png,112x112,3,2,no
+8,units/w2-walk/v9/cavalier.png,112x112,3,2,no
+9,units/w2-walk/v9/cavalryman.png,112x112,3,2,no
+10,units/w2-walk/v9/dragoon.png,112x112,3,2,no
