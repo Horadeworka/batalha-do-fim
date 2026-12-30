@@ -11,7 +11,7 @@ func run():
 	var s=ui.session
 	s.changed.connect(func(): print(s.room.phase," ",s.room.players.size()," ",s.notice))
 	if "client" in OS.get_cmdline_user_args():
-		s.problem.connect(func(subject, _reason, details):
+		s.problem.connect(func(_error_id, subject, _reason, details):
 			if subject=="Conexão interrompida":
 				push_error(details)
 				quit(1)

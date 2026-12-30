@@ -1,5 +1,7 @@
 extends SceneTree
 
+var saw_pause := false
+
 func _initialize():
 	create_timer(60).timeout.connect(func(): quit(1))
 	run.call_deferred()
@@ -17,6 +19,8 @@ func run():
 	await scene_changed
 	var ui = current_scene
 	var s = ui.session
+	s.changed.connect(func():
+		if s.room.phase=="paused": saw_pause=true)
 	var name_input = OS.get_cmdline_user_args()[0]
 	click(ui,"Criar sala")
 	assert(ui.page=="menu" and ui.status.text!="")
@@ -53,6 +57,7 @@ func run():
 			last = state
 		if ui.page=="search" and "em uso" in s.notice:
 			assert(popup.visible and "em uso" in popup.report_text and "ID da sala" in popup.report_text)
+			assert("[SALA-103]" in popup.report_text and "sala.gd • admit" in popup.report_text)
 			print("RECUSA CONFIRMADA")
 			popup.dismiss()
 			click(ui,"Voltar")
@@ -76,7 +81,7 @@ func run():
 				elif not silent:
 					silent = true
 					s.set_process(false)
-					await create_timer(1.8).timeout
+					await create_timer(s.SILENCE_MS/1000.0+0.6).timeout
 					s.set_process(true)
 			if server and s.room.complete(s.room.players) and s.room.phase=="lobby":
 				if (not retry and s.room.revision>=10) or s.notice=="Início cancelado." or s.room.round_id==2:
@@ -138,15 +143,21 @@ func run():
 					quit(1)
 					return
 				click(ui,"Sala de")
-				await create_timer(0.8).timeout
-				if not s.game or not s.game.running or s.game.estate.view.dispatched!=1 or s.game.battle.model.groups.size()!=2:
+				var restore_deadline := Time.get_ticks_msec()+5000
+				while (not s.game or not s.game.running or not s.game.restored) and Time.get_ticks_msec()<restore_deadline:
+					await process_frame
+				if not s.game or not s.game.running or not s.game.restored or s.game.estate.view.dispatched!=1 or s.game.battle.model.groups.size()!=2:
 					push_error("Falha ao restaurar partida")
 					quit(1)
 					return
 				print("REENTRADA OK")
 			if server:
-				await create_timer(3.5).timeout
-				if match_view.battle.model.groups.size()!=2 or not match_view.running:
+				var resume_deadline := Time.get_ticks_msec()+12000
+				while (not saw_pause or not match_view.running) and Time.get_ticks_msec()<resume_deadline:
+					await process_frame
+				await create_timer(1.2).timeout
+				if not saw_pause or match_view.battle.model.groups.size()!=2 or not match_view.running:
+					push_error("O host não confirmou a pausa e a retomada com os dois batalhões")
 					quit(1)
 					return
 				match_view.overlay.exit_button.pressed.emit()

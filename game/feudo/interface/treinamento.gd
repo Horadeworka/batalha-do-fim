@@ -38,7 +38,7 @@ func setup(model: Production, title: String) -> void:
 
 func train(id: String):
 	var reason := production.enqueue(id)
-	if reason!="": preload("res://src/ui/erro.gd").present(self,"Falha ao treinar unidade",reason,"Unidade: "+id)
+	if reason!="": preload("res://src/ui/erro.gd").present(self,"FEUDO-202","Falha ao treinar unidade",reason,"Unidade: "+id)
 
 func refresh() -> void:
 	summary.text = "Estoque   " + resources(production.studies.economy.stock, true)

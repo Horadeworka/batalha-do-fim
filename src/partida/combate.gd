@@ -4,6 +4,11 @@ extends RefCounted
 const Scene = preload("res://main.tscn")
 const Game = preload("../match.gd")
 const TROOPS = Game.T.TROOPS
+const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103"}
+const REJECTED = "Ordem recusada. Confira o batalhão e a reserva."
+
+static func error_id(command: Dictionary) -> String:
+	return ORDER_ERRORS.get(command.get("op"),"COMB-100")
 var model := Game.new(true)
 var view = Scene.instantiate()
 var units := {}

@@ -49,5 +49,5 @@ func show_status(message: String):
 	result.visible=message!=""
 	toggle.disabled=result.visible
 
-func warn(message: String):
-	preload("erro.gd").present(self,"Ordem de combate recusada",message)
+func warn(error_id: String, message: String):
+	preload("erro.gd").present(self,error_id,"Ordem de combate recusada",message)

@@ -68,7 +68,7 @@ func sell(kind: int) -> void:
 	var earned := market.sell(kind, quantity)
 	feedback.text = "%d de %s vendidos por %d ouro." % [
 		quantity, Settings.NAMES[kind].to_lower(), earned] if earned > 0 else "Venda indisponível."
-	if earned<=0: trade_error(kind,quantity)
+	if earned<=0: trade_error("FEUDO-205",kind,quantity)
 	refresh()
 
 func buy(kind: int) -> void:
@@ -76,9 +76,9 @@ func buy(kind: int) -> void:
 	var paid := market.buy(kind, quantity)
 	feedback.text = "Compra de %d de %s por %d ouro." % [
 		quantity, Settings.NAMES[kind].to_lower(), paid] if paid > 0 else "Compra indisponível."
-	if paid<=0: trade_error(kind,quantity)
+	if paid<=0: trade_error("FEUDO-204",kind,quantity)
 	refresh()
 
-func trade_error(kind: int, quantity: int):
+func trade_error(error_id: String, kind: int, quantity: int):
 	var log_text := "Recurso: %s\nQuantidade: %d" % [Settings.NAMES[kind],quantity]
-	preload("res://src/ui/erro.gd").present(self,"Falha no mercado",feedback.text,log_text)
+	preload("res://src/ui/erro.gd").present(self,error_id,"Falha no mercado",feedback.text,log_text)

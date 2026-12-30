@@ -9,9 +9,9 @@ const MUTED = Color("b6c7cf")
 const TEAMS = ["Time Azul","Time Vermelho"]
 const COLORS = [Color("85caff"),Color("ff9788")]
 const ROLES = {"CombatPlayer":"Combatente","MngPlayer":"Gerenciador"}
-const FeudoTestScene = preload("res://game/feudo.tscn")
+const EstateTest = preload("../partida/feudo.gd")
 const CombatTest = preload("res://src/partida/combate.gd")
-var feudo_test: Node2D
+var feudo_test: EstateTest
 var combat_test: CombatTest
 var combat_visible := false
 var test_toggle: Button
@@ -25,23 +25,22 @@ var panel := PanelContainer.new()
 var status: Label
 var art := {}
 var ip := Label.new()
+var backdrop := TextureRect.new()
+var shade := ColorRect.new()
 
 func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	get_tree().auto_accept_quit = false
 	add_child(session)
 	session.changed.connect(render)
-	session.problem.connect(func(subject,reason,log_text): ErrorDialog.present(self,subject,reason,log_text))
+	session.problem.connect(func(id,subject,reason,log_text): ErrorDialog.present(self,id,subject,reason,log_text))
 	session.opened.connect(show_room)
 	session.closed.connect(home)
-	var backdrop := TextureRect.new()
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	backdrop.texture = texture("data/campaigns/Liberty/images/story/Halstead.webp")
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var shade := ColorRect.new()
 	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	shade.color = Color("09152254")
 	add_child(shade)
@@ -51,14 +50,13 @@ func _ready():
 	ip.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT,PRESET_MODE_MINSIZE,20)
 	ip.grow_horizontal = GROW_DIRECTION_BEGIN
 	add_child(panel)
-	panel.add_theme_stylebox_override("panel",box("0c1924f5","b18c53",26))
 	panel.add_child(body)
 	body.add_theme_constant_override("separation",10)
 	render()
 
 func texture(path: String) -> Texture2D:
 	if not art.has(path):
-		var file := "res://assets/"+path
+		var file := path if path.begins_with("res://") else "res://assets/"+path
 		if ResourceLoader.exists(file):
 			art[path] = load(file)
 		else:
@@ -137,10 +135,19 @@ func render():
 		body.remove_child(child)
 		child.queue_free()
 	ip.visible = page == "menu"
+	var initial := page=="menu"
+	backdrop.texture=texture("res://art/menu_batalha_do_fim.png" if initial else "data/campaigns/Liberty/images/story/Halstead.webp")
+	shade.visible=not initial
 	if page=="match": return
 	ip.text = "IP local   " + session.lan.ip if session.lan.ip else "Rede indisponível"
-	panel.custom_minimum_size.x = {"menu":450,"help":740,"search":680,"room":1000,"loading":600}[page]
-	label(body,"B A T A L H A   D O   F I M     /     LAN   2 × 2",14,GOLD)
+	var frame := box("091824de" if initial else "0c1924f5","bc9455" if initial else "b18c53",26)
+	if initial:
+		frame.shadow_color=Color("050a10ab")
+		frame.shadow_size=16
+	panel.add_theme_stylebox_override("panel",frame)
+	body.add_theme_constant_override("separation",14 if initial else 10)
+	panel.custom_minimum_size.x = {"menu":408,"help":740,"search":680,"room":1000,"loading":600}[page]
+	if not initial: label(body,"B A T A L H A   D O   F I M     /     LAN   2 × 2",14,GOLD)
 	match page:
 		"menu": menu()
 		"help": help_page()
@@ -148,9 +155,9 @@ func render():
 		"room": lobby()
 		"loading": loading()
 	panel.reset_size()
-	panel.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT if page=="menu" else PRESET_CENTER,PRESET_MODE_MINSIZE)
-	if page == "menu":
-		panel.position.x = 86
+	panel.set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
+	panel.grow_horizontal=GROW_DIRECTION_BOTH
+	panel.grow_vertical=GROW_DIRECTION_BOTH
 
 func message():
 	status = label(body,session.notice,16,GOLD)
@@ -158,48 +165,53 @@ func message():
 	status.custom_minimum_size.y = 42
 
 func menu():
-	var header := row(body)
-	sprite(header,"spearman")
-	label(header,"Batalha do Fim",36)
-	body.add_child(HSeparator.new())
-	label(body,"Seu apelido",16,MUTED)
+	label(body,"Seu apelido",19,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	field = LineEdit.new()
+	field.alignment=HORIZONTAL_ALIGNMENT_CENTER
+	field.add_theme_font_size_override("font_size",19)
+	field.add_theme_color_override("font_color",PAPER)
+	field.add_theme_color_override("font_placeholder_color",MUTED)
+	field.add_theme_stylebox_override("normal",box("07121cf0","687779",10))
+	field.add_theme_stylebox_override("focus",box("0b1925","efc47b",10))
 	field.placeholder_text = "3 a 16 letras ou números"
-	field.custom_minimum_size.y = 46
+	field.custom_minimum_size.y = 50
 	field.text = nick
 	field.text_changed.connect(func(value): nick = value)
 	body.add_child(field)
 	message()
-	button(body,"Criar sala",choose.bind(true),false,true)
-	button(body,"Entrar em sala",choose.bind(false))
-	button(body,"Testar gerenciamento",open_feudo_test)
-	button(body,"Ajuda",func():
+	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	status.visible=not status.text.is_empty()
+	var create := button(body,"Criar sala",choose.bind(true),false,true)
+	var join := button(body,"Entrar em sala",choose.bind(false))
+	var test := button(body,"Testar gerenciamento",open_feudo_test)
+	var help := button(body,"Ajuda",func():
 		page = "help"
 		render())
+	for btn in [create,join,test,help]:
+		btn.custom_minimum_size.y=48
+		btn.add_theme_font_size_override("font_size",21)
+		btn.add_theme_stylebox_override("pressed",box("101d28","efc47b",9))
 
 func open_feudo_test() -> void:
 	if is_instance_valid(feudo_test):
 		return
-	feudo_test = FeudoTestScene.instantiate()
+	feudo_test = EstateTest.new()
 	panel.hide()
 	ip.hide()
-	add_child(feudo_test)
+	feudo_test.mount(self)
 	combat_test = CombatTest.new()
 	combat_test.mount(self, 0, false, submit_test_combat)
-	feudo_test.troop_departed.connect(reinforce_test_combat)
+	feudo_test.view.troop_departed.connect(reinforce_test_combat)
 	var controls := CanvasLayer.new()
 	controls.layer = 8
-	feudo_test.add_child(controls)
+	feudo_test.view.add_child(controls)
 	test_toggle = button(controls, "Ir para o combate", toggle_test_view)
 	test_back = button(controls, "Voltar ao menu", close_feudo_test)
 	show_test_view(false)
 
 func show_test_view(show_combat: bool) -> void:
 	combat_visible = show_combat
-	feudo_test.visible = not show_combat
-	feudo_test.hud.visible = not show_combat
-	feudo_test.set_process_unhandled_input(not show_combat)
-	feudo_test.dragging = false
+	feudo_test.present(not show_combat,true)
 	combat_test.present(show_combat, show_combat)
 	test_toggle.text = "Voltar ao feudo" if show_combat else "Ir para o combate"
 	test_toggle.position = Vector2(337, 8) if show_combat else Vector2(1140, 32)
@@ -209,7 +221,10 @@ func toggle_test_view() -> void:
 	show_test_view(not combat_visible)
 
 func submit_test_combat(command: Dictionary) -> void:
-	combat_test.execute(0, command)
+	if not combat_test.execute(0, command):
+		ErrorDialog.present(self,CombatTest.error_id(command),"Ordem de combate recusada",CombatTest.REJECTED)
+	elif command.op=="form":
+		combat_test.formed(combat_test.last_group,command.counts)
 
 func reinforce_test_combat(kind: String) -> void:
 	combat_test.reinforce(0, kind, 1)
@@ -217,22 +232,24 @@ func reinforce_test_combat(kind: String) -> void:
 func _process(delta: float) -> void:
 	if combat_test:
 		combat_test.advance(delta)
+		feudo_test.rewards(combat_test.benefits(0))
 
 func close_feudo_test() -> void:
 	remove_child(combat_test.view)
 	combat_test.view.queue_free()
 	combat_test = null
-	remove_child(feudo_test)
-	feudo_test.queue_free()
+	remove_child(feudo_test.view)
+	feudo_test.view.queue_free()
 	feudo_test = null
 	render()
 
 func choose(create: bool):
 	if not session.Sala.valid(nick):
 		status.text = "Use de 3 a 16 letras ou números, sem espaços."
+		status.show()
 		field.grab_focus()
 		field.select_all()
-		ErrorDialog.present(self,"Apelido inválido",status.text)
+		ErrorDialog.present(self,"MENU-101","Apelido inválido",status.text)
 	elif create:
 		session.create(nick)
 	else:
@@ -255,7 +272,7 @@ func help_page():
 	var data := Catalog.read_catalog(issues)
 	if data.is_empty() or not issues.is_empty():
 		var reason := "O catálogo está vazio ou indisponível." if data.is_empty() else "Algumas entradas do catálogo não puderam ser exibidas."
-		ErrorDialog.present(self,"Erro ao abrir a ajuda",reason,"\n".join([Catalog.FILE]+issues))
+		ErrorDialog.present(self,"MENU-102" if data.is_empty() else "MENU-103","Erro ao abrir a ajuda",reason,"\n".join([Catalog.FILE]+issues))
 	if data.is_empty():
 		label(list,"Catálogo indisponível.")
 		button(body,"Voltar",home)

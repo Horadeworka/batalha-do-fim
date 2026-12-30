@@ -103,7 +103,7 @@ func receive(source: int, key: String, version: int, action: Dictionary) -> bool
 		return true
 	if not accepts(source,"CombatPlayer",key): return false
 	if not battle.execute(roster[source].team,action):
-		_send(source,{error="Ordem recusada. Confira o batalhão e a reserva."})
+		_send(source,{error=Battle.REJECTED,error_id=Battle.error_id(action)})
 		return false
 	if action.op=="form" and not roster[source].get("bot",false):
 		_send(source,{frame=battle.snapshot(false),formed=battle.last_group,counts=action.counts})
@@ -127,7 +127,7 @@ func broadcast():
 
 func consume(packet: Dictionary):
 	if packet.has("error"):
-		overlay.warn(packet.error)
+		overlay.warn(packet.get("error_id","COMB-100"),packet.error)
 		return
 	if me!=1: battle.display(packet.frame)
 	if packet.has("formed"): battle.formed(packet.formed,packet.counts)

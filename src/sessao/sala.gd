@@ -51,33 +51,36 @@ static func valid(name: String) -> bool:
 	return RegEx.create_from_string("\\A[\\p{L}\\p{N}]{3,16}\\z").search(name) != null
 
 func join(id: int, nick: String, ip: String) -> String:
+	return admit(id,nick,ip).get("reason","")
+
+func admit(id: int, nick: String, ip: String) -> Dictionary:
 	if not valid(nick):
-		return "Use de 3 a 16 letras ou números."
+		return {code="SALA-101",reason="Use de 3 a 16 letras ou números."}
 	if phase == "paused" and reserved.has(nick.to_lower()):
 		players[id]=reserved[nick.to_lower()]
 		reserved.erase(nick.to_lower())
 		players[id].ip=ip
 		recovered(id)
-		return ""
+		return {}
 	if phase not in ["lobby","paused"]:
-		return "A sala já iniciou a preparação."
+		return {code="SALA-102",reason="A sala já iniciou a preparação."}
 	if players.has(id):
-		return ""
+		return {}
 	for key in players.keys():
 		var p = players[key]
 		if p.nick.nocasecmp_to(nick) == 0:
 			if not p.offline:
-				return "Apelido em uso. Escolha outro no menu."
+				return {code="SALA-103",reason="Apelido em uso. Escolha outro no menu."}
 			players.erase(key)
 			p.ip = ip
 			p.offline = false
 			players[id] = p
 			recovered(id)
-			return ""
+			return {}
 	if phase=="paused":
-		return "Partida pausada. Use o apelido original para voltar."
+		return {code="SALA-104",reason="Partida pausada. Use o apelido original para voltar."}
 	if players.size() >= 4:
-		return "Sala cheia."
+		return {code="SALA-105",reason="Sala cheia."}
 	# Preenche a primeira combinação livre, inclusive após trocas ou remoções.
 	var slot := 0
 	for candidate in 4:
@@ -86,7 +89,7 @@ func join(id: int, nick: String, ip: String) -> String:
 			break
 	players[id] = {nick=nick, ip=ip, team=slot%2, role=ROLES[slot/2], offline=false}
 	revision += 1
-	return ""
+	return {}
 
 static func complete(roster: Dictionary) -> bool:
 	var slots := {}

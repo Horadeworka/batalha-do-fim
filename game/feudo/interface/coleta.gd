@@ -186,7 +186,7 @@ func build_worksite() -> void:
 		terrain_map.occupied = feudo.worksites.sites(source_id)
 		terrain_map.queue_redraw()
 	else:
-		feudo.action_error(feudo.worksites.construction_block(source_id,tile,selected_blueprint()))
+		feudo.action_error("FEUDO-203",feudo.worksites.construction_block(source_id,tile,selected_blueprint()))
 	refresh()
 
 func specialize_worker() -> void:

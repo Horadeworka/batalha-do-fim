@@ -53,7 +53,7 @@ func _ready() -> void:
 	var error := catalog.validate() if catalog else "Catálogo do feudo ausente."
 	if not error.is_empty():
 		push_error(error)
-		preload("res://src/ui/erro.gd").present.call_deferred(self,"Falha ao carregar o Feudo",error,"game/feudo/dados/feudo.tres")
+		preload("res://src/ui/erro.gd").present.call_deferred(self,"FEUDO-101","Falha ao carregar o Feudo",error,"game/feudo/dados/feudo.tres")
 		process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	market = Market.new(economy, market_prices if market_prices else MarketPrices.new())
@@ -93,16 +93,16 @@ func population() -> int:
 			count += unit.definition.slots
 	return count
 
-func action_error(reason: String):
+func action_error(error_id: String, reason: String):
 	message=reason
 	if not simulation_only:
-		preload("res://src/ui/erro.gd").present(self,"Ação recusada no Feudo",reason)
+		preload("res://src/ui/erro.gd").present(self,error_id,"Ação recusada no Feudo",reason)
 
 func affordable(cost: Array) -> bool:
 	var missing := economy.missing_resource(cost)
 	if missing < 0:
 		return true
-	action_error(economy.shortage(cost))
+	action_error("FEUDO-102",economy.shortage(cost))
 	return false
 
 func free_slots() -> int:
@@ -115,19 +115,19 @@ func start_house() -> void:
 
 func build_house(pos: Vector2) -> void:
 	if pos.x > 550 or not Settings.FIELD.grow(-24).has_point(pos) or pos.distance_to(Settings.KEEP) < 69:
-		action_error("Escolha um terreno livre na metade do mapa do seu feudo.")
+		action_error("FEUDO-103","Escolha um terreno livre na metade do mapa do seu feudo.")
 		return
 	for center in Settings.BUILDINGS.values():
 		if pos.distance_to(center) < 55:
-			action_error("Escolha um terreno afastado das construções.")
+			action_error("FEUDO-104","Escolha um terreno afastado das construções.")
 			return
 	for source in sources:
 		if pos.distance_to(source.pos) < 52:
-			action_error("Escolha um terreno afastado das fontes de recursos.")
+			action_error("FEUDO-105","Escolha um terreno afastado das fontes de recursos.")
 			return
 	for house in houses:
 		if pos.distance_to(house) < 44:
-			action_error("Escolha um terreno afastado das outras casas.")
+			action_error("FEUDO-106","Escolha um terreno afastado das outras casas.")
 			return
 	if affordable(Settings.HOUSE):
 		economy.spend(Settings.HOUSE)

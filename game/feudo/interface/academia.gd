@@ -36,7 +36,7 @@ func setup(model: Studies) -> void:
 func research(id: String):
 	var reason := studies.blocked_reason(id)
 	if reason!="":
-		preload("res://src/ui/erro.gd").present(self,"Falha ao iniciar pesquisa",reason,"Pesquisa: "+id)
+		preload("res://src/ui/erro.gd").present(self,"FEUDO-201","Falha ao iniciar pesquisa",reason,"Pesquisa: "+id)
 	else:
 		studies.start(id)
 

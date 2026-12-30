@@ -1,10 +1,20 @@
 # Batalha do Fim
 
+## Menu inicial
+
+O menu mantém o apelido e quatro botões centralizados. A opção **Testar gerenciamento** inicia o Feudo sem sala. Use **Enviar** e alterne para o combate para formar e comandar batalhões. O teste local usa os mesmos adaptadores de combate e economia da LAN. O comando `godot --headless -s tests/menu.gd --quit-after 150` verifica layout, despacho, formação, movimento e retorno ao menu.
+
+O wallpaper foi gerado com os retratos konrad-elvish.webp, delfador.webp, lisar.webp e kalenz.webp da pasta assets/data/campaigns/Heir_To_The_Throne/images/portraits como referências.
+
 ## Diagnóstico de erros
+
+Objetivo e aceite dos códigos. Cada aviso deve exibir um identificador estável e a origem no relatório copiável, inclusive quando a recusa vem do host. Validar códigos distintos e preservar códigos nativos do Godot. Escopo em src/ui, src/sessao, src/partida, game/feudo e tests. Preservar o novo menu e as alterações locais.
 
 Objetivo e aceite. Exibir falhas em um diálogo persistente, preservar o motivo recebido e os dados da conexão durante a atualização da busca, copiar o relatório completo e permitir nova tentativa após fechar. Escopo em src/ui, src/sessao, catálogo, Feudo e testes do Godot 4.8. Preservar as alterações existentes dos bots e do projeto.
 
-Use `preload("res://src/ui/erro.gd").present(self, titulo, motivo, detalhes)` na interface. A sessão emite `problem` com os três textos. O diálogo pertence à janela principal, deduplica avisos iguais e enfileira os demais. Não inclua segredos nos detalhes. Os relatórios de conexão incluem IPs, portas e o ID da sala. O jogador decide se deseja copiá-los. Mensagens de progresso e requisitos de ações desabilitadas permanecem na própria tela.
+Use `preload("res://src/ui/erro.gd").present(self, codigo, titulo, motivo, detalhes)` na interface. A sessão emite `problem` com os mesmos quatro campos. O diálogo pertence à janela principal, deduplica avisos iguais e enfileira os demais. Não inclua segredos nos detalhes. Os relatórios de conexão incluem IPs, portas e o ID da sala. O jogador decide se deseja copiá-los. Mensagens de progresso e requisitos de ações desabilitadas permanecem na própria tela.
+
+Procure o código em `src/ui/codigos_erro.gd` para identificar o arquivo, a função e a condição que gerou o aviso. Os prefixos são LAN, SALA, MENU, COMB, FEUDO e UI. Por exemplo, LAN-205 indica que o servidor não respondeu e LAN-206 indica que a conexão foi estabelecida, mas a entrada não foi confirmada. SALA-103 identifica a recusa pelo host por apelido em uso. Preserve o código mesmo ao traduzir a mensagem ou mover a regra. Ao criar uma falha nova, registre um código inédito. O teste `tests/erros.gd` verifica o formato e a existência das funções, além do texto do relatório e da fila de avisos.
 
 O comando `godot --headless -s tests/erros.gd` validou o timeout de cinco segundos, a permanência na busca, a fila e o fechamento. A suíte `tests/local.gd` validou a recusa por apelido duplicado e a nova tentativa em quatro instâncias locais. O modo headless testa o atalho sem suporte à área de transferência. Para validar a cópia no Windows, abra o menu, tente criar uma sala sem apelido, pressione Ctrl+C e cole em um editor de texto. O aviso deve continuar aberto até Esc, Fechar ou o X da janela.
 
@@ -40,7 +50,9 @@ O host identifica o time pelo remetente. Só CombatPlayer envia `form(counts)`, 
 
 O host avança o combate em passos de 50 ms e envia projeções a cada 100 ms. O primeiro quadro e a retomada incluem terreno. O gerenciador simula o feudo e envia um ponto de restauração a cada 350 ms. A última atualização recebida é mantida em memória pelo host. Uma queda pode perder alterações ainda em trânsito. A economia pressupõe uma LAN de confiança, pois o host não reproduz cada gasto do gerenciador.
 
-O catálogo militar atual do Feudo contém apenas `spearman`. Para adicionar tropas, registre o ID em `combate.gd::TROOPS` com o índice de `src/troops.gd`. A diferença entre contadores de expedições evita duplicação. Ouro e aldeões de caravanas são creditados pelo total acumulado. A pedreira concede 10% à taxa básica de pedra com pesquisa. O aldeão da vila usa a definição atual de trabalhador do Feudo.
+O quartel oferece oito tipos de tropa. Mantenha os IDs de `game/feudo/dados/feudo.tres` alinhados com `TROOPS` em `src/troops.gd`. Apenas os aldeões usam vagas de moradia. A diferença entre contadores de expedições evita duplicação. Ouro e aldeões de caravanas são creditados pelo total acumulado. A pedreira concede 10% à taxa básica de pedra com pesquisa. O aldeão da vila usa a definição atual de trabalhador do Feudo.
+
+A partir da integração de db799c67, quadros da partida também confirmam a atividade do host. A sessão sinaliza silêncio após 3 segundos fora do carregamento e encerra a conexão após 10 segundos sem dados. O pedido inicial de entrada mantém o limite de 5 segundos. LAN-301 indica silêncio e LAN-305 identifica uma desconexão comunicada pelo ENet.
 
 ### Estrutura inicial
  
