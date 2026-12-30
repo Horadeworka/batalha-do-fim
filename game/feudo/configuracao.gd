@@ -6,7 +6,7 @@ const KEEP = Vector2(240, 350)
 const EXIT_ZONE = Rect2(900, 315, 195, 50)
 const FIELD = Rect2(25, 105, 1070, 502)
 const HOUSE = [0, 45, 0, 15]
-const BUILDINGS = {"Mercado": Vector2(710, 290), "Academia": Vector2(620, 210), "Igreja": Vector2(361, 375), "Ferraria": Vector2(475, 294), "Quartel": Vector2(570, 431)}
+const BUILDINGS = {"Mercado": Vector2(710, 290), "Academia": Vector2(620, 210), "Quartel": Vector2(570, 431)}
 
 enum ResourceKind { FOOD, WOOD, IRON, STONE }
 

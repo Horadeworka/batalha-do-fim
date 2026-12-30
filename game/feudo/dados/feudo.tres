@@ -1,10 +1,18 @@
-[gd_resource type="Resource" load_steps=14 format=3]
+[gd_resource type="Resource" load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://game/feudo/dados/catalogo.gd" id="catalog"]
 [ext_resource type="Script" path="res://game/feudo/dados/tecnologia.gd" id="tech"]
 [ext_resource type="Script" path="res://game/feudo/dados/unidade.gd" id="unit"]
 [ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/spearman.png" id="spear"]
 [ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/aldeoes/peasant.png" id="villager"]
+
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/bowman.png" id="tex_bowman"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/fencer.png" id="tex_fencer"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/heavyinfantry.png" id="tex_heavyinfantry"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/sergeant.png" id="tex_sergeant"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/cavalryman.png" id="tex_cavalryman"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/horseman.png" id="tex_horseman"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/mage.png" id="tex_mage"]
 
 [sub_resource type="Resource" id="axes"]
 script = ExtResource("tech")
@@ -97,7 +105,91 @@ food = 40
 iron = 25
 sprite = ExtResource("spear")
 
+[sub_resource type="Resource" id="bowman"]
+script = ExtResource("unit")
+id = "bowman"
+title = "Arqueiro"
+seconds = 6.0
+food = 35
+wood = 20
+iron = 10
+health = 54
+speed = 100
+sprite = ExtResource("tex_bowman")
+
+[sub_resource type="Resource" id="fencer"]
+script = ExtResource("unit")
+id = "fencer"
+title = "Esgrimista"
+seconds = 6.0
+food = 35
+wood = 0
+iron = 25
+health = 50
+speed = 125
+sprite = ExtResource("tex_fencer")
+
+[sub_resource type="Resource" id="heavyinfantry"]
+script = ExtResource("unit")
+id = "heavyinfantry"
+title = "Infantaria pesada"
+seconds = 9.0
+food = 55
+wood = 0
+iron = 45
+health = 110
+speed = 75
+sprite = ExtResource("tex_heavyinfantry")
+
+[sub_resource type="Resource" id="sergeant"]
+script = ExtResource("unit")
+id = "sergeant"
+title = "Sargento"
+seconds = 8.0
+food = 55
+wood = 0
+iron = 30
+health = 78
+speed = 100
+sprite = ExtResource("tex_sergeant")
+
+[sub_resource type="Resource" id="cavalryman"]
+script = ExtResource("unit")
+id = "cavalryman"
+title = "Cavaleiro"
+seconds = 8.0
+food = 65
+wood = 0
+iron = 35
+health = 86
+speed = 145
+sprite = ExtResource("tex_cavalryman")
+
+[sub_resource type="Resource" id="horseman"]
+script = ExtResource("unit")
+id = "horseman"
+title = "Cavaleiro de lança"
+seconds = 10.0
+food = 75
+wood = 10
+iron = 40
+health = 94
+speed = 156
+sprite = ExtResource("tex_horseman")
+
+[sub_resource type="Resource" id="mage"]
+script = ExtResource("unit")
+id = "mage"
+title = "Mago"
+seconds = 8.0
+food = 45
+wood = 25
+iron = 15
+health = 45
+speed = 92
+sprite = ExtResource("tex_mage")
+
 [resource]
 script = ExtResource("catalog")
 technologies = Array[ExtResource("tech")]([SubResource("axes"), SubResource("picks"), SubResource("writing"), SubResource("geometry"), SubResource("drill"), SubResource("march")])
-units = Array[ExtResource("unit")]([SubResource("worker"), SubResource("spearman")])
+units = Array[ExtResource("unit")]([SubResource("worker"), SubResource("spearman"), SubResource("bowman"), SubResource("fencer"), SubResource("heavyinfantry"), SubResource("sergeant"), SubResource("cavalryman"), SubResource("horseman"), SubResource("mage")])

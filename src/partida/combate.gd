@@ -3,7 +3,11 @@ extends RefCounted
 # Somente este adaptador traduz comandos e projeções para o modelo de batalha.
 const Scene = preload("res://main.tscn")
 const Game = preload("../match.gd")
-const TROOPS = {"spearman": 2}
+# As variantes do quartel usam as classes já disponíveis no combate.
+const TROOPS = {
+	"spearman": 2, "bowman": 1, "fencer": 0, "heavyinfantry": 6,
+	"sergeant": 0, "cavalryman": 3, "horseman": 3, "mage": 4
+}
 var model := Game.new(true)
 var view = Scene.instantiate()
 var units := {}

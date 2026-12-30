@@ -9,6 +9,13 @@ const MUTED = Color("b6c7cf")
 const TEAMS = ["Time Azul","Time Vermelho"]
 const COLORS = [Color("85caff"),Color("ff9788")]
 const ROLES = {"CombatPlayer":"Combatente","MngPlayer":"Gerenciador"}
+const FeudoTestScene = preload("res://game/feudo.tscn")
+const CombatTest = preload("res://src/partida/combate.gd")
+var feudo_test: Node2D
+var combat_test: CombatTest
+var combat_visible := false
+var test_toggle: Button
+var test_back: Button
 var session := preload("../sessao/sessao.gd").new()
 var page := "menu"
 var nick := ""
@@ -87,7 +94,7 @@ func row(parent: Control) -> HBoxContainer:
 	parent.add_child(line)
 	return line
 
-func button(parent: Control, title: String, callback: Callable, disabled := false, primary := false) -> Button:
+func button(parent: Node, title: String, callback: Callable, disabled := false, primary := false) -> Button:
 	var btn := Button.new()
 	btn.text = title
 	btn.disabled = disabled
@@ -120,6 +127,8 @@ func show_room():
 	render()
 
 func render():
+	if is_instance_valid(feudo_test):
+		return
 	if page in ["room","loading","match"]:
 		page = "loading" if session.room.phase=="loading" else "room"
 		if session.room.phase in ["playing","paused"]: page="match"
@@ -163,9 +172,60 @@ func menu():
 	message()
 	button(body,"Criar sala",choose.bind(true),false,true)
 	button(body,"Entrar em sala",choose.bind(false))
+	button(body,"Testar gerenciamento",open_feudo_test)
 	button(body,"Ajuda",func():
 		page = "help"
 		render())
+
+func open_feudo_test() -> void:
+	if is_instance_valid(feudo_test):
+		return
+	feudo_test = FeudoTestScene.instantiate()
+	panel.hide()
+	ip.hide()
+	add_child(feudo_test)
+	combat_test = CombatTest.new()
+	combat_test.mount(self, 0, false, submit_test_combat)
+	feudo_test.troop_departed.connect(reinforce_test_combat)
+	var controls := CanvasLayer.new()
+	controls.layer = 8
+	feudo_test.add_child(controls)
+	test_toggle = button(controls, "Ir para o combate", toggle_test_view)
+	test_back = button(controls, "Voltar ao menu", close_feudo_test)
+	show_test_view(false)
+
+func show_test_view(show_combat: bool) -> void:
+	combat_visible = show_combat
+	feudo_test.visible = not show_combat
+	feudo_test.hud.visible = not show_combat
+	feudo_test.set_process_unhandled_input(not show_combat)
+	feudo_test.dragging = false
+	combat_test.present(show_combat, show_combat)
+	test_toggle.text = "Voltar ao feudo" if show_combat else "Ir para o combate"
+	test_toggle.position = Vector2(337, 8) if show_combat else Vector2(1140, 32)
+	test_back.position = Vector2(520, 8) if show_combat else Vector2(1140, 92)
+
+func toggle_test_view() -> void:
+	show_test_view(not combat_visible)
+
+func submit_test_combat(command: Dictionary) -> void:
+	combat_test.execute(0, command)
+
+func reinforce_test_combat(kind: String) -> void:
+	combat_test.reinforce(0, kind, 1)
+
+func _process(delta: float) -> void:
+	if combat_test:
+		combat_test.advance(delta)
+
+func close_feudo_test() -> void:
+	remove_child(combat_test.view)
+	combat_test.view.queue_free()
+	combat_test = null
+	remove_child(feudo_test)
+	feudo_test.queue_free()
+	feudo_test = null
+	render()
 
 func choose(create: bool):
 	if not session.Sala.valid(nick):
