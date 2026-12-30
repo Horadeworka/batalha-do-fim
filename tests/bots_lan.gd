@@ -9,7 +9,13 @@ func run():
 	await scene_changed
 	var ui=current_scene
 	var s=ui.session
+	s.changed.connect(func(): print(s.room.phase," ",s.room.players.size()," ",s.notice))
 	if "client" in OS.get_cmdline_user_args():
+		s.problem.connect(func(subject, _reason, details):
+			if subject=="Conexão interrompida":
+				push_error(details)
+				quit(1)
+		)
 		ui.nick="Visitante"
 		ui.choose(false)
 		while s.lan.rooms.is_empty(): await process_frame
@@ -23,6 +29,8 @@ func run():
 		assert(s.room.players[-1].bot and s.room.players[-2].bot)
 		while not s.game or not s.game.running: await process_frame
 		assert(not s.game.bots)
+		await create_timer(4.0).timeout
+		assert(s.game.running and not s.lost)
 		while s.game.battle.model.sides[1].stock[2]==0: await process_frame
 		print("CLIENTE OK")
 		await s.leave()
@@ -38,6 +46,11 @@ func run():
 	s.edit_bot("team",-2,s.room.revision)
 	await create_timer(0.3).timeout
 	s.act("start")
+	while not s.game or not s.game.running: await process_frame
+	# A partida continua enviando quadros mesmo sem os pulsos da sessão.
+	s.set_process(false)
+	await create_timer(3.5).timeout
+	s.set_process(true)
 	while s.room.phase!="paused": await process_frame
 	var elapsed=s.game.bots.estates[-1].view.clock_time
 	await create_timer(0.4).timeout

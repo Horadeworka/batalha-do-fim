@@ -7,6 +7,8 @@ signal problem(subject: String, reason: String, log_text: String)
 const Sala = preload("sala.gd")
 const MatchState = preload("../partida/partida.gd")
 const PORT = 38427
+const SILENCE_MS = 3000
+const TIMEOUT_MS = 10000
 var lan := preload("lan.gd").new()
 var room := Sala.new()
 var peer: ENetMultiplayerPeer
@@ -47,7 +49,7 @@ func _diagnostic(step: String, err := OK, discovery := false) -> String:
 func _ready():
 	multiplayer.connected_to_server.connect(_connected)
 	multiplayer.connection_failed.connect(_failed)
-	multiplayer.server_disconnected.connect(_lost)
+	multiplayer.server_disconnected.connect(_lost.bind(true))
 	multiplayer.peer_disconnected.connect(_disconnect)
 	multiplayer.peer_connected.connect(_incoming)
 
@@ -175,7 +177,7 @@ func _incoming(id: int):
 	if host:
 		seen[id] = Time.get_ticks_msec()
 
-func _lost():
+func _lost(disconnected := false):
 	if leaving:
 		return
 	if joining:
@@ -183,7 +185,10 @@ func _lost():
 	elif active and not lost:
 		lost = true
 		report("Anfitrião sem resposta. Aguardando reconexão…")
-		problem.emit("Conexão interrompida","O anfitrião deixou de responder. O jogo tentará retomar a comunicação.",_diagnostic("Aguardar resposta"))
+		var step := "Desconexão ENet" if disconnected else "Aguardar resposta"
+		var details := _diagnostic(step)+"\nFase: %s\nSem dados há %d ms" % [room.phase,Time.get_ticks_msec()-seen[1]]
+		var reason := "O ENet encerrou a conexão com o anfitrião." if disconnected else "O anfitrião deixou de responder. O jogo tentará retomar a comunicação."
+		problem.emit("Conexão interrompida",reason,details)
 
 func _disconnect(id: int):
 	if host and not leaving and room.players.has(id):
@@ -294,6 +299,8 @@ func _sync(msg := "", response := 0):
 func _snapshot(key: String, creator: String, players: Dictionary, phase: String, revision: int, token: int, ready: Dictionary, seconds: int, msg: String, response: int):
 	if leaving or key != code or not players.has(me) or revision < room.revision:
 		return
+	seen[1] = Time.get_ticks_msec()
+	lost = false
 	host_nick = creator
 	room.players = players
 	room.phase = phase
@@ -308,7 +315,6 @@ func _snapshot(key: String, creator: String, players: Dictionary, phase: String,
 		searching = false
 		lan.close()
 		active = true
-		seen[1] = Time.get_ticks_msec()
 		opened.emit()
 	_update(msg)
 
@@ -348,16 +354,20 @@ func _deliver(id: int, key: String, packet: Dictionary):
 @rpc("any_peer","reliable")
 func _action(key: String, epoch: int, action: Dictionary):
 	if host and game and not leaving:
-		game.receive(multiplayer.get_remote_sender_id(),key,epoch,action)
+		var id := multiplayer.get_remote_sender_id()
+		if game.receive(id,key,epoch,action):
+			seen[id] = Time.get_ticks_msec()
 
 @rpc("authority","reliable")
 func _frame(key: String, packet: Dictionary):
 	if game and key==game.token and not leaving:
+		_host_activity()
 		game.consume(packet)
 
 @rpc("any_peer","reliable")
 func _confirm(token: int):
 	if host and room.confirm(multiplayer.get_remote_sender_id(),token):
+		seen[multiplayer.get_remote_sender_id()] = Time.get_ticks_msec()
 		_sync()
 
 @rpc("any_peer","unreliable")
@@ -367,10 +377,13 @@ func _pulse():
 		seen[id] = Time.get_ticks_msec()
 		_mark(id,false)
 	elif not host and id == 1 and active:
-		seen[1] = Time.get_ticks_msec()
-		if lost:
-			lost = false
-			report("")
+		_host_activity()
+
+func _host_activity():
+	seen[1] = Time.get_ticks_msec()
+	if lost:
+		lost = false
+		report("")
 
 func _process(_delta):
 	if leaving:
@@ -404,7 +417,7 @@ func _process(_delta):
 	if host:
 		for id in seen.keys():
 			var age = now - seen[id]
-			if age >= 5000:
+			if age >= TIMEOUT_MS:
 				if room.players.has(id):
 					if multiplayer.get_peers().has(id):
 						_finish.rpc_id(id,"Você foi removido por falta de resposta.")
@@ -414,7 +427,7 @@ func _process(_delta):
 					seen.erase(id)
 				if multiplayer.get_peers().has(id):
 					peer.disconnect_peer(id)
-			elif age >= 1200 and room.players.has(id):
+			elif age >= SILENCE_MS and room.phase != "loading" and room.players.has(id):
 				_mark(id,true)
 		if room.phase == "countdown":
 			var seconds := ceili((deadline-now)/1000.0)
@@ -431,10 +444,10 @@ func _process(_delta):
 			_notify_room(notice,"Carregamento")
 	else:
 		var silence = now - seen[1]
-		if silence >= 5000:
+		if silence >= TIMEOUT_MS:
 			_finish("Conexão com o anfitrião perdida.")
 			return
-		if silence >= 1200 and not lost:
+		if silence >= SILENCE_MS and room.phase != "loading" and not lost:
 			_lost()
 	if ack_at and now >= ack_at:
 		ack_at = 0
