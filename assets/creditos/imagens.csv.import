@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c4c0f4ekid1tq"
+
+[deps]
+
+files=["res://assets/creditos/imagens.origem.translation", "res://assets/creditos/imagens.licenca.translation", "res://assets/creditos/imagens.autor.translation", "res://assets/creditos/imagens.notas.translation"]
+
+source_file="res://assets/creditos/imagens.csv"
+dest_files=["res://assets/creditos/imagens.origem.translation", "res://assets/creditos/imagens.licenca.translation", "res://assets/creditos/imagens.autor.translation", "res://assets/creditos/imagens.notas.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
