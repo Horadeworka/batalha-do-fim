@@ -1,0 +1,74 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://game/feudo.gd" id="1"]
+[ext_resource type="Script" path="res://game/feudo/mapa/visual.gd" id="2"]
+[ext_resource type="Script" path="res://game/feudo/interface/painel.gd" id="3"]
+
+[ext_resource type="Resource" path="res://game/feudo/dados/feudo.tres" id="4"]
+
+[ext_resource type="Resource" path="res://game/feudo/dados/precos_mercado.tres" id="5"]
+
+[ext_resource type="Script" path="res://game/feudo/dados/construcao_coleta.gd" id="6"]
+
+[sub_resource type="Resource" id="SawmillConfig"]
+script = ExtResource("6")
+
+[sub_resource type="Resource" id="quarry_config"]
+script = ExtResource("6")
+titulo = "Pedreira"
+especialidade = "Cortador de pedra"
+madeira = 30
+pedra = 10
+ferro = 0
+vagas = 2
+bonus_por_aldeao = 1.0
+bonus_especializacao = 1.0
+
+[sub_resource type="Resource" id="iron_mine_config"]
+script = ExtResource("6")
+titulo = "Mina de ferro"
+especialidade = "Mineiro"
+madeira = 40
+pedra = 20
+ferro = 0
+vagas = 2
+bonus_por_aldeao = 1.0
+bonus_especializacao = 1.0
+
+[sub_resource type="Resource" id="farm_config"]
+script = ExtResource("6")
+titulo = "Fazenda"
+especialidade = "Agricultor"
+madeira = 30
+pedra = 0
+ferro = 0
+vagas = 2
+bonus_por_aldeao = 1.0
+bonus_especializacao = 1.0
+
+[sub_resource type="Resource" id="pen_config"]
+script = ExtResource("6")
+titulo = "Curral"
+especialidade = "Criador"
+madeira = 40
+pedra = 0
+ferro = 0
+vagas = 2
+bonus_por_aldeao = 1.0
+bonus_especializacao = 1.0
+
+[node name="Feudo" type="Node2D"]
+script = ExtResource("1")
+catalog = ExtResource("4")
+market_prices = ExtResource("5")
+sawmill_config = SubResource("SawmillConfig")
+quarry_config = SubResource("quarry_config")
+iron_mine_config = SubResource("iron_mine_config")
+farm_config = SubResource("farm_config")
+pen_config = SubResource("pen_config")
+
+[node name="Mapa" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Painel" type="CanvasLayer" parent="."]
+script = ExtResource("3")

@@ -1,0 +1,20 @@
+Esse aqui é um feudo, ele possui um castelo, casas, igreja, ferraria, etc.
+
+
+Nas redondezas existem recursos para serem coletados pelos trabalhadores:
+Madeira
+Pedra
+Ferro
+Comida
+
+
+Esse parte do jogo vai ser um gerenciamento estilo RTS, em que o jogador deve distribuir os trabalhadores, executar pesquisas, e construir exército
+para enviar para o combate fora do feudo. 
+
+A ideia é ser dinâmico e responsivo.
+
+Faça uma imagem interativa desse Feudo, assim como uma interface de usuário, interface para os recursos e alocamento de trabalhadores.
+
+Esse jogo vai ser uma mistura de Ikariam com Age of empires 2, tendo elementos dos dois jogos, para agora crie esse feudo, com as construções preparadas
+para serem interativas, para os trabalhadores use como imagem base o aldeão dos assets que tem na pasta assets\data\core\images\units,
+faça um novo sprite desse aldeão com um machado e que ele corte madeira na floresta.

@@ -1,0 +1,366 @@
+extends Node2D
+
+const Settings = preload("res://game/feudo/configuracao.gd")
+const Economy = preload("res://game/feudo/economia/estoque.gd")
+
+const Catalog = preload("res://game/feudo/dados/catalogo.gd")
+const Studies = preload("res://game/feudo/pesquisas.gd")
+const Production = preload("res://game/feudo/producao/fila.gd")
+@export var catalog: Catalog
+const MarketPrices = preload("res://game/feudo/dados/precos_mercado.gd")
+@export var market_prices: MarketPrices
+const Market = preload("res://game/feudo/economia/mercado.gd")
+var market: Market
+const Worksites = preload("res://game/feudo/economia/construcoes_coleta.gd")
+@export var sawmill_config: Worksites.Config
+@export var quarry_config: Worksites.Config
+@export var iron_mine_config: Worksites.Config
+@export var farm_config: Worksites.Config
+@export var pen_config: Worksites.Config
+var worksites: Worksites
+
+var economy := Economy.new()
+var stock: Array[int]:
+	get: return economy.stock
+var sources: Array[Dictionary]:
+	get: return economy.sources
+
+@onready var map := $Mapa
+@onready var hud := $Painel
+
+
+var units: Array[Dictionary] = []
+var next_unit_id := 1
+var castle_queue: Production
+var barracks_queue: Production
+var studies: Studies
+var selected: Array[int] = []
+var houses: Array[Vector2] = []
+
+var clock_time := 0.0
+var dispatched := 0
+
+var placing_house := false
+var message := "Selecione trabalhadores e clique com o botão direito em uma fonte."
+var drag_start := Vector2.ZERO
+var dragging := false
+
+func _ready() -> void:
+	var error := catalog.validate() if catalog else "Catálogo do feudo ausente."
+	if not error.is_empty():
+		push_error(error)
+		process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	market = Market.new(economy, market_prices if market_prices else MarketPrices.new())
+	worksites = Worksites.new(economy, {
+		"Madeira": sawmill_config,
+		"Pedra": quarry_config,
+		"Ferro": iron_mine_config,
+		"Plantação": farm_config,
+		"Pecuária": pen_config
+	})
+	studies = Studies.new(catalog, economy)
+	castle_queue = Production.new(catalog, studies, free_slots, false)
+	barracks_queue = Production.new(catalog, studies, free_slots, true)
+	castle_queue.trained.connect(spawn_trained)
+	barracks_queue.trained.connect(spawn_trained)
+	for i in range(3):
+		add_unit(castle_queue.definitions.worker, Settings.KEEP + Vector2(55, (i - 1) * 27))
+	add_unit(barracks_queue.definitions.spearman, Settings.KEEP + Vector2(90, 42))
+	houses.append(Vector2(190, 405))
+	map.feudo = self
+	hud.feudo = self
+	hud.build_ui()
+
+func add_unit(definition: Catalog.Unit, pos: Vector2) -> void:
+	units.append({"id": next_unit_id, "gathered": 0, "worksite": Vector2i(-1, -1), "specialized": false, "pos": pos, "goal": pos, "source": -1, "carry": 0.0,
+		"definition": definition, "soldier": definition.military, "hp": definition.health})
+	next_unit_id += 1
+
+func capacity() -> int:
+	return 5 + (4 + studies.extra_housing) * houses.size()
+
+func population() -> int:
+	var count := castle_queue.reserved + barracks_queue.reserved
+	for unit in units:
+		if unit.hp > 0.0:
+			count += unit.definition.slots
+	return count
+
+func affordable(cost: Array) -> bool:
+	var missing := economy.missing_resource(cost)
+	if missing < 0:
+		return true
+	message = "Falta %s para executar essa ação." % Settings.NAMES[missing].to_lower()
+	return false
+
+func free_slots() -> int:
+	return capacity() - population()
+
+func start_house() -> void:
+	if affordable(Settings.HOUSE):
+		placing_house = true
+		message = "Clique em um terreno livre para construir. Esc cancela."
+
+func build_house(pos: Vector2) -> void:
+	if pos.x > 550 or not Settings.FIELD.grow(-24).has_point(pos) or pos.distance_to(Settings.KEEP) < 69:
+		message = "Escolha um terreno livre na metade do mapa do seu feudo."
+		return
+	for center in Settings.BUILDINGS.values():
+		if pos.distance_to(center) < 55:
+			message = "Escolha um terreno afastado das construções."
+			return
+	for source in sources:
+		if pos.distance_to(source.pos) < 52:
+			return
+	for house in houses:
+		if pos.distance_to(house) < 44:
+			return
+	if affordable(Settings.HOUSE):
+		economy.spend(Settings.HOUSE)
+		houses.append(pos)
+		message = "Casa construída. Capacidade ampliada."
+	placing_house = false
+
+func open_window(window: Control) -> void:
+	placing_house = false
+	dragging = false
+	hud.show_window(window)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if hud.has_open_window():
+		if event.is_action_pressed("ui_cancel"):
+			hud.close_windows()
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		placing_house = false
+		selected.clear()
+		dragging = false
+	if not event is InputEventMouseButton:
+		return
+	var pos: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and Settings.FIELD.has_point(pos):
+			if placing_house:
+				build_house(pos)
+			else:
+				drag_start = pos
+				dragging = true
+		elif not event.pressed and dragging:
+			dragging = false
+			select_units(pos, event.shift_pressed)
+	elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and Settings.FIELD.has_point(pos):
+		placing_house = false
+		command(pos)
+
+func select_units(pos: Vector2, append: bool) -> void:
+	if pos.distance_to(drag_start) <= 9:
+		var source_id := source_at(pos, 30.0)
+		if source_id >= 0:
+			hud.gathering.source_id = source_id
+			open_window(hud.gathering)
+			return
+	if pos.distance_to(drag_start) <= 9 and pos.distance_to(Settings.BUILDINGS["Mercado"]) < 40:
+		open_window(hud.market_window)
+		return
+	if pos.distance_to(drag_start) <= 9 and pos.distance_to(Settings.BUILDINGS["Quartel"]) < 40:
+		open_window(hud.barracks)
+		return
+	if pos.distance_to(drag_start) <= 9 and pos.distance_to(Settings.BUILDINGS["Academia"]) < 45:
+		open_window(hud.academy)
+		return
+	if pos.distance_to(drag_start) <= 9 and pos.distance_to(Settings.KEEP) < 42:
+		open_window(hud.castle)
+		return
+	if not append:
+		selected.clear()
+	if pos.distance_to(drag_start) > 9:
+		var box := Rect2(drag_start, pos - drag_start).abs()
+		for i in range(units.size()):
+			if is_visible_in_feudo(units[i]) and box.has_point(units[i].pos) and not selected.has(i):
+				selected.append(i)
+		return
+	var nearest := -1
+	var distance := 21.0
+	for i in range(units.size()):
+		var candidate: float = pos.distance_to(units[i].pos)
+		if is_visible_in_feudo(units[i]) and candidate < distance:
+			nearest = i
+			distance = candidate
+	if nearest < 0:
+		for title in Settings.BUILDINGS:
+			if pos.distance_to(Settings.BUILDINGS[title]) < 40:
+				message = {"Igreja": "Igreja · edifício comunitário.", "Ferraria": "Ferraria · oficina de ferramentas.", "Quartel": "Quartel · treina soldados para expedições."}[title]
+		for house in houses:
+			if pos.distance_to(house) < 23:
+				message = "Casa · amplia a população."
+	if nearest >= 0 and not selected.has(nearest):
+		selected.append(nearest)
+
+func source_at(pos: Vector2, radius: float) -> int:
+	for i in range(sources.size()):
+		if pos.distance_to(sources[i].pos) <= radius:
+			return i
+	return -1
+
+func command(pos: Vector2) -> void:
+	var source_id := source_at(pos, 42.0)
+	for i in range(selected.size()):
+		var unit := units[selected[i]]
+		if not is_visible_in_feudo(unit) or unit.get("departing", false):
+			continue
+		var offset := Vector2.from_angle(i * 2.4) * (14 + 5 * sqrt(i))
+		unit.source = -1
+		unit.worksite = Vector2i(-1, -1)
+		unit.specialized = false
+		unit.carry = 0.0
+		unit.gathered = 0
+		unit.goal = (pos + offset).clamp(Settings.FIELD.position, Settings.FIELD.end)
+		if unit.soldier and Settings.EXIT_ZONE.has_point(pos):
+			unit.goal = Settings.EXIT_ZONE.get_center()
+		elif source_id >= 0 and not unit.soldier:
+			unit.source = source_id
+			unit.goal = sources[source_id].pos + offset
+	if source_id >= 0 and not selected.is_empty():
+		message = "Ordem registrada em %s." % sources[source_id].label.to_lower()
+	selected.assign(selected.filter(func(index: int): return is_visible_in_feudo(units[index])))
+
+func _process(delta: float) -> void:
+	clock_time += delta
+	castle_queue.advance(delta)
+	barracks_queue.advance(delta)
+	var finished := studies.advance(delta)
+	if finished != "":
+		message = "Pesquisa concluída · " + finished
+	for i in range(units.size() - 1, -1, -1):
+		var unit := units[i]
+		var previous: Vector2 = unit.pos
+		update_unit(unit, delta)
+		if unit.soldier and crosses_exit(previous, unit.pos):
+			remove_troop(i)
+	hud.update_ui()
+	map.queue_redraw()
+
+func spawn_trained(definition: Catalog.Unit) -> void:
+	var origin: Vector2 = Settings.BUILDINGS["Quartel"] if definition.military else Settings.KEEP
+	add_unit(definition, origin + Vector2(38, 18 + (units.size() % 4) * 14))
+
+func update_unit(unit: Dictionary, delta: float) -> void:
+	var speed: float = unit.definition.speed
+	if unit.soldier:
+		speed *= studies.march_factor
+	unit.pos = unit.pos.move_toward(unit.goal, speed * delta)
+	if unit.source < 0 or unit.pos.distance_to(unit.goal) > 3:
+		return
+	var rate := worker_rate(unit)
+	unit.carry += rate * delta
+	var amount := economy.collect(unit.source, int(unit.carry))
+	unit.carry -= amount
+	unit.gathered += amount
+
+func gathering_rate(source_id: int) -> float:
+	var source := sources[source_id]
+	return source.rate + studies.gathering_bonus[source.kind]
+
+func is_idle_worker(unit: Dictionary) -> bool:
+	return not unit.soldier and unit.hp > 0 and unit.source < 0 and unit.pos.distance_to(unit.goal) <= 3
+
+func assign_idle(source_id: int, limit := -1) -> void:
+	var source := sources[source_id]
+	var count := 0
+	var assigned := 0
+	for unit in units:
+		if unit.source == source_id:
+			assigned += 1
+	for unit in units:
+		if count == limit:
+			break
+		if not is_idle_worker(unit):
+			continue
+		unit.source = source_id
+		unit.goal = source.pos + Vector2.from_angle((assigned + count) * 2.4) * 27
+		count += 1
+	message = "%s · trabalhadores enviados: %d" % [source.label, count]
+
+func release_worker(source_id: int, worker_id: int) -> void:
+	for unit in units:
+		if unit.id == worker_id and unit.source == source_id:
+			unit.source = -1
+			unit.worksite = Vector2i(-1, -1)
+			unit.specialized = false
+			unit.goal = unit.pos
+			unit.carry = 0.0
+			unit.gathered = 0
+			return
+
+func crosses_exit(start: Vector2, end: Vector2) -> bool:
+	var zone := Settings.EXIT_ZONE
+	if zone.has_point(start) or zone.has_point(end):
+		return true
+	var corners := [zone.position, Vector2(zone.end.x, zone.position.y),
+		zone.end, Vector2(zone.position.x, zone.end.y)]
+	for i in range(4):
+		if Geometry2D.segment_intersects_segment(start, end, corners[i], corners[(i + 1) % 4]) != null:
+			return true
+	return false
+
+func remove_troop(index: int) -> void:
+	units.remove_at(index)
+	selected.erase(index)
+	for i in range(selected.size()):
+		if selected[i] > index:
+			selected[i] -= 1
+	dispatched += 1
+	message = "Soldado enviado ao campo de batalha."
+
+func dispatch() -> void:
+	var count := 0
+	for unit in units:
+		if unit.soldier and unit.hp > 0 and not unit.get("departing", false):
+			unit.departing = true
+			unit.goal = Settings.EXIT_ZONE.get_center()
+			count += 1
+	message = "%d soldado(s) seguindo para fora do feudo." % count
+
+func worker_rate(unit: Dictionary) -> float:
+	return gathering_rate(unit.source) + worksites.bonus(unit)
+
+func worksite_workers(source_id: int, tile: Vector2i) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if worksites.sites(source_id).has(tile):
+		for unit in units:
+			if unit.hp > 0 and unit.worksite == tile and unit.source == source_id:
+				result.append(unit)
+	return result
+
+func assign_worksite(source_id: int, tile: Vector2i) -> void:
+	if not worksites.sites(source_id).has(tile):
+		return
+	if worksite_workers(source_id, tile).size() >= worksites.definition_at(source_id, tile).vagas:
+		return
+	for unit in units:
+		if is_idle_worker(unit):
+			unit.goal = sources[source_id].pos + Vector2.from_angle(unit.id * 2.4) * 27
+			unit.source = source_id
+			unit.worksite = tile
+			unit.specialized = false
+			unit.gathered = 0
+			unit.carry = 0.0
+			return
+
+func specialize_worker(source_id: int, tile: Vector2i, worker_id: int) -> void:
+	for unit in worksite_workers(source_id, tile):
+		if unit.id == worker_id:
+			unit.specialized = true
+			return
+
+func is_visible_in_feudo(unit: Dictionary) -> bool:
+	return unit.hp > 0 and unit.source < 0
+
+func workers_at_source(source_id: int) -> int:
+	var count := 0
+	for unit in units:
+		if unit.hp > 0 and not unit.soldier and unit.source == source_id:
+			count += 1
+	return count
+

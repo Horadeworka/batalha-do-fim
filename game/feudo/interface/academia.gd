@@ -1,0 +1,48 @@
+extends "res://game/feudo/interface/janela.gd"
+
+const Studies = preload("res://game/feudo/pesquisas.gd")
+var studies: Studies
+var cards := {}
+var progress := ProgressBar.new()
+
+func setup(model: Studies) -> void:
+	studies = model
+	build("Academia do Feudo")
+	progress.show_percentage = false
+	progress.custom_minimum_size.y = 14
+	body.add_child(progress)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	scroll_area(body).add_child(row)
+	var branches := {}
+	for tech in studies.technologies.values():
+		if not branches.has(tech.branch):
+			var column := VBoxContainer.new()
+			column.add_theme_constant_override("separation", 10)
+			row.add_child(column)
+			heading(column, tech.branch)
+			branches[tech.branch] = column
+		var parent: VBoxContainer = branches[tech.branch]
+		if not tech.requires.is_empty():
+			var requirement := Label.new()
+			var names := PackedStringArray()
+			for required in tech.requires:
+				names.append(studies.technologies[required].title)
+			requirement.text = "↳ " + ", ".join(names)
+			requirement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			parent.add_child(requirement)
+		cards[tech.id] = card(parent, studies.start.bind(tech.id))
+
+func refresh() -> void:
+	var active := studies.active
+	summary.text = "Estoque   " + resources(studies.economy.stock, true)
+	progress.visible = not active.is_empty()
+	if progress.visible:
+		progress.value = 100 * (1 - studies.remaining / studies.duration(active))
+		summary.text += "       %s · %.1f s" % [studies.technologies[active].title, studies.remaining]
+	for id in cards:
+		var tech: Studies.Catalog.Technology = studies.technologies[id]
+		var reason := studies.blocked_reason(id)
+		var action := reason if not reason.is_empty() else "Pesquisar · %.1f s" % studies.duration(id)
+		cards[id].disabled = not reason.is_empty()
+		cards[id].text = "%s\n\n%s\n%s\n\n%s" % [tech.title, tech.description, resources(tech.cost()), action]
