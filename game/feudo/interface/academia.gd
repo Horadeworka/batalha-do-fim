@@ -31,7 +31,14 @@ func setup(model: Studies) -> void:
 			requirement.text = "↳ " + ", ".join(names)
 			requirement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			parent.add_child(requirement)
-		cards[tech.id] = card(parent, studies.start.bind(tech.id))
+		cards[tech.id] = card(parent, research.bind(tech.id))
+
+func research(id: String):
+	var reason := studies.blocked_reason(id)
+	if reason!="":
+		preload("res://src/ui/erro.gd").present(self,"Falha ao iniciar pesquisa",reason,"Pesquisa: "+id)
+	else:
+		studies.start(id)
 
 func refresh() -> void:
 	var active := studies.active

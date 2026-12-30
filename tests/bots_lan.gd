@@ -1,0 +1,48 @@
+extends SceneTree
+
+func _initialize():
+	create_timer(32).timeout.connect(func(): quit(1))
+	run.call_deferred()
+
+func run():
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	await scene_changed
+	var ui=current_scene
+	var s=ui.session
+	if "client" in OS.get_cmdline_user_args():
+		ui.nick="Visitante"
+		ui.choose(false)
+		while s.lan.rooms.is_empty(): await process_frame
+		for key in s.lan.rooms:
+			if s.lan.rooms[key].nick=="HostBots":
+				s.connect_room(key)
+				break
+		while s.room.players.size()!=4: await process_frame
+		for btn in ui.body.find_children("*","Button",true,false):
+			assert(btn.text not in ["Adicionar bot","Mudar time","Mudar função","Remover"])
+		assert(s.room.players[-1].bot and s.room.players[-2].bot)
+		while not s.game or not s.game.running: await process_frame
+		assert(not s.game.bots)
+		while s.game.battle.model.sides[1].stock[2]==0: await process_frame
+		print("CLIENTE OK")
+		await s.leave()
+		quit()
+		return
+	ui.nick="HostBots"
+	ui.choose(true)
+	var pid=OS.create_process(OS.get_executable_path(),["--headless","--log-file",".godot/bots-client.log","-s","tests/bots_lan.gd","--","client"])
+	assert(pid>0)
+	while s.room.players.size()<2: await process_frame
+	for i in 2: s.edit_bot("add",0,s.room.revision)
+	s.edit_bot("team",-1,s.room.revision)
+	s.edit_bot("team",-2,s.room.revision)
+	await create_timer(0.3).timeout
+	s.act("start")
+	while s.room.phase!="paused": await process_frame
+	var elapsed=s.game.bots.estates[-1].view.clock_time
+	await create_timer(0.4).timeout
+	assert(s.game.bots.estates[-1].view.clock_time==elapsed)
+	assert("CLIENTE OK" in FileAccess.get_file_as_string("res://.godot/bots-client.log"))
+	print("SALA MISTA OK")
+	await s.leave()
+	quit()

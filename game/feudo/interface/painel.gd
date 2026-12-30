@@ -3,12 +3,15 @@ extends CanvasLayer
 const Settings = preload("res://game/feudo/configuracao.gd")
 
 var feudo: Node
-var academy := preload("res://game/feudo/interface/academia.gd").new()
+const Academy = preload("res://game/feudo/interface/academia.gd")
+const MarketWindow = preload("res://game/feudo/interface/mercado.gd")
+const Gathering = preload("res://game/feudo/interface/coleta.gd")
 const TrainingWindow = preload("res://game/feudo/interface/treinamento.gd")
-var barracks := TrainingWindow.new()
-var castle := TrainingWindow.new()
-var market_window := preload("res://game/feudo/interface/mercado.gd").new()
-var gathering := preload("res://game/feudo/interface/coleta.gd").new()
+var academy: Academy
+var barracks: TrainingWindow
+var castle: TrainingWindow
+var market_window: MarketWindow
+var gathering: Gathering
 var status: Label
 var inventory: Label
 var details: Label
@@ -16,6 +19,11 @@ var help: Label
 var assignment_menu: OptionButton
 
 func build_ui() -> void:
+	academy=Academy.new()
+	barracks=TrainingWindow.new()
+	castle=TrainingWindow.new()
+	market_window=MarketWindow.new()
+	gathering=Gathering.new()
 	inventory = make_label(Vector2(28, 54), 18)
 	details = make_label(Vector2(28, 614), 16)
 	status = make_label(Vector2(28, 685), 15)

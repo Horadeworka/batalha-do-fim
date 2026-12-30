@@ -1,5 +1,25 @@
 # Batalha do Fim
 
+## Diagnóstico de erros
+
+Objetivo e aceite. Exibir falhas em um diálogo persistente, preservar o motivo recebido e os dados da conexão durante a atualização da busca, copiar o relatório completo e permitir nova tentativa após fechar. Escopo em src/ui, src/sessao, catálogo, Feudo e testes do Godot 4.8. Preservar as alterações existentes dos bots e do projeto.
+
+Use `preload("res://src/ui/erro.gd").present(self, titulo, motivo, detalhes)` na interface. A sessão emite `problem` com os três textos. O diálogo pertence à janela principal, deduplica avisos iguais e enfileira os demais. Não inclua segredos nos detalhes. Os relatórios de conexão incluem IPs, portas e o ID da sala. O jogador decide se deseja copiá-los. Mensagens de progresso e requisitos de ações desabilitadas permanecem na própria tela.
+
+O comando `godot --headless -s tests/erros.gd` validou o timeout de cinco segundos, a permanência na busca, a fila e o fechamento. A suíte `tests/local.gd` validou a recusa por apelido duplicado e a nova tentativa em quatro instâncias locais. O modo headless testa o atalho sem suporte à área de transferência. Para validar a cópia no Windows, abra o menu, tente criar uma sala sem apelido, pressione Ctrl+C e cole em um editor de texto. O aviso deve continuar aberto até Esc, Fechar ou o X da janela.
+
+## Bots de teste
+
+Objetivo e aceite a partir de de3fa580. O anfitrião deve preencher as vagas, ajustar times e funções, remover bots e jogar sozinho com três bots. A sala valida as vagas e o carregamento. O motor da partida executa as decisões no host com as regras de produção, movimento e combate existentes. Escopo em src/sessao, src/ui/menu.gd, src/partida, game/feudo.gd e tests. Preservar as edições locais em project.godot e nas instruções dos agentes.
+
+Somente o host cria e edita bots. IDs negativos são locais e ficam fora do transporte ENet. A sala replica os papéis e o host confirma o carregamento dos bots. O controlador em `src/partida/bots.gd` usa o relógio da partida, consulta os adaptadores a cada meio segundo e envia as decisões pela mesma validação de time e função dos humanos. A produção usa o Feudo sem interface e sem estoque extra. O combatente disputa o quartel, ataca o portão e tenta reunir 16 soldados nas próximas ondas.
+
+Validação no Godot 4.8 a partir da cena principal
+
+- `godot --headless -s tests/bots.gd` testa o host com três bots nos dois papéis. A simulação acelerada verificou coleta, construção, pesquisa, envio, formação e ataque ao portão.
+- `godot --headless -s tests/bots_lan.gd` abre um segundo processo local. O visitante viu os dois bots sem os controles do host, recebeu tropas e saiu. O relógio dos feudos parou na pausa.
+- `tests/regras.gd` cobre permissões, apelidos, lotação, revisões repetidas e bloqueio durante a contagem.
+
 ## Integração LAN
 
 Objetivo e aceite definidos antes das alterações a partir de 2fc54c4d. Preservar a execução avulsa de main.tscn e game/feudo.tscn, abrir cada papel pelo lobby, entregar expedições apenas ao time correto, restringir comandos, pausar e restaurar o estado após uma queda. Validar com Godot 4.8, testes de regras e quatro processos locais. Escopo em src/partida, src/sessao, src/ui, pontos de entrada de Combate e Feudo e tests. Sem mudanças rastreadas prévias.

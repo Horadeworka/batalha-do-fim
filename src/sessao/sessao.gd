@@ -3,6 +3,7 @@ extends Node
 signal changed
 signal opened
 signal closed(reason: String)
+signal problem(subject: String, reason: String, log_text: String)
 const Sala = preload("sala.gd")
 const MatchState = preload("../partida/partida.gd")
 const PORT = 38427
@@ -28,6 +29,20 @@ var ack_at := 0
 var elapsed := 0
 var lost := false
 var leaving := false
+var remote_ip := ""
+var attempt_started := 0
+var awaiting_reply := false
+
+func _diagnostic(step: String, err := OK, discovery := false) -> String:
+	var lines := PackedStringArray(["Etapa: "+step,"IP local: "+(lan.ip if lan.ip else "indisponível")])
+	if discovery:
+		lines.append("Descoberta LAN • UDP %d" % lan.PORT)
+	else:
+		lines.append("Servidor ENet: %s  •  UDP %d" % [remote_ip if remote_ip else lan.ip,PORT])
+		if code!="": lines.append("ID da sala: "+code)
+		if joining: lines.append("Tempo da tentativa: %d ms" % (Time.get_ticks_msec()-attempt_started))
+	if err!=OK: lines.append("Godot: %s (%d)" % [error_string(err),err])
+	return "\n".join(lines)
 
 func _ready():
 	multiplayer.connected_to_server.connect(_connected)
@@ -38,6 +53,9 @@ func _ready():
 
 func stop():
 	lan.close()
+	remote_ip=""
+	code=""
+	awaiting_reply=false
 	searching = false
 	joining = false
 	active = false
@@ -75,11 +93,17 @@ func create(name_input: String):
 	nick = name_input
 	peer = ENetMultiplayerPeer.new()
 	var bound := lan.open(true)
+	if lan.ip=="":
+		lan.ip="127.0.0.1"
+		bound=true
 	if bound:
 		peer.set_bind_ip(lan.ip)
-	if not bound or peer.create_server(PORT,16) != OK:
+	var err := peer.create_server(PORT,16) if bound else lan.last_error
+	if err != OK:
+		var log_text := _diagnostic("Abrir servidor" if bound else "Abrir descoberta",err,not bound)
 		stop()
 		report("Verifique a rede e as portas UDP. Tente criar novamente.")
+		problem.emit("Não foi possível criar a sala",notice,log_text)
 		return
 	host = true
 	active = true
@@ -89,7 +113,7 @@ func create(name_input: String):
 	multiplayer.server_relay = false
 	multiplayer.multiplayer_peer = peer
 	room.join(1,nick,lan.ip)
-	notice = ""
+	notice = "Sem rede LAN. Sala local disponível para testes com bots." if lan.ip=="127.0.0.1" else ""
 	opened.emit()
 
 func search(name_input: String):
@@ -99,17 +123,26 @@ func search(name_input: String):
 	searching = lan.open(false)
 	elapsed = Time.get_ticks_msec() + 2300
 	report("Procurando salas…" if searching else "Rede indisponível. Verifique a conexão e atualize.")
+	if not searching:
+		problem.emit("Falha ao buscar salas",notice,_diagnostic("Abrir descoberta",lan.last_error,true))
 
 func connect_room(key: String):
-	if joining or not searching or not lan.rooms.has(key):
+	if joining or not searching:
+		return
+	if not lan.rooms.has(key):
+		problem.emit("Não foi possível entrar na sala","O anúncio expirou. Atualize a busca e tente novamente.","ID da sala: "+key)
 		return
 	code = key
+	remote_ip=lan.rooms[key].ip
+	attempt_started=Time.get_ticks_msec()
+	awaiting_reply=false
 	joining = true
-	deadline = Time.get_ticks_msec() + 5000
+	deadline = attempt_started + 5000
 	peer = ENetMultiplayerPeer.new()
 	peer.set_bind_ip(lan.ip)
-	if peer.create_client(lan.rooms[key].ip, PORT) != OK:
-		_failed()
+	var err := peer.create_client(remote_ip, PORT)
+	if err != OK:
+		_connection_error("O cliente de rede não pôde ser iniciado. Verifique a conexão local.","Criar cliente ENet",err)
 		return
 	multiplayer.multiplayer_peer = peer
 	report("Conectando…")
@@ -121,13 +154,22 @@ func report(msg: String):
 	changed.emit()
 
 func _failed():
-	if joining:
-		_finish("Sala sem resposta ou encerrada. Atualize a busca.")
+	_connection_error("O ENet não conseguiu estabelecer a conexão com o anfitrião. Confira o endereço e atualize a busca.","Conectar ao servidor")
+
+func _connection_error(reason: String, step: String, err := OK):
+	if not joining: return
+	var log_text := _diagnostic(step,err)
+	stop()
+	problem.emit("Não foi possível entrar na sala",reason,log_text)
+	search(nick)
+	report(reason)
 
 func _connected():
 	if joining:
 		me = multiplayer.get_unique_id()
-		_join.rpc_id(1,code,nick)
+		awaiting_reply=true
+		var err := rpc_id(1,&"_join",code,nick)
+		if err!=OK: _connection_error("Não foi possível enviar o pedido de entrada.","Enviar pedido",err)
 
 func _incoming(id: int):
 	if host:
@@ -137,10 +179,11 @@ func _lost():
 	if leaving:
 		return
 	if joining:
-		_failed()
-	elif active:
+		_connection_error("A conexão foi encerrada antes de o anfitrião confirmar sua entrada.","Aguardar confirmação")
+	elif active and not lost:
 		lost = true
 		report("Anfitrião sem resposta. Aguardando reconexão…")
+		problem.emit("Conexão interrompida","O anfitrião deixou de responder. O jogo tentará retomar a comunicação.",_diagnostic("Aguardar resposta"))
 
 func _disconnect(id: int):
 	if host and not leaving and room.players.has(id):
@@ -148,13 +191,13 @@ func _disconnect(id: int):
 
 @rpc("authority","reliable")
 func _finish(reason: String):
-	var retry := joining
+	if joining:
+		_connection_error(reason,"Entrada recusada pelo anfitrião")
+		return
+	var log_text := _diagnostic("Sessão encerrada")
 	stop()
-	if retry:
-		search(nick)
-		report(reason)
-	else:
-		closed.emit(reason)
+	closed.emit(reason)
+	problem.emit("Conexão com a sala encerrada",reason,log_text)
 
 @rpc("any_peer","reliable")
 func _join(key: String, name_input: String):
@@ -183,9 +226,11 @@ func _depart():
 
 func _remove(id: int):
 	var name_left = room.players[id].nick
+	var loading := room.phase=="loading"
 	seen.erase(id)
 	room.disconnected(id,true)
 	_sync(name_left + " saiu da sala.")
+	if loading: _notify_room(name_left+" saiu durante o carregamento. O início foi cancelado.","Carregamento")
 
 func _mark(id: int, offline: bool):
 	if room.players[id].offline == offline:
@@ -193,6 +238,18 @@ func _mark(id: int, offline: bool):
 	if offline: room.disconnected(id,false)
 	else: room.recovered(id)
 	_sync(room.players[id].nick + (" sem resposta." if offline else " reconectou."))
+	if offline: _notify_room(notice,"Conexão com participante")
+
+func _notify_room(reason: String, step: String):
+	_room_error(reason,step)
+	for id in multiplayer.get_peers():
+		if room.players.has(id) and not room.players[id].offline:
+			_room_error.rpc_id(id,reason,step)
+
+func edit_bot(action: String, target: int, version: int):
+	if host and active and not leaving:
+		if room.edit_bot(me,action,target,version): _sync()
+		else: problem.emit("Falha ao alterar bot","Confira as vagas e a composição atual da sala.",_diagnostic("Editar bot"))
 
 func act(action: String):
 	if not active or pending or lost:
@@ -219,7 +276,13 @@ func _apply(id: int, action: String, version: int):
 	var msg := "Início cancelado." if ok and action == "cancel" else ""
 	if not ok:
 		msg = "A sala mudou. Confira e tente novamente."
+		if id==1: problem.emit("Pedido recusado",msg,_diagnostic("Alterar sala"))
+		elif multiplayer.get_peers().has(id): _room_error.rpc_id(id,msg,"Alterar sala")
 	_sync(msg,id)
+
+@rpc("authority","reliable")
+func _room_error(reason: String, step: String):
+	if active and not leaving: problem.emit("Falha na sala",reason,_diagnostic(step))
 
 func _sync(msg := "", response := 0):
 	for id in multiplayer.get_peers():
@@ -322,11 +385,14 @@ func _process(_delta):
 			if result < 0:
 				searching = false
 				report("Falha de rede. Atualize a busca.")
+				problem.emit("Falha ao buscar salas",notice,_diagnostic("Enviar consulta LAN",lan.last_error,true))
 			elif result or (elapsed and now >= elapsed):
 				elapsed = 0
 				report("Nenhuma sala encontrada." if lan.rooms.is_empty() else "")
 	if joining and now >= deadline:
-		_failed()
+		var step := "Aguardar confirmação" if awaiting_reply else "Conectar ao servidor"
+		var reason := "O anfitrião não confirmou sua entrada em 5 segundos." if awaiting_reply else "O servidor não respondeu em 5 segundos."
+		_connection_error(reason+" Atualize a busca e tente novamente.",step,ERR_TIMEOUT)
 	if not active:
 		return
 	if now >= next_ping:
@@ -362,6 +428,7 @@ func _process(_delta):
 		elif room.phase == "loading" and now >= deadline:
 			room.reset()
 			_sync("Tempo de carregamento esgotado. Tente novamente.")
+			_notify_room(notice,"Carregamento")
 	else:
 		var silence = now - seen[1]
 		if silence >= 5000:
@@ -372,6 +439,9 @@ func _process(_delta):
 	if ack_at and now >= ack_at:
 		ack_at = 0
 		if host:
+			for id in room.players:
+				if room.players[id].get("bot",false):
+					room.confirm(id,room.round_id)
 			if room.confirm(1,room.round_id):
 				_sync()
 		elif not lost:

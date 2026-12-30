@@ -7,12 +7,11 @@ var exit_button := Button.new()
 var banner := Label.new()
 var summary := Label.new()
 var result := Label.new()
-var notice := Label.new()
 var manager := false
 
 func _ready():
 	layer=6
-	for item in [banner,toggle,exit_button,summary,result,notice]:
+	for item in [banner,toggle,exit_button,summary,result]:
 		add_child(item)
 		var style=StyleBoxFlat.new()
 		style.bg_color=Color("122332fb")
@@ -33,8 +32,6 @@ func _ready():
 	result.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	result.add_theme_font_size_override("font_size",24)
 	result.hide()
-	notice.position=Vector2(30,760)
-	notice.hide()
 	toggle.pressed.connect(toggle_requested.emit)
 	exit_button.pressed.connect(exit_requested.emit)
 
@@ -53,7 +50,4 @@ func show_status(message: String):
 	toggle.disabled=result.visible
 
 func warn(message: String):
-	notice.text=message
-	notice.show()
-	await get_tree().create_timer(2.5).timeout
-	notice.hide()
+	preload("erro.gd").present(self,"Ordem de combate recusada",message)

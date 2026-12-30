@@ -10,7 +10,12 @@ var shipments := {}
 var paid := 0
 var workers := 0
 
-func mount(parent):
+func mount(parent, simulation_only := false):
+	if simulation_only:
+		view.simulation_only=true
+		view.hide()
+		view.get_node("Painel").hide()
+		view.process_mode=Node.PROCESS_MODE_DISABLED
 	parent.add_child(view)
 	view.hud.layer=4
 	view.troop_departed.connect(_departed)
@@ -38,6 +43,31 @@ static func valid(data: Variant) -> bool:
 
 func _departed(kind: String):
 	shipments[kind]=shipments.get(kind,0)+1
+
+func manage_for_bot():
+	# Prioriza comida e ferro para sustentar a produção de lanceiros.
+	var kinds=view.Settings.ResourceKind
+	var priorities=[kinds.FOOD,kinds.IRON,kinds.WOOD,kinds.STONE,kinds.FOOD,kinds.IRON]
+	var assigned := 0
+	for unit in view.units:
+		if not unit.soldier and unit.source>=0: assigned+=1
+	for index in range(assigned,priorities.size()):
+		for source in view.sources.size():
+			if view.sources[source].kind==priorities[index]:
+				view.assign_idle(source,1)
+				break
+	view.dispatch()
+	if view.barracks_queue.orders.is_empty():
+		view.barracks_queue.enqueue("spearman")
+	if assigned<priorities.size() and view.castle_queue.orders.is_empty():
+		view.castle_queue.enqueue("worker")
+	if view.houses.size()==1 and view.economy.missing_resource(view.Settings.HOUSE)<0:
+		view.build_house(Vector2(290,460))
+	if view.studies.active=="":
+		for tech in view.studies.technologies:
+			if view.studies.blocked_reason(tech)=="":
+				view.studies.start(tech)
+				break
 
 func rewards(benefits: Dictionary):
 	view.quarry_bonus=benefits.quarry

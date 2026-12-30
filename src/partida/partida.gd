@@ -6,6 +6,8 @@ signal deliver(id: int, token: String, packet: Dictionary)
 signal exit_requested
 const Battle = preload("combate.gd")
 const Estate = preload("feudo.gd")
+const Bots = preload("bots.gd")
+var bots: Bots
 const Overlay = preload("../ui/partida.gd")
 var token: String
 var roster: Dictionary
@@ -39,6 +41,8 @@ func _ready():
 	stage.layer=3
 	add_child(stage)
 	battle.mount(stage,team,manager,_submit)
+	if me==1:
+		bots=Bots.new(stage,roster)
 	if manager:
 		estate=Estate.new()
 		estate.mount(stage)
@@ -101,18 +105,19 @@ func receive(source: int, key: String, version: int, action: Dictionary) -> bool
 	if not battle.execute(roster[source].team,action):
 		_send(source,{error="Ordem recusada. Confira o batalhão e a reserva."})
 		return false
-	if action.op=="form":
+	if action.op=="form" and not roster[source].get("bot",false):
 		_send(source,{frame=battle.snapshot(false),formed=battle.last_group,counts=action.counts})
 	return true
 
 func _send(id: int, packet: Dictionary):
+	if roster[id].get("bot",false): return
 	if id==me: consume(packet)
 	else: deliver.emit(id,token,packet)
 
 func broadcast():
 	var frame=battle.snapshot(full_needed)
 	for id in roster:
-		if roster[id].offline: continue
+		if roster[id].offline or roster[id].get("bot",false): continue
 		var side=roster[id].team
 		var packet={frame=frame,summary=summaries[side]}
 		if full_needed and roster[id].role=="MngPlayer":
@@ -145,8 +150,12 @@ func _process(delta):
 			save_time=0.35
 			_submit({op="estate",data=estate.save()})
 	if me==1:
+		bots.advance(delta,battle,_bot_action)
 		battle.advance(delta)
 		send_time-=delta
 		if send_time<=0 or battle.winner>=0:
 			send_time=0.1
 			broadcast()
+
+func _bot_action(id: int, action: Dictionary) -> bool:
+	return bots.controls(id) and receive(id,token,epoch,action)

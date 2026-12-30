@@ -2,9 +2,13 @@
 
 Abra `project.godot` no Godot 4.8 e pressione F5 para jogar em LAN. Crie uma sala e use três outras instâncias para entrar. Cada time precisa de um Gerenciador e um Combatente. Azul defende o Sul e Vermelho defende o Norte.
 
+Para testar sozinho, crie uma sala, escolha seu time e sua função e clique três vezes em **Adicionar bot**. Os bots preenchem as combinações disponíveis. Use **Mudar time**, **Mudar função** ou **Remover** na linha de cada bot antes de iniciar. O botão **Iniciar partida** exige um jogador de cada função por time, contando os bots. Se não houver IPv4 privado, a sala funciona apenas na máquina local.
+
 No Feudo, clique em **Enviar** para despachar o lanceiro inicial. Quando ele cruzar a saída, o Combatente poderá formar o primeiro batalhão. **Observar combate** permite acompanhar o campo sem dar ordens. **Ver feudo aliado** mostra os dados da economia ao Combatente. Em uma queda, entre novamente com o mesmo apelido.
 
 Os contratos entre os módulos estão em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
+
+Se uma ação falhar, use **Copiar relatório** ou **Ctrl+C** no aviso. O relatório de conexão pode incluir endereços IP e o ID da sala. Confira os dados antes de compartilhá-los. Feche com **Esc**, **Fechar** ou o **X** da janela para tentar novamente.
 
 ## Combate isolado
 

@@ -1,6 +1,7 @@
 extends Node2D
 
 signal troop_departed(kind: String)
+var simulation_only := false
 
 const Settings = preload("res://game/feudo/configuracao.gd")
 const Economy = preload("res://game/feudo/economia/estoque.gd")
@@ -52,6 +53,7 @@ func _ready() -> void:
 	var error := catalog.validate() if catalog else "Catálogo do feudo ausente."
 	if not error.is_empty():
 		push_error(error)
+		preload("res://src/ui/erro.gd").present.call_deferred(self,"Falha ao carregar o Feudo",error,"game/feudo/dados/feudo.tres")
 		process_mode = Node.PROCESS_MODE_DISABLED
 		return
 	market = Market.new(economy, market_prices if market_prices else MarketPrices.new())
@@ -71,6 +73,7 @@ func _ready() -> void:
 		add_unit(castle_queue.definitions.worker, Settings.KEEP + Vector2(55, (i - 1) * 27))
 	add_unit(barracks_queue.definitions.spearman, Settings.KEEP + Vector2(90, 42))
 	houses.append(Vector2(190, 405))
+	if simulation_only: return
 	map.feudo = self
 	hud.feudo = self
 	hud.build_ui()
@@ -90,11 +93,16 @@ func population() -> int:
 			count += unit.definition.slots
 	return count
 
+func action_error(reason: String):
+	message=reason
+	if not simulation_only:
+		preload("res://src/ui/erro.gd").present(self,"Ação recusada no Feudo",reason)
+
 func affordable(cost: Array) -> bool:
 	var missing := economy.missing_resource(cost)
 	if missing < 0:
 		return true
-	message = "Falta %s para executar essa ação." % Settings.NAMES[missing].to_lower()
+	action_error(economy.shortage(cost))
 	return false
 
 func free_slots() -> int:
@@ -107,17 +115,19 @@ func start_house() -> void:
 
 func build_house(pos: Vector2) -> void:
 	if pos.x > 550 or not Settings.FIELD.grow(-24).has_point(pos) or pos.distance_to(Settings.KEEP) < 69:
-		message = "Escolha um terreno livre na metade do mapa do seu feudo."
+		action_error("Escolha um terreno livre na metade do mapa do seu feudo.")
 		return
 	for center in Settings.BUILDINGS.values():
 		if pos.distance_to(center) < 55:
-			message = "Escolha um terreno afastado das construções."
+			action_error("Escolha um terreno afastado das construções.")
 			return
 	for source in sources:
 		if pos.distance_to(source.pos) < 52:
+			action_error("Escolha um terreno afastado das fontes de recursos.")
 			return
 	for house in houses:
 		if pos.distance_to(house) < 44:
+			action_error("Escolha um terreno afastado das outras casas.")
 			return
 	if affordable(Settings.HOUSE):
 		economy.spend(Settings.HOUSE)
@@ -229,6 +239,11 @@ func command(pos: Vector2) -> void:
 	selected.assign(selected.filter(func(index: int): return is_visible_in_feudo(units[index])))
 
 func _process(delta: float) -> void:
+	advance(delta)
+	hud.update_ui()
+	map.queue_redraw()
+
+func advance(delta: float) -> void:
 	clock_time += delta
 	castle_queue.advance(delta)
 	barracks_queue.advance(delta)
@@ -241,8 +256,6 @@ func _process(delta: float) -> void:
 		update_unit(unit, delta)
 		if unit.soldier and crosses_exit(previous, unit.pos):
 			remove_troop(i)
-	hud.update_ui()
-	map.queue_redraw()
 
 func spawn_trained(definition: Catalog.Unit) -> void:
 	var origin: Vector2 = Settings.BUILDINGS["Quartel"] if definition.military else Settings.KEEP

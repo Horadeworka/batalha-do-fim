@@ -19,7 +19,7 @@ func setup(model: Production, title: String) -> void:
 	scroll_area(columns).add_child(choices)
 	heading(choices, "Unidades disponíveis")
 	for unit in production.definitions.values():
-		var button := card(choices, production.enqueue.bind(unit.id))
+		var button := card(choices, train.bind(unit.id))
 		button.icon = unit.sprite
 		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		button.add_theme_constant_override("icon_max_width", 72)
@@ -35,6 +35,10 @@ func setup(model: Production, title: String) -> void:
 	queue.add_child(progress)
 	waiting.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	queue.add_child(waiting)
+
+func train(id: String):
+	var reason := production.enqueue(id)
+	if reason!="": preload("res://src/ui/erro.gd").present(self,"Falha ao treinar unidade",reason,"Unidade: "+id)
 
 func refresh() -> void:
 	summary.text = "Estoque   %s       Vagas livres   %d" % [

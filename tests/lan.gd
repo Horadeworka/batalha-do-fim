@@ -20,6 +20,9 @@ func run():
 	var name_input = OS.get_cmdline_user_args()[0]
 	click(ui,"Criar sala")
 	assert(ui.page=="menu" and ui.status.text!="")
+	var popup=root.get_node("AvisosDeErro")
+	assert(popup.visible and "Apelido inválido" in popup.report_text)
+	popup.dismiss()
 	click(ui,"Ajuda")
 	assert(ui.page=="help")
 	click(ui,"Voltar")
@@ -49,10 +52,15 @@ func run():
 			print(name_input," ",state)
 			last = state
 		if ui.page=="search" and "em uso" in s.notice:
+			assert(popup.visible and "em uso" in popup.report_text and "ID da sala" in popup.report_text)
+			print("RECUSA CONFIRMADA")
+			popup.dismiss()
 			click(ui,"Voltar")
 			ui.field.text = name_input
 			ui.field.text_changed.emit(name_input)
 			click(ui,"Entrar em sala")
+		if popup.visible and ui.page=="room":
+			popup.dismiss()
 		if ui.page=="search" and not s.joining and not s.lan.rooms.is_empty():
 			click(ui,"Sala de")
 		if ui.page=="loading" and name_input=="Caio" and not dropped:

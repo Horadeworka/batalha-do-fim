@@ -6,6 +6,7 @@ var socket := PacketPeerUDP.new()
 var rooms := {}
 var ip := address()
 var next := 0
+var last_error := OK
 
 static func address() -> String:
 	var list := IP.get_local_addresses()
@@ -20,7 +21,8 @@ static func address() -> String:
 func open(host: bool) -> bool:
 	close()
 	ip = address()
-	if ip == "" or socket.bind(PORT if host else 0, "*" if host else ip) != OK:
+	last_error = ERR_UNAVAILABLE if ip=="" else socket.bind(PORT if host else 0, "*" if host else ip)
+	if last_error != OK:
 		return false
 	socket.set_broadcast_enabled(true)
 	return true
@@ -36,12 +38,14 @@ func send_to(target: String, port: int, message: String) -> Error:
 
 func poll(now: int, host: bool, advert: Dictionary) -> int:
 	if not socket.is_bound():
+		last_error=ERR_UNCONFIGURED
 		return -1
 	var changed := 0
 	if not host and now >= next:
 		next = now + 1500
 		send_to(ip, PORT, QUERY)
-		if send_to("255.255.255.255", PORT, QUERY) != OK:
+		last_error=send_to("255.255.255.255", PORT, QUERY)
+		if last_error != OK:
 			return -1
 		for key in rooms.keys():
 			if now - rooms[key].seen >= 10000:

@@ -7,6 +7,27 @@ var revision := 0
 var ready := {}
 var round_id := 0
 var reserved := {}
+var next_bot := -1
+
+func edit_bot(actor: int, action: String, target: int, version: int) -> bool:
+	if actor!=1 or not players.has(1) or phase!="lobby" or version!=revision:
+		return false
+	if action=="add":
+		if players.size()>=4: return false
+		var nick := "Bot%d" % -next_bot
+		while players.values().any(func(p): return p.nick.nocasecmp_to(nick)==0):
+			next_bot-=1
+			nick="Bot%d" % -next_bot
+		if join(next_bot,nick,"")!="": return false
+		players[next_bot].bot=true
+		next_bot-=1
+		return true
+	if not players.has(target) or not players[target].get("bot",false): return false
+	if action in ["team","role"]: return act(target,action,version)
+	if action!="remove": return false
+	players.erase(target)
+	revision+=1
+	return true
 
 func disconnected(id: int, remove: bool):
 	if phase in ["playing","paused"]:
@@ -57,7 +78,12 @@ func join(id: int, nick: String, ip: String) -> String:
 		return "Partida pausada. Use o apelido original para voltar."
 	if players.size() >= 4:
 		return "Sala cheia."
-	var slot := players.size()
+	# Preenche a primeira combinação livre, inclusive após trocas ou remoções.
+	var slot := 0
+	for candidate in 4:
+		if not players.values().any(func(p): return p.team==candidate%2 and p.role==ROLES[candidate/2]):
+			slot=candidate
+			break
 	players[id] = {nick=nick, ip=ip, team=slot%2, role=ROLES[slot/2], offline=false}
 	revision += 1
 	return ""

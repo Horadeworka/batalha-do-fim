@@ -1,5 +1,7 @@
 extends Control
 
+const ErrorDialog = preload("erro.gd")
+
 const Catalog = preload("../balanceamento/catalogo.gd")
 const GOLD = Color("efc47b")
 const PAPER = Color("f5ead3")
@@ -22,6 +24,7 @@ func _ready():
 	get_tree().auto_accept_quit = false
 	add_child(session)
 	session.changed.connect(render)
+	session.problem.connect(func(subject,reason,log_text): ErrorDialog.present(self,subject,reason,log_text))
 	session.opened.connect(show_room)
 	session.closed.connect(home)
 	var backdrop := TextureRect.new()
@@ -169,6 +172,7 @@ func choose(create: bool):
 		status.text = "Use de 3 a 16 letras ou números, sem espaços."
 		field.grab_focus()
 		field.select_all()
+		ErrorDialog.present(self,"Apelido inválido",status.text)
 	elif create:
 		session.create(nick)
 	else:
@@ -187,7 +191,11 @@ func scroll_list(height: int) -> VBoxContainer:
 func help_page():
 	label(body,"Guia do feudo",32)
 	var list := scroll_list(400)
-	var data := Catalog.read_catalog()
+	var issues := []
+	var data := Catalog.read_catalog(issues)
+	if data.is_empty() or not issues.is_empty():
+		var reason := "O catálogo está vazio ou indisponível." if data.is_empty() else "Algumas entradas do catálogo não puderam ser exibidas."
+		ErrorDialog.present(self,"Erro ao abrir a ajuda",reason,"\n".join([Catalog.FILE]+issues))
 	if data.is_empty():
 		label(list,"Catálogo indisponível.")
 		button(body,"Voltar",home)
@@ -237,8 +245,18 @@ func lobby():
 			var suffix := "   •   Você" if id == session.me else ""
 			if id == 1:
 				suffix += "   •   Anfitrião"
-			label(column,p.nick+suffix,17,PAPER)
-			label(column,ROLES[p.role]+"    "+p.ip+("   •   Sem resposta" if p.offline else ""),15,GOLD if p.offline else MUTED)
+			if p.get("bot",false):
+				label(column,p.nick+"   •   "+ROLES[p.role]+"   •   Bot",17,GOLD)
+				if session.host and room.phase=="lobby":
+					var controls := row(column)
+					for item in [["Mudar time","team"],["Mudar função","role"],["Remover","remove"]]:
+						var btn := button(controls,item[0],session.edit_bot.bind(item[1],id,room.revision))
+						btn.custom_minimum_size.y=34
+						btn.add_theme_font_size_override("font_size",15)
+						btn.tooltip_text=item[0]+" · "+p.nick
+			else:
+				label(column,p.nick+suffix,17,PAPER)
+				label(column,ROLES[p.role]+"    "+p.ip+("   •   Sem resposta" if p.offline else ""),15,GOLD if p.offline else MUTED)
 	message()
 	var locked = session.pending or session.lost
 	if room.phase == "countdown":
@@ -250,6 +268,7 @@ func lobby():
 		button(actions,"Trocar time",session.act.bind("team"),locked)
 		button(actions,"Trocar função",session.act.bind("role"),locked)
 		if session.host:
+			button(actions,"Adicionar bot",session.edit_bot.bind("add",0,room.revision),room.players.size()>=4)
 			button(actions,"Iniciar partida",session.act.bind("start"),not room.complete(room.players),true)
 	button(body,"Fechar sala" if session.host else "Sair da sala",home)
 
