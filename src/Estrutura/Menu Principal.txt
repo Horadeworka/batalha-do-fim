@@ -1,0 +1,12 @@
+-> A tela inicial deve conter 3 botões: (Criar sala, entrar em sala e ajuda)
+-> Ela deve possuir um campo para inserir o seu nickname
+-> Ela deve mostrar o IP do jogador no canto da tela.
+-> Utilize os sprites da pasta Assets do battle for wesnoth
+
+Casos de exceção
+
+- Para criar ou entrar em uma sala, trate um nickname vazio ou composto só por espaços como inválido e mostre a correção no campo. A ajuda permanece acessível.
+- Se nenhum IP de LAN estiver disponível, mostre o estado de rede indisponível. Se houver várias interfaces, defina qual IP exibir e usar para descoberta antes de implementar a seleção.
+- Durante a criação da sala, trate cliques repetidos como uma única solicitação. Se o host falhar ao iniciar, mantenha o jogador no menu, preserve seu nickname e permita nova tentativa.
+- O nickname deve possuir entre 3 e 16 caracteres, apenas caracters alfanuméricos 
+- nomes iguais não podem coexistir na mesma sala.

@@ -1,0 +1,8 @@
+Entidades que devem estar moduladas e desacopladas do código:
+Motor de front do menu (Controle das páginas descrita no documento Páginas do Jogo)
+Motor da batalha (Será feito futuramente)
+Motor do gerenciamento (Será feito futuramente)
+Motor principal (Coordena a sessão do jogo, incluindo descoberta LAN, conexão, sala ativa e passagem do lobby para a partida.)
+Motor da partida (Coordena o estado da partida e a troca de informações entre batalha e gerenciamento. Por exemplo, quando o MngPlayer recruta cinco lanceiros, o motor da partida repassa o recrutamento ao motor de batalha para disponibilizar as unidades ao CombatPlayer.)
+
+O motor de navegação exibe o estado recebido dos módulos e encaminha as ações do jogador. Batalha e gerenciamento trocam dados por contratos do motor da partida. O catálogo de balanceamento fornece dados compartilhados, inclusive para a página de ajuda.

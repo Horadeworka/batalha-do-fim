@@ -1,0 +1,18 @@
+-> Foco em desacoplamento
+-> Evite Códigos duplicados
+-> Não interfira em features não relacionadas ao prompt
+-> Mantenha testes unitários para os recursos principais
+
+Antes de começar
+
+- Leia os TXT de src/Estrutura ligados à tarefa. Use Ideia do jogo.txt para as regras gerais, Principais Estruturas.txt para as responsabilidades e os documentos de tela ou sala para os requisitos específicos.
+- Registre o objetivo, os critérios de aceite, os arquivos ou módulos que serão alterados e as dependências. Confira o estado do Git para preservar mudanças que já estejam em andamento.
+- Se um requisito em aberto bloquear a tarefa, registre a decisão necessária e siga com as partes independentes.
+
+
+
+Entrega
+
+- Informe os arquivos alterados, os comandos ou passos de validação e o resultado. Registre testes pendentes e decisões que afetem a próxima tarefa.
+- Valide a funcionalidade pela entrada normal do jogo. Para mudanças no lobby, exercite host e clientes em instâncias separadas e registre se o teste foi local ou em dispositivos na LAN.
+- Para cada exceção afetada pela tarefa, valide o que o jogador vê, em qual tela fica e se pode tentar novamente. Inclua pedidos repetidos ou simultâneos e respostas atrasadas quando a ação depender de rede.

@@ -1,0 +1,16 @@
+As páginas do jogo são as seguintes, elas devem ser controladas por um motor próprio:
+
+Menu principal
+Pagina de ajuda
+Busca de salas
+Pagina da Sala
+Pagina de carregamento de combate
+
+A partir daqui é o inicio da partida, que será controlado por outros motores próprios. 
+
+Transições e recuperação
+
+- Ajuda e Busca de salas permitem voltar ao menu. A busca mostra estados de procura, lista vazia e falha de rede. Ao voltar durante a procura ou conexão, encerre a operação e ignore resultados tardios para impedir uma mudança de tela indevida.
+- A página da sala mostra a composição confirmada pelo host. Sair encerra a sessão local. O fechamento pelo host segue as regras de Manejamento de salas.txt.
+- A tela de carregamento aguarda a confirmação dos quatro jogadores antes da transição para a partida. Se um cliente falhar ou for removido durante o carregamento, cancele o início e retorne os demais à sala, desde que o host siga conectado. Se a sala fechar, retorne ao menu.
+- Ao iniciar a partida, todos recebem um aviso de 5 segundos para começar em que podem cancelar o inicio, após esse tempo, procede para o carregamento
