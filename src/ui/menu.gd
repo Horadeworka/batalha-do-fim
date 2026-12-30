@@ -18,18 +18,21 @@ var art := {}
 var ip := Label.new()
 
 func _ready():
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	get_tree().auto_accept_quit = false
 	add_child(session)
 	session.changed.connect(render)
 	session.opened.connect(show_room)
 	session.closed.connect(home)
 	var backdrop := TextureRect.new()
+	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	backdrop.texture = texture("data/campaigns/Liberty/images/story/Halstead.webp")
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var shade := ColorRect.new()
+	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	shade.color = Color("09152254")
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -114,12 +117,15 @@ func show_room():
 	render()
 
 func render():
-	if page in ["room","loading"]:
-		page = "loading" if session.room.phase in ["loading","prepared"] else "room"
+	if page in ["room","loading","match"]:
+		page = "loading" if session.room.phase=="loading" else "room"
+		if session.room.phase in ["playing","paused"]: page="match"
+	panel.visible=page!="match"
 	for child in body.get_children():
 		body.remove_child(child)
 		child.queue_free()
 	ip.visible = page == "menu"
+	if page=="match": return
 	ip.text = "IP local   " + session.lan.ip if session.lan.ip else "Rede indisponível"
 	panel.custom_minimum_size.x = {"menu":450,"help":740,"search":680,"room":1000,"loading":600}[page]
 	label(body,"B A T A L H A   D O   F I M     /     LAN   2 × 2",14,GOLD)
@@ -248,15 +254,12 @@ func lobby():
 	button(body,"Fechar sala" if session.host else "Sair da sala",home)
 
 func loading():
-	var done = session.room.phase == "prepared"
-	label(body,"Partida preparada" if done else "Carregando partida…",32)
+	label(body,"Carregando partida…",32)
 	var bar := ProgressBar.new()
 	bar.max_value = 4
 	bar.value = session.room.ready.size()
 	body.add_child(bar)
 	label(body,"%d de 4 confirmações" % session.room.ready.size(),18,GOLD)
-	if done:
-		label(body,"Combate e Gerenciamento estarão disponíveis futuramente.",16,MUTED)
 	message()
 	button(body,"Fechar sala" if session.host else "Sair da sala",home)
 

@@ -6,6 +6,25 @@ var phase := "lobby"
 var revision := 0
 var ready := {}
 var round_id := 0
+var reserved := {}
+
+func disconnected(id: int, remove: bool):
+	if phase in ["playing","paused"]:
+		phase="paused"
+		players[id].offline=true
+		if remove:
+			reserved[players[id].nick.to_lower()]=players[id]
+			players.erase(id)
+		revision+=1
+	else:
+		if remove: players.erase(id)
+		else: players[id].offline=true
+		reset()
+
+func recovered(id: int):
+	players[id].offline=false
+	revision+=1
+	if phase=="paused" and complete(players): phase="playing"
 
 static func valid(name: String) -> bool:
 	return RegEx.create_from_string("\\A[\\p{L}\\p{N}]{3,16}\\z").search(name) != null
@@ -13,7 +32,13 @@ static func valid(name: String) -> bool:
 func join(id: int, nick: String, ip: String) -> String:
 	if not valid(nick):
 		return "Use de 3 a 16 letras ou números."
-	if phase != "lobby":
+	if phase == "paused" and reserved.has(nick.to_lower()):
+		players[id]=reserved[nick.to_lower()]
+		reserved.erase(nick.to_lower())
+		players[id].ip=ip
+		recovered(id)
+		return ""
+	if phase not in ["lobby","paused"]:
 		return "A sala já iniciou a preparação."
 	if players.has(id):
 		return ""
@@ -26,8 +51,10 @@ func join(id: int, nick: String, ip: String) -> String:
 			p.ip = ip
 			p.offline = false
 			players[id] = p
-			revision += 1
+			recovered(id)
 			return ""
+	if phase=="paused":
+		return "Partida pausada. Use o apelido original para voltar."
 	if players.size() >= 4:
 		return "Sala cheia."
 	var slot := players.size()
@@ -74,5 +101,5 @@ func confirm(id: int, token: int) -> bool:
 		return false
 	ready[id] = true
 	if ready.size() == 4 and complete(players):
-		phase = "prepared"
+		phase = "playing"
 	return true

@@ -11,6 +11,7 @@ const DEF = [[23,15,18,10],[6,32,21,5],[16,12,30,9],[30,4,8,20],[9,18,14,34],[10
 
 
 class Unit:
+	var net_id = 0
 	var kind
 	var team
 	var hp

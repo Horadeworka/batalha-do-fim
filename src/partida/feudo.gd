@@ -1,0 +1,126 @@
+extends RefCounted
+
+# O estado transferível contém apenas valores, nunca referências de cenas ou recursos.
+const Scene = preload("res://game/feudo.tscn")
+const Queue = preload("res://game/feudo/producao/fila.gd")
+const RESEARCH = ["completed","active","remaining","extra_housing","research_factor",
+	"march_factor","military_seconds_saved","gathering_bonus"]
+var view = Scene.instantiate()
+var shipments := {}
+var paid := 0
+var workers := 0
+
+func mount(parent):
+	parent.add_child(view)
+	view.hud.layer=4
+	view.troop_departed.connect(_departed)
+
+func present(shown: bool, enabled: bool):
+	view.visible=shown
+	view.hud.visible=shown and enabled
+	view.process_mode=Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
+	view.set_process_unhandled_input(enabled and shown)
+	if not enabled or not shown: view.dragging=false
+
+static func valid(data: Variant) -> bool:
+	if not data is Dictionary: return false
+	for key in ["sent","research","bonuses"]:
+		if not data.get(key) is Dictionary: return false
+	for key in ["stock","houses","units","castle","barracks","buildings"]:
+		if not data.get(key) is Array: return false
+	for key in ["next","gold","workers","paid"]:
+		if not data.get(key) is int or data[key]<0: return false
+	if not data.get("clock") is float or not data.get("summary") is String: return false
+	if data.stock.size()!=4 or data.summary.length()>2048: return false
+	for key in RESEARCH:
+		if not data.research.has(key): return false
+	return true
+
+func _departed(kind: String):
+	shipments[kind]=shipments.get(kind,0)+1
+
+func rewards(benefits: Dictionary):
+	view.quarry_bonus=benefits.quarry
+	if benefits.gold > paid:
+		view.economy.gold+=benefits.gold-paid
+		paid=benefits.gold
+	while workers < benefits.villagers:
+		view.spawn_trained(view.castle_queue.definitions.worker)
+		workers+=1
+
+func _queue(queue) -> Array:
+	var orders := []
+	for order in queue.orders:
+		orders.append([order.unit.id,order.duration,order.left])
+	return orders
+
+func _restore_queue(queue, orders: Array):
+	queue.orders.clear()
+	queue.reserved=0
+	for row in orders:
+		var unit=queue.definitions[row[0]]
+		var order=Queue.Order.new(unit,row[1])
+		order.left=row[2]
+		queue.orders.append(order)
+		queue.reserved+=unit.slots
+
+func save() -> Dictionary:
+	var data := {stock=view.stock,gold=view.economy.gold,houses=view.houses,clock=view.clock_time,
+		next=view.next_unit_id,units=[],research={},buildings=[],bonuses=view.worksites.placement_bonuses,
+		castle=_queue(view.castle_queue),barracks=_queue(view.barracks_queue),sent=shipments,
+		paid=paid,workers=workers,summary=summary()}
+	for key in RESEARCH:
+		data.research[key]=view.studies.get(key)
+	for u in view.units:
+		var row = u.duplicate()
+		row.definition=u.definition.id
+		data.units.append(row)
+	for source in view.worksites.buildings:
+		var sites = view.worksites.sites(source)
+		for cell in sites:
+			data.buildings.append([source,cell,view.worksites.options(source).find(sites[cell])])
+	return data.duplicate(true)
+
+func restore(data: Dictionary):
+	if data.is_empty(): return
+	view.stock.assign(data.stock)
+	view.economy.gold=data.gold
+	view.houses.assign(data.houses)
+	view.clock_time=data.clock
+	view.next_unit_id=data.next
+	paid=data.paid
+	workers=data.workers
+	shipments=data.sent.duplicate()
+	view.dispatched=shipments.values().reduce(func(a,b): return a+b,0)
+	view.selected.clear()
+	view.units.clear()
+	for item in data.units:
+		var u=item.duplicate()
+		var queue=view.barracks_queue if u.soldier else view.castle_queue
+		u.definition=queue.definitions[u.definition]
+		view.units.append(u)
+	for key in RESEARCH:
+		if view.studies.get(key) is Array:
+			view.studies.get(key).assign(data.research[key])
+		else:
+			view.studies.set(key,data.research[key])
+	_restore_queue(view.castle_queue,data.castle)
+	_restore_queue(view.barracks_queue,data.barracks)
+	view.worksites.buildings.clear()
+	for row in data.buildings:
+		if not view.worksites.buildings.has(row[0]): view.worksites.buildings[row[0]]={}
+		view.worksites.buildings[row[0]][row[1]]=view.worksites.options(row[0])[row[2]]
+	view.worksites.placement_bonuses=data.bonuses.duplicate(true)
+
+func summary() -> String:
+	var lines := PackedStringArray()
+	for i in view.stock.size():
+		lines.append("%s   %d" % [view.Settings.NAMES[i],view.stock[i]])
+	lines.append("Ouro   %d" % view.economy.gold)
+	lines.append("População   %d / %d     •     Casas   %d" % [view.population(),view.capacity(),view.houses.size()])
+	for i in view.sources.size():
+		lines.append("%s    %d aldeões    •    %d construções" % [view.sources[i].label,view.workers_at_source(i),view.worksites.sites(i).size()])
+	lines.append("Filas    Castelo %d    •    Quartel %d" % [view.castle_queue.orders.size(),view.barracks_queue.orders.size()])
+	lines.append("Pesquisas concluídas   %d     •     Tropas enviadas   %d" % [view.studies.completed.size(),view.dispatched])
+	if view.studies.active!="": lines.append("Pesquisa atual   %s   •   %.1f s" % [view.studies.active,view.studies.remaining])
+	return "\n".join(lines)

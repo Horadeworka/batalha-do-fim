@@ -1,0 +1,70 @@
+extends SceneTree
+
+const SessionGame = preload("../src/partida/partida.gd")
+const Sala = preload("../src/sessao/sala.gd")
+
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var room=Sala.new()
+	for i in range(1,5): room.join(i,"Jogador%d"%i,"local")
+	room.act(1,"role",room.revision)
+	room.act(3,"role",room.revision)
+	var game=SessionGame.new("local",1,room.players,1)
+	root.add_child(game)
+	game.state(room.players,room.revision,false,"")
+	assert(game.manager and game.at_home and game.estate.view.hud.visible)
+	var f=game.estate.view
+	var battle=game.battle.model
+	var formation={op="form",counts=[0,0,1,0,0,0,0]}
+	assert(not game.receive(1,game.token,game.epoch,formation))
+	assert(not game.receive(3,game.token,game.epoch,{op="estate",data=game.estate.save()}))
+	assert(not game.receive(1,game.token,game.epoch,{op="estate",data={}}))
+	assert(not game.receive(4,game.token,game.epoch,formation))
+	assert(f.barracks_queue.enqueue("spearman")=="")
+	f.barracks_queue.advance(1.0)
+	f.assign_idle(0,1)
+	f.dispatch()
+	for i in 90: f._process(0.1)
+	assert(f.dispatched==1 and f.stock[1]>75)
+	assert(f.castle_queue.enqueue("worker")=="")
+	var saved=bytes_to_var(var_to_bytes(game.estate.save()))
+	var action={op="estate",data=saved}
+	assert(game.receive(1,game.token,game.epoch,action))
+	assert(game.receive(1,game.token,game.epoch,action))
+	assert(battle.sides[0].stock[2]==1 and battle.sides[1].stock[2]==0)
+	f._process(5)
+	game.estate.restore(saved)
+	assert(f.castle_queue.reserved==1 and f.castle_queue.orders.size()==1 and f.dispatched==1)
+	assert(not game.receive(3,"local/0",game.epoch,formation))
+	assert(not game.receive(3,game.token,game.epoch-1,formation))
+	assert(game.receive(3,game.token,game.epoch,formation))
+	var g=battle.groups[0]
+	var move={op="order",site=0,ids=[g.units[0].net_id],cell=Vector2i(3,4)}
+	assert(not game.receive(2,game.token,game.epoch,move))
+	assert(game.receive(3,game.token,game.epoch,move))
+	var send={op="send",site=2,group=g.id}
+	assert(not game.receive(2,game.token,game.epoch,send))
+	assert(game.receive(3,game.token,game.epoch,send))
+	game.state(room.players,room.revision+1,true,"queda")
+	assert(not game.receive(3,game.token,game.epoch,formation))
+	assert(not game.running and not f.can_process())
+	game.state(room.players,room.revision+2,false,"")
+	battle.sides[0].gold=200
+	battle.sides[0].worker=1
+	battle.sides[0].quarry=true
+	var before=f.units.size()
+	game.broadcast()
+	game.broadcast()
+	assert(f.economy.gold==200 and f.units.size()==before+1 and f.quarry_bonus)
+	battle.winner=0
+	game.broadcast()
+	assert(not game.running and "Azul" in game.overlay.result.text)
+	game.free()
+	var next=SessionGame.new("local",2,room.players,1)
+	root.add_child(next)
+	assert(next.battle.model.groups.is_empty() and next.estate.view.dispatched==0)
+	next.free()
+	print("INTEGRAÇÃO OK")
+	quit()

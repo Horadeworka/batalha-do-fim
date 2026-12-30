@@ -11,6 +11,16 @@ var draft=[]
 var bot=false
 var speed=1
 var inputs=[]
+var linked := false
+var observer := false
+signal intent(action: Dictionary)
+
+func attach(model, side: int, read_only: bool):
+	linked = true
+	game = model
+	team = side
+	observer = read_only
+	reset_ui()
 
 func _ready():
 	for k in 7:
@@ -65,7 +75,7 @@ func reset_ui():
 func _process(dt):
 	for edit in inputs:
 		edit.visible=game!=null and game.winner<0 and not draft.is_empty()
-	if game:
+	if game and not linked:
 		accumulator+=min(dt,0.25)*speed
 		while accumulator>=0.05:
 			game.tick(0.05)
@@ -74,6 +84,7 @@ func _process(dt):
 	queue_redraw()
 
 func switch():
+	if linked: return
 	team=1-team
 	if team==1: game.auto_enemy=false
 	chosen=null
@@ -87,6 +98,7 @@ func close():
 	else: chosen=null
 
 func _input(event):
+	if linked and (not visible or game.winner >= 0): return
 	if event is InputEventKey and event.pressed and not event.echo and game:
 		if event.keycode==KEY_TAB:
 			switch()
@@ -103,7 +115,13 @@ func _input(event):
 					buttons.clear()
 					return
 		if field>=0 and game and game.winner<0 and (event.position.x<1090 or not event.pressed):
-			command(event,game.sites[field].arena,team)
+			var arena = game.sites[field].arena
+			if linked and event.button_index == MOUSE_BUTTON_RIGHT:
+				if event.pressed and not observer and selection:
+					var ids = selection.map(func(u): return u.net_id)
+					intent.emit({op="order",site=field,ids=ids,cell=cell_at(arena,event.position)})
+			else:
+				command(event,arena,team)
 
 func menu():
 	ground()
@@ -120,8 +138,9 @@ func menu():
 	label(856,652,"Economia simulada   /   Reforços a cada 4 segundos",17,DIM)
 
 func visit(id):
-	if chosen:
-		game.send(chosen,id)
+	if chosen and not observer:
+		if linked: intent.emit({op="send",group=chosen.id,site=id})
+		else: game.send(chosen,id)
 		chosen=null
 	else:
 		field=id
@@ -181,6 +200,9 @@ func watch(id):
 	selection=[]
 
 func toggle(g):
+	if observer:
+		if g.at >= 0: watch(g.at)
+		return
 	if field>=0 and g.at==field:
 		selection=g.units.duplicate()
 	else:
@@ -206,6 +228,9 @@ func repeat_group():
 	draft=Formation.repeat_last(previous[team],game.sides[team].stock)
 
 func create_group():
+	if linked:
+		if not observer: intent.emit({op="form",counts=draft.duplicate()})
+		return
 	chosen=game.form(team,draft)
 	if not chosen: return
 	previous[team]=draft.duplicate()
@@ -223,11 +248,13 @@ func sidebar():
 		button(1116,98,189,34,"Repetir último",repeat_group,false,not previous[team].is_empty())
 		button(1312,98,100,34,"Limpar",clear_draft)
 	else:
-		label(1116,84,"%d ouro    %d pedra    %d aldeões" % [side.gold,side.stone,side.worker],17,GOLD)
-		label(1116,109,"Pedra +10%" if side.quarry else "Economia simulada",15,DIM)
+		if linked: label(1116,84,"Bônus • %d ouro e %d aldeões" % [side.gold,side.worker],17,GOLD)
+		else: label(1116,84,"%d ouro    %d pedra    %d aldeões" % [side.gold,side.stone,side.worker],17,GOLD)
+		label(1116,109,("Expedições do feudo" if linked else "Economia simulada") if not side.quarry else "Pedra +10%",15,DIM)
 	label(1116,157,"RESERVA  /  BUFFER",16)
-	label(1350,157,"+ %ds" % ceil(side.countdown),16,GOLD)
-	box(1116,172,298*(1-side.countdown/4),3,GOLD,1)
+	if not linked:
+		label(1350,157,"+ %ds" % ceil(side.countdown),16,GOLD)
+		box(1116,172,298*(1-side.countdown/4),3,GOLD,1)
 	var total=draft.reduce(func(a,b): return a+b,0)
 	for k in 7:
 		var y=190+k*40
@@ -243,7 +270,8 @@ func sidebar():
 		button(1116,486,193,45,"Formar  %d / %d" % [total,Game.CAPACITY],create_group,true,total>0 and available)
 		button(1318,486,94,45,"Cancelar",close)
 	else:
-		button(1116,486,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
+		if observer: label(1116,515,"Somente observação",17,GOLD)
+		else: button(1116,486,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
 	label(1116,575,"BATALHÕES    %d / %d" % [groups.size(),side.limit()],16)
 	if side.extra>0: label(1350,575,"%ds" % ceil(side.extra),16,GOLD)
 	for i in groups.size():
@@ -266,6 +294,7 @@ func _draw():
 	box(0,0,1090,60,INK,0)
 	label(24,38,Game.NAMES[field] if field>=0 else "Batalha do Fim",22)
 	label(234,38,"%02d:%02d" % [int(game.elapsed/60),int(game.elapsed)%60],19,GOLD)
+	if linked: return
 	button(345,10,196,40,"Trocar lado   ·   Tab",switch)
 	button(552,10,180,40,"Norte automático" if game.auto_enemy else "Norte manual",func(): game.auto_enemy=not game.auto_enemy,game.auto_enemy,team==0)
 	button(744,10,152,40,"Velocidade %d×" % speed,func(): speed=3-speed)

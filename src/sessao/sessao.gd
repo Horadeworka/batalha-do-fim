@@ -23,7 +23,7 @@ var deadline := 0
 var next_ping := 0
 var seen := {}
 var countdown := 0
-var game
+var game: MatchState
 var ack_at := 0
 var elapsed := 0
 var lost := false
@@ -44,7 +44,7 @@ func stop():
 	host = false
 	pending = false
 	lost = false
-	game = null
+	_clear_match()
 	ack_at = 0
 	seen.clear()
 	room = Sala.new()
@@ -116,6 +116,8 @@ func connect_room(key: String):
 
 func report(msg: String):
 	notice = msg
+	if game and room.phase in ["playing","paused"]:
+		game.state(room.players,room.revision,lost or room.phase=="paused",msg)
 	changed.emit()
 
 func _failed():
@@ -181,16 +183,15 @@ func _depart():
 
 func _remove(id: int):
 	var name_left = room.players[id].nick
-	room.players.erase(id)
 	seen.erase(id)
-	room.reset()
+	room.disconnected(id,true)
 	_sync(name_left + " saiu da sala.")
 
 func _mark(id: int, offline: bool):
 	if room.players[id].offline == offline:
 		return
-	room.players[id].offline = offline
-	room.reset()
+	if offline: room.disconnected(id,false)
+	else: room.recovered(id)
 	_sync(room.players[id].nick + (" sem resposta." if offline else " reconectou."))
 
 func act(action: String):
@@ -209,7 +210,7 @@ func _request(action: String, version: int):
 		_apply(multiplayer.get_remote_sender_id(),action,version)
 
 func _apply(id: int, action: String, version: int):
-	if not room.players.has(id):
+	if not room.players.has(id) or room.phase in ["playing","paused"]:
 		return
 	var ok := room.act(id,action,version)
 	if ok and action == "start":
@@ -248,17 +249,48 @@ func _snapshot(key: String, creator: String, players: Dictionary, phase: String,
 		opened.emit()
 	_update(msg)
 
+func _clear_match():
+	if game:
+		remove_child(game)
+		game.queue_free()
+		game=null
+
 func _update(msg: String):
+	if room.phase in ["loading","playing","paused"] and not game:
+		game=MatchState.new(code,room.round_id,room.players,me)
+		game.submit.connect(_send_action)
+		game.deliver.connect(_deliver)
+		game.exit_requested.connect(func(): _exit_game.call_deferred())
+		add_child(game)
 	if room.phase == "loading":
-		if not room.ready.has(me) and ack_at == 0:
-			ack_at = Time.get_ticks_msec()+350
+		if game.is_node_ready() and not room.ready.has(me) and ack_at == 0:
+			ack_at = Time.get_ticks_msec()+100
 	else:
 		ack_at = 0
-		if room.phase == "prepared":
-			game = MatchState.new(code,room.round_id,room.players)
-		else:
-			game = null
+		if room.phase=="lobby": _clear_match()
 	report(msg)
+
+func _exit_game():
+	if leaving: return
+	await leave()
+	closed.emit("")
+
+func _send_action(key: String, epoch: int, action: Dictionary):
+	if not lost and not leaving: _action.rpc_id(1,key,epoch,action)
+
+func _deliver(id: int, key: String, packet: Dictionary):
+	if not leaving and multiplayer.get_peers().has(id):
+		_frame.rpc_id(id,key,packet)
+
+@rpc("any_peer","reliable")
+func _action(key: String, epoch: int, action: Dictionary):
+	if host and game and not leaving:
+		game.receive(multiplayer.get_remote_sender_id(),key,epoch,action)
+
+@rpc("authority","reliable")
+func _frame(key: String, packet: Dictionary):
+	if game and key==game.token and not leaving:
+		game.consume(packet)
 
 @rpc("any_peer","reliable")
 func _confirm(token: int):
@@ -283,7 +315,7 @@ func _process(_delta):
 	var now := Time.get_ticks_msec()
 	if host or (searching and not joining):
 		var offer := {}
-		if host and room.phase == "lobby" and (room.players.size()<4 or room.players.values().any(func(p): return p.offline)):
+		if host and room.phase in ["lobby","paused"] and (room.players.size()<4 or room.players.values().any(func(p): return p.offline)):
 			offer = {id=code,nick=host_nick}
 		var result := lan.poll(now,host,offer)
 		if searching:

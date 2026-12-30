@@ -1,12 +1,152 @@
-extends RefCounted
+extends Node
 
-# Limite de integração. Cada sessão recebe uma instância nova.
+# Porta de transporte. A sessão fornece a identidade do remetente.
+signal submit(token: String, epoch: int, action: Dictionary)
+signal deliver(id: int, token: String, packet: Dictionary)
+signal exit_requested
+const Battle = preload("combate.gd")
+const Estate = preload("feudo.gd")
+const Overlay = preload("../ui/partida.gd")
 var token: String
 var roster: Dictionary
+var me: int
+var team: int
+var manager: bool
+var epoch := 0
+var running := false
+var started := false
+var at_home := false
+var battle := Battle.new()
+var estate: Estate
+var overlay := Overlay.new()
+var stage := CanvasLayer.new()
+var saves := [{},{}]
+var summaries := ["Aguardando o feudo…","Aguardando o feudo…"]
+var send_time := 0.0
+var save_time := 0.0
+var restored := false
+var full_needed := true
 
-func _init(room: String, generation: int, players: Dictionary):
-	token = "%s/%d" % [room, generation]
-	roster = players.duplicate(true)
+func _init(room: String, generation: int, players: Dictionary, local_id: int):
+	token="%s/%d" % [room,generation]
+	roster=players.duplicate(true)
+	me=local_id
+	team=roster[me].team
+	manager=roster[me].role=="MngPlayer"
+	at_home=manager
+
+func _ready():
+	stage.layer=3
+	add_child(stage)
+	battle.mount(stage,team,manager,_submit)
+	if manager:
+		estate=Estate.new()
+		estate.mount(stage)
+	add_child(overlay)
+	overlay.toggle_requested.connect(_toggle)
+	overlay.exit_requested.connect(exit_requested.emit)
+	_present()
+
+func _toggle():
+	if not running: return
+	if manager: at_home=not at_home
+	else: overlay.summary.visible=not overlay.summary.visible
+	_present()
+
+func _present():
+	overlay.visible=started
+	stage.visible=started
+	battle.present(started and not at_home,running and not overlay.summary.visible)
+	if estate: estate.present(started and at_home,running)
+	overlay.layout(team,manager,at_home,me==1)
+
+func state(players: Dictionary, revision: int, paused: bool, reason: String):
+	roster=players.duplicate(true)
+	epoch=revision
+	started=true
+	running=not paused and battle.winner<0
+	full_needed=true
+	if battle.winner<0:
+		overlay.show_status(("Partida pausada\n"+reason) if paused else "")
+	_present()
+	if me==1 and running: broadcast()
 
 func accepts(source: int, role: String, match_token: String) -> bool:
-	return token == match_token and roster.has(source) and roster[source].role == role
+	return running and token==match_token and roster.has(source) and not roster[source].offline and roster[source].role==role
+
+func _submit(action: Dictionary):
+	if not running: return
+	if me==1: receive(me,token,epoch,action)
+	else: submit.emit(token,epoch,action)
+
+func receive(source: int, key: String, version: int, action: Dictionary) -> bool:
+	if me!=1 or version!=epoch: return false
+	if action.get("op")=="estate":
+		if not accepts(source,"MngPlayer",key): return false
+		var side=roster[source].team
+		var data=action.get("data")
+		if not Estate.valid(data): return false
+		var previous: Dictionary=saves[side].get("sent",{})
+		for kind in previous:
+			if not data.sent.has(kind): return false
+		for kind in data.sent:
+			var n=data.sent[kind]
+			if not Battle.TROOPS.has(kind) or not n is int or n<previous.get(kind,0) or n-previous.get(kind,0)>data.get("next",0): return false
+		for kind in data.sent:
+			battle.reinforce(side,kind,data.sent[kind]-previous.get(kind,0))
+		saves[side]=data
+		summaries[side]=data.summary
+		return true
+	if not accepts(source,"CombatPlayer",key): return false
+	if not battle.execute(roster[source].team,action):
+		_send(source,{error="Ordem recusada. Confira o batalhão e a reserva."})
+		return false
+	if action.op=="form":
+		_send(source,{frame=battle.snapshot(false),formed=battle.last_group,counts=action.counts})
+	return true
+
+func _send(id: int, packet: Dictionary):
+	if id==me: consume(packet)
+	else: deliver.emit(id,token,packet)
+
+func broadcast():
+	var frame=battle.snapshot(full_needed)
+	for id in roster:
+		if roster[id].offline: continue
+		var side=roster[id].team
+		var packet={frame=frame,summary=summaries[side]}
+		if full_needed and roster[id].role=="MngPlayer":
+			packet.restore=saves[side]
+		_send(id,packet)
+	full_needed=false
+
+func consume(packet: Dictionary):
+	if packet.has("error"):
+		overlay.warn(packet.error)
+		return
+	if me!=1: battle.display(packet.frame)
+	if packet.has("formed"): battle.formed(packet.formed,packet.counts)
+	if packet.has("summary"): overlay.summary.text=packet.summary
+	if estate:
+		if packet.has("restore") and not restored:
+			estate.restore(packet.restore)
+			restored=true
+		estate.rewards(battle.benefits(team))
+	if battle.winner>=0:
+		running=false
+		overlay.show_status("Vitória do Time %s\nO portão inimigo caiu." % ["Azul","Vermelho"][battle.winner])
+		_present()
+
+func _process(delta):
+	if not running: return
+	if estate:
+		save_time-=delta
+		if save_time<=0:
+			save_time=0.35
+			_submit({op="estate",data=estate.save()})
+	if me==1:
+		battle.advance(delta)
+		send_time-=delta
+		if send_time<=0 or battle.winner>=0:
+			send_time=0.1
+			broadcast()

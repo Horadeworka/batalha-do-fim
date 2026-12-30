@@ -1,8 +1,14 @@
 # Batalha do Fim
 
-Abra project.godot no Godot 4.8 e pressione F5. Escolha o controle do Norte e clique em Iniciar batalha.
+Abra `project.godot` no Godot 4.8 e pressione F5 para jogar em LAN. Crie uma sala e use três outras instâncias para entrar. Cada time precisa de um Gerenciador e um Combatente. Azul defende o Sul e Vermelho defende o Norte.
 
-## Partida rápida
+No Feudo, clique em **Enviar** para despachar o lanceiro inicial. Quando ele cruzar a saída, o Combatente poderá formar o primeiro batalhão. **Observar combate** permite acompanhar o campo sem dar ordens. **Ver feudo aliado** mostra os dados da economia ao Combatente. Em uma queda, entre novamente com o mesmo apelido.
+
+Os contratos entre os módulos estão em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
+
+## Combate isolado
+
+Abra `main.tscn` e pressione F6 para usar a economia simulada e os controles de teste descritos abaixo. Para trabalhar somente no gerenciamento, use F6 em `game/feudo.tscn`.
 
 1. Selecione Norte automático e inicie a batalha. O Norte tentará ocupar a Mina de ouro primeiro.
 2. Clique em Novo batalhão, digite as quantidades nos campos ou use + e − para escolher até 32 unidades e clique em Formar. O batalhão começa defendendo o Nexus e já fica selecionado para receber ordens.

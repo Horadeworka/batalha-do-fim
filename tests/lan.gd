@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _initialize():
+	create_timer(60).timeout.connect(func(): quit(1))
 	run.call_deferred()
 
 func click(ui, title: String):
@@ -41,7 +42,7 @@ func run():
 	var dropped := false
 	var silent := false
 	var moves := ["Trocar time","Trocar time","Trocar função","Trocar função"]
-	while Time.get_ticks_msec()-started < 35000:
+	while Time.get_ticks_msec()-started < 52000:
 		await process_frame
 		var state = str(ui.page," ",s.room.phase," ",s.room.players.size()," ",s.notice)
 		if last != state:
@@ -76,12 +77,71 @@ func run():
 			if name_input=="Ana" and not canceled and s.room.phase=="countdown":
 				canceled = true
 				click(ui,"Cancelar")
-		if s.game and not prepared:
+		if s.game and s.game.running and not prepared:
 			prepared = true
 			print("PRONTO ",s.game.token)
-			if server:
+			var match_view=s.game
+			if match_view.manager:
+				var feudo=match_view.estate.view
+				for pressed in [true,false]:
+					var event=InputEventMouseButton.new()
+					event.button_index=MOUSE_BUTTON_LEFT
+					event.pressed=pressed
+					event.position=feudo.units[0].pos
+					root.push_input(event,true)
+				if feudo.selected.is_empty():
+					push_error("Clique no mapa não chegou ao Feudo")
+					quit(1)
+					return
+				print("SELEÇÃO OK")
+				click(ui,"Enviar")
+				click(ui,"Observar combate")
+				assert(match_view.battle.view.observer)
+			else:
+				click(ui,"Ver feudo aliado")
+				click(ui,"Fechar relatório")
+			while match_view.battle.model.sides[match_view.team].stock[2]<1 and match_view.battle.model.mine(match_view.team).is_empty():
+				if Time.get_ticks_msec()-started>42000:
+					push_error("Expedição não recebida")
+					quit(1)
+					return
+				await process_frame
+			print("REFORÇO ",match_view.team)
+			if not match_view.manager:
+				await create_timer(0.45).timeout
+				var battle=match_view.battle.view
+				battle.clear_draft()
+				battle.change(2,1)
+				battle.create_group()
+				await create_timer(0.45).timeout
+				if not battle.chosen:
+					push_error("Formação não confirmada")
+					quit(1)
+					return
+				battle.visit(2)
+			await create_timer(1.6).timeout
+			print("BATALHÕES ",match_view.battle.model.groups.size())
+			if name_input=="Caio":
+				match_view.overlay.exit_button.pressed.emit()
+				await create_timer(0.6).timeout
+				click(ui,"Entrar em sala")
+				await create_timer(0.4).timeout
+				if ui.page!="search" or s.lan.rooms.is_empty():
+					quit(1)
+					return
+				click(ui,"Sala de")
 				await create_timer(0.8).timeout
-				click(ui,"Fechar")
+				if not s.game or not s.game.running or s.game.estate.view.dispatched!=1 or s.game.battle.model.groups.size()!=2:
+					push_error("Falha ao restaurar partida")
+					quit(1)
+					return
+				print("REENTRADA OK")
+			if server:
+				await create_timer(3.5).timeout
+				if match_view.battle.model.groups.size()!=2 or not match_view.running:
+					quit(1)
+					return
+				match_view.overlay.exit_button.pressed.emit()
 				await create_timer(0.4).timeout
 				quit()
 				return

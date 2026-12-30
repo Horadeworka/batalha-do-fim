@@ -1,5 +1,7 @@
 extends Node2D
 
+signal troop_departed(kind: String)
+
 const Settings = preload("res://game/feudo/configuracao.gd")
 const Economy = preload("res://game/feudo/economia/estoque.gd")
 
@@ -39,6 +41,7 @@ var houses: Array[Vector2] = []
 
 var clock_time := 0.0
 var dispatched := 0
+var quarry_bonus := false
 
 var placing_house := false
 var message := "Selecione trabalhadores e clique com o botão direito em uma fonte."
@@ -260,7 +263,8 @@ func update_unit(unit: Dictionary, delta: float) -> void:
 
 func gathering_rate(source_id: int) -> float:
 	var source := sources[source_id]
-	return source.rate + studies.gathering_bonus[source.kind]
+	var rate: float = source.rate + studies.gathering_bonus[source.kind]
+	return rate * 1.1 if quarry_bonus and source.kind == Settings.ResourceKind.STONE else rate
 
 func is_idle_worker(unit: Dictionary) -> bool:
 	return not unit.soldier and unit.hp > 0 and unit.source < 0 and unit.pos.distance_to(unit.goal) <= 3
@@ -305,12 +309,14 @@ func crosses_exit(start: Vector2, end: Vector2) -> bool:
 	return false
 
 func remove_troop(index: int) -> void:
+	var kind: String = units[index].definition.id
 	units.remove_at(index)
 	selected.erase(index)
 	for i in range(selected.size()):
 		if selected[i] > index:
 			selected[i] -= 1
 	dispatched += 1
+	troop_departed.emit(kind)
 	message = "Soldado enviado ao campo de batalha."
 
 func dispatch() -> void:

@@ -20,10 +20,12 @@ var news = "Monte um batalhão e escolha um destino."
 var auto_enemy = false
 var next_bot = 1.0
 
-func _init():
+func _init(integrated := false):
 	for i in POS.size():
 		sites.append({arena=Arena.new(i if i<2 else -1),owner=-1,progress=0.0,claim=-1,locked=0.0,contested=false})
-	for s in sides: s.tick(0)
+	for s in sides:
+		s.simulated = not integrated
+		s.tick(0)
 
 func mine(team):
 	return groups.filter(func(g): return g.team==team)
