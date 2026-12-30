@@ -1,0 +1,36 @@
+# Batalha do Fim
+
+Abra project.godot no Godot 4.8 e pressione F5. Escolha o controle do Norte e clique em Iniciar batalha.
+
+## Partida rápida
+
+1. Selecione Norte automático e inicie a batalha. O Norte tentará ocupar a Mina de ouro primeiro.
+2. Clique em Novo batalhão, digite as quantidades nos campos ou use + e − para escolher até 32 unidades e clique em Formar. O batalhão começa defendendo o Nexus e já fica selecionado para receber ordens.
+3. Clique na Mina de ouro. O olho aparece quando os dois lados enviam tropas. Clique nele para observar, inclusive durante a aproximação.
+4. Selecione quadrados aliados por clique ou arraste. Shift adiciona à seleção. Clique direito no terreno para mover ou em inimigo para focar. Clique na linha de um batalhão presente para selecioná-lo inteiro. A cor central indica classe, a borda indica time. Passe o mouse no terreno para ver a redução de dano.
+5. Esc fecha a janela ou cancela uma seleção. Tab alterna entre os comandantes e desativa as novas ordens automáticas do Norte ao assumi-lo. As ordens emitidas continuam. Para reativar, volte ao Sul e clique em Norte manual.
+6. Para atacar, selecione um batalhão no mapa e clique no Nexus adversário. Elimine a guarnição e reduza a vida do Nexus a zero. Os invasores avançam até as cinco colunas em frente ao portão. Duas torres fixas têm alcance de 10 hexágonos e causam 12 de dano antes da defesa de terreno a cada 3 segundos na velocidade padrão. Movimento tático, ataques, cura e dano de cerco rodam à metade do ritmo original. Menu encerra a partida.
+
+## Formação rápida
+
+Em **Novo batalhão**, escolha **Equilíbrio**, **Ataque** ou **Defesa** para preencher até 32 vagas conforme a reserva. Ataque favorece cavalaria, arqueiros e magos. Defesa prioriza guerreiros, lanceiros e cura. As quantidades ajustadas manualmente são mínimos ao trocar de perfil. Guardiões só entram por escolha manual ou ao repetir uma formação.
+
+**Repetir último** substitui a prévia pela última composição formada por esse lado na partida, limitada ao estoque de cada classe. **Limpar** zera a prévia e os mínimos. Só **Formar** consome tropas.
+
+## Regras experimentais
+
+- Partida local com dois comandantes alternáveis. Os dois papéis econômicos são simulados. Cada lado recebe de zero a seis unidades de cada classe básica a cada quatro segundos. Os recursos são contadores independentes da produção aleatória.
+- Eliminar o último inimigo conquista o campo imediatamente. Sem combate, a captura exige 15 segundos. A vitória libera o bônus ou despacha a carroça na hora, respeitando a recarga de campos já dominados. A pedreira produz um bônus contínuo. O santuário fortalece as unidades presentes na conquista. A fortaleza concede uma vaga por 60 segundos. Ao expirar, se houver cinco batalhões, os sobreviventes do mais recente retornam ao buffer.
+- Mina, vila e quartel voltam a oferecer recompensas após 32 segundos. Ouro e superaldeões só contam na chegada da carroça. Cada superaldeão acrescenta três unidades por segundo a cada recurso. Guardiões entram diretamente na reserva.
+- O controle automático do Norte segue uma sequência simples para testes. Sem rede, persistência ou integração com outro jogador econômico.
+
+## Código
+
+Em src, economy.gd controla reserva e receitas. Para integrar a economia, substitua a geração aleatória por chamadas a receive(batch), na ordem de troops.gd. match.gd controla movimento estratégico, captura e vitória. arena.gd simula os hexágonos independentemente da interface. canvas.gd contém desenho compartilhado, tactics.gd apresenta a arena e main.gd coordena menu, entradas e mapa.
+
+Após importar o projeto, execute `godot --headless --script src/test.gd --quit-after 20` na raiz. Procure PASS na saída.
+
+## Arte
+
+Os quatro PNG em art foram copiados de assets/data/core/images/terrain do Battle for Wesnoth (grass/green, grass/dry, hills/regular e forest/pine-tile). Lato-Bold veio de assets/fonts. Consulte assets/COPYING, assets/copyrights.csv e assets/fonts/COPYING para os créditos e licenças. assets/.gdignore evita importar toda a biblioteca de referência.
+

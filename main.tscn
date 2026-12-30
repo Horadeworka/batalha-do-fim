@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cjpw3ea00dl5d"]
+
+[ext_resource type="Script" uid="uid://b8oxmjy7rffg2" path="res://src/main.gd" id="1"]
+
+[node name="Batalha" type="Node2D" unique_id=697640884]
+script = ExtResource("1")
