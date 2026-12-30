@@ -3,11 +3,7 @@ extends RefCounted
 # Somente este adaptador traduz comandos e projeções para o modelo de batalha.
 const Scene = preload("res://main.tscn")
 const Game = preload("../match.gd")
-# As variantes do quartel usam as classes já disponíveis no combate.
-const TROOPS = {
-	"spearman": 2, "bowman": 1, "fencer": 0, "heavyinfantry": 6,
-	"sergeant": 0, "cavalryman": 3, "horseman": 3, "mage": 4
-}
+const TROOPS = Game.T.TROOPS
 var model := Game.new(true)
 var view = Scene.instantiate()
 var units := {}
@@ -72,7 +68,7 @@ func execute(team: int, cmd: Dictionary) -> bool:
 	if model.winner >= 0: return false
 	if cmd.get("op") == "form":
 		var counts = cmd.get("counts")
-		if not counts is Array or counts.size()!=7: return false
+		if not counts is Array or counts.size()!=Game.T.COUNT: return false
 		for n in counts:
 			if not n is int or n<0 or n>Game.CAPACITY: return false
 		var group = model.form(team,counts)

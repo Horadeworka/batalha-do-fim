@@ -6,7 +6,31 @@ const Sala = preload("../src/sessao/sala.gd")
 func _initialize():
 	run.call_deferred()
 
+func test_barracks():
+	var battle = preload("../src/partida/combate.gd").new()
+	var client = preload("../src/partida/combate.gd").new()
+	var troops = battle.Game.T
+	var counts = troops.empty_counts()
+	for unit in troops.CATALOG.units:
+		if unit.id == "worker": continue
+		var k = battle.TROOPS[unit.id]
+		assert(counts[k] == 0)
+		assert(battle.view.troop_names[k] == unit.title)
+		assert(battle.view.troop_icons[k] == unit.sprite)
+		battle.reinforce(0,unit.id,1)
+		counts[k] = 1
+	assert(battle.model.sides[0].stock == counts)
+	assert(battle.execute(0,{op="form",counts=counts}))
+	client.display(battle.snapshot(true))
+	for soldier in client.model.groups[0].units:
+		counts[soldier.kind] -= 1
+	assert(counts == troops.empty_counts())
+	battle.view.free()
+	client.view.free()
+	print("QUARTEL OK")
+
 func run():
+	test_barracks()
 	var room=Sala.new()
 	for i in range(1,5): room.join(i,"Jogador%d"%i,"local")
 	room.act(1,"role",room.revision)
@@ -17,7 +41,7 @@ func run():
 	assert(game.manager and game.at_home and game.estate.view.hud.visible)
 	var f=game.estate.view
 	var battle=game.battle.model
-	var formation={op="form",counts=[0,0,1,0,0,0,0]}
+	var formation={op="form",counts=[0,0,1,0,0,0,0,0,0,0]}
 	assert(not game.receive(1,game.token,game.epoch,formation))
 	assert(not game.receive(3,game.token,game.epoch,{op="estate",data=game.estate.save()}))
 	assert(not game.receive(1,game.token,game.epoch,{op="estate",data={}}))

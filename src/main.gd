@@ -1,7 +1,7 @@
 extends "tactics.gd"
 const Formation = preload("formation.gd")
 var previous=[[],[]]
-var minimum=[0,0,0,0,0,0,0]
+var minimum=T.empty_counts()
 var profile=-1
 var game
 var team=0
@@ -23,10 +23,10 @@ func attach(model, side: int, read_only: bool):
 	reset_ui()
 
 func _ready():
-	for k in 7:
+	for k in T.COUNT:
 		var edit=LineEdit.new()
 		edit.alignment=HORIZONTAL_ALIGNMENT_CENTER
-		edit.position=Vector2(1332,190+k*40)
+		edit.position=Vector2(1332,171+k*34)
 		edit.size=Vector2(41,32)
 		edit.max_length=2
 		edit.select_all_on_focus=true
@@ -40,7 +40,7 @@ func _ready():
 func typed(value,k):
 	if not draft: return
 	var other=0
-	for j in 7:
+	for j in T.COUNT:
 		if j!=k: other+=draft[j]
 	draft[k]=clampi(value.to_int(),0,mini(Game.CAPACITY-other,game.sides[team].stock[k]))
 	minimum[k]=draft[k]
@@ -256,24 +256,24 @@ func sidebar():
 		label(1350,157,"+ %ds" % ceil(side.countdown),16,GOLD)
 		box(1116,172,298*(1-side.countdown/4),3,GOLD,1)
 	var total=draft.reduce(func(a,b): return a+b,0)
-	for k in 7:
-		var y=190+k*40
-		draw_rect(Rect2(1117,y+7,18,18),Color(T.COLORS[k]))
-		label(1145,y+22,T.NAMES[k],16)
-		label(1240,y+22,"×%d" % side.stock[k],16,DIM)
+	for k in T.COUNT:
+		var y=171+k*34
+		soldier_icon(k,Vector2(1125,y+16),46)
+		label(1147,y+21,troop_names[k],14)
+		label(1259,y+21,"×%d" % side.stock[k],14,DIM)
 		if draft:
 			button(1298,y,32,32,"−",change.bind(k,-1),false,draft[k]>0)
 			sync_quantity(k)
 			button(1375,y,32,32,"+",change.bind(k,1),false,total<Game.CAPACITY and draft[k]<side.stock[k])
 	var available=groups.size()<side.limit()
 	if draft:
-		button(1116,486,193,45,"Formar  %d / %d" % [total,Game.CAPACITY],create_group,true,total>0 and available)
-		button(1318,486,94,45,"Cancelar",close)
+		button(1116,516,193,45,"Formar  %d / %d" % [total,Game.CAPACITY],create_group,true,total>0 and available)
+		button(1318,516,94,45,"Cancelar",close)
 	else:
-		if observer: label(1116,515,"Somente observação",17,GOLD)
-		else: button(1116,486,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
-	label(1116,575,"BATALHÕES    %d / %d" % [groups.size(),side.limit()],16)
-	if side.extra>0: label(1350,575,"%ds" % ceil(side.extra),16,GOLD)
+		if observer: label(1116,545,"Somente observação",17,GOLD)
+		else: button(1116,516,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
+	label(1116,585,"BATALHÕES    %d / %d" % [groups.size(),side.limit()],16)
+	if side.extra>0: label(1350,585,"%ds" % ceil(side.extra),16,GOLD)
 	for i in groups.size():
 		var g=groups[i]
 		var s="#%d    %d un.    %s %s" % [g.id,g.units.size(),"→" if g.at<0 else "·",Game.NAMES[g.dest]]

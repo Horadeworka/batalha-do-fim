@@ -32,15 +32,15 @@ func mine(team):
 
 func form(team,counts):
 	var side = sides[team]
-	if mine(team).size()>=side.limit() or counts.size()!=7: return
+	if mine(team).size()>=side.limit() or counts.size()!=T.COUNT: return
 	var total = 0
-	for k in 7:
+	for k in T.COUNT:
 		if counts[k]<0 or counts[k]>side.stock[k]: return
 		total+=counts[k]
 	if total<1 or total>CAPACITY: return
 	serial+=1
 	var g = {id=serial,team=team,units=[],pos=POS[team],dest=team,at=team}
-	for k in 7:
+	for k in T.COUNT:
 		side.stock[k]-=counts[k]
 		for n in counts[k]: g.units.append(T.create(k,team))
 	groups.append(g)
@@ -62,7 +62,7 @@ func reward(id,team,local):
 		5:
 			for g in local:
 				for u in g.units: u.boost=1.25
-		7: side.receive([0,0,0,0,0,0,3])
+		7: side.stock[T.GUARDIAN]+=3
 
 func resolve(id,dt):
 	var site = sites[id]
@@ -119,7 +119,7 @@ func tick(dt):
 			news="Vaga expirada • sobreviventes voltaram à reserva"
 	if auto_enemy and elapsed>=next_bot:
 		next_bot=elapsed+10
-		var g = form(1,[3,2,2,1,1,1,0])
+		var g = form(1,[2,2,2,1,1,1,0,1,1,1])
 		if g: send(g,[2,3,0,1][mine(1).size()-1])
 	for g in groups.duplicate():
 		g.units=g.units.filter(func(u): return u.hp>0)

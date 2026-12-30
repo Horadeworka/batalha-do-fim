@@ -9,6 +9,30 @@ const DIM = Color("a7b9bc")
 const GOLD = Color("f4c76b")
 const TEAM = [Color("46dfdf"),Color("ff796d")]
 var buttons = []
+var troop_names = T.empty_counts()
+var troop_icons = T.empty_counts()
+
+func _init():
+	for unit in T.CATALOG.units:
+		if T.TROOPS.has(unit.id):
+			var k = T.TROOPS[unit.id]
+			troop_names[k] = unit.title
+			troop_icons[k] = unit.sprite
+	troop_names[5] = "Curandeiro"
+	troop_names[6] = "Guardião"
+	troop_icons[5] = extra_icon("human-magi/white-mage")
+	troop_icons[6] = extra_icon("human-loyalists/shocktrooper")
+
+func extra_icon(path):
+	var file = "res://assets/data/core/images/units/"+path+".png"
+	if ResourceLoader.exists(file): return load(file)
+	var image = Image.new()
+	image.load_png_from_buffer(FileAccess.get_file_as_bytes(file))
+	return ImageTexture.create_from_image(image)
+
+func soldier_icon(k, pos, size, flash=false):
+	var extent = Vector2.ONE*size
+	draw_texture_rect(troop_icons[k],Rect2(pos-extent/2,extent),false,Color(2,2,2) if flash else Color.WHITE)
 
 func box(x,y,w,h,color,r=8):
 	var style = StyleBoxFlat.new()

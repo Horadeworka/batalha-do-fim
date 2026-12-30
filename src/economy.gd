@@ -1,5 +1,6 @@
 extends RefCounted
-var stock = [0,0,0,0,0,0,0]
+const T = preload("troops.gd")
+var stock = T.empty_counts()
 var gold = 0.0
 var stone = 0.0
 var worker = 0
@@ -19,8 +20,9 @@ func tick(dt):
 	countdown-=dt
 	if countdown<=0:
 		countdown+=4
-		var batch = []
-		for i in 6: batch.append(randi_range(0,6))
+		var batch = T.empty_counts()
+		for i in T.COUNT:
+			if i != T.GUARDIAN: batch[i]=randi_range(0,6)
 		receive(batch)
 
 func limit():

@@ -75,9 +75,9 @@ func tactics(arena,team):
 		if u in selection:
 			draw_arc(a,20,0,TAU,32,GOLD,3,true)
 			if u.goal!=null: draw_dashed_line(a,center(u.goal),GOLD,2)
-		draw_rect(Rect2(a-Vector2.ONE*14,Vector2.ONE*28),TEAM[u.team])
-		draw_rect(Rect2(a-Vector2.ONE*11,Vector2.ONE*22),INK)
-		draw_rect(Rect2(a-Vector2.ONE*9,Vector2.ONE*18),Color.WHITE if u.hit>0 else Color(T.COLORS[u.kind]))
+		draw_circle(a,15,TEAM[u.team])
+		draw_circle(a,13,INK)
+		soldier_icon(u.kind,a,46,u.hit>0)
 		draw_rect(Rect2(a-Vector2(14,19),Vector2(28,4)),INK)
 		draw_rect(Rect2(a-Vector2(14,19),Vector2(28*u.hp/T.HP[u.kind],4)),TEAM[u.team])
 	for e in arena.effects:
@@ -89,6 +89,6 @@ func tactics(arena,team):
 		var kind=arena.terrain[hover]
 		info=LAND[kind]
 		var u=arena.occupied.get(hover,selection.front() if selection else null)
-		if u: info+="   /   %s   %d PV   /   Defesa neste terreno +%d%%" % [T.NAMES[u.kind],ceil(u.hp),T.DEF[u.kind][kind]]
+		if u: info+="   /   %s   %d PV   /   Defesa neste terreno +%d%%" % [troop_names[u.kind],ceil(u.hp),T.DEF[u.kind][kind]]
 	label(34,892,info,16,GOLD)
 	label(795,892,"Botão direito • mover ou atacar",16,DIM)

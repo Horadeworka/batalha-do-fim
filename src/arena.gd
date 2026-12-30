@@ -142,7 +142,7 @@ func tick(dt,contested=true):
 		u.hit-=dt
 		u.delay-=dt
 		if u.hp<=0 or u.delay>0: continue
-		u.delay = 0.24 if u.kind==3 else 0.43
+		u.delay = 0.24 if T.mounted(u.kind) else 0.43
 		if u.goal!=null:
 			if u.cell!=u.goal and not occupied.has(u.goal):
 				advance(u,u.goal,0)
@@ -165,7 +165,7 @@ func tick(dt,contested=true):
 		if u.team==v.team:
 			v.hp=min(T.HP[v.kind],v.hp+power)
 		else:
-			if u.kind==2 and v.kind==3: power*=1.8
+			if u.kind==2 and T.mounted(v.kind): power*=1.8
 			if u.kind==5: power*=0.65
 			v.hp-=power*(1.0-T.DEF[v.kind][terrain[v.cell]]/100.0)
 			v.hit=0.16

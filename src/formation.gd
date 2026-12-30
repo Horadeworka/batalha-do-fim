@@ -1,11 +1,11 @@
 extends RefCounted
 
 const NAMES = ["Equilíbrio", "Ataque", "Defesa"]
-# Pesos relativos das seis classes comuns. Guardiões são escolhidos à mão.
+# Pesos relativos das classes comuns. Guardiões são escolhidos à mão.
 const WEIGHTS = [
-	[8, 6, 6, 4, 4, 4],
-	[5, 7, 3, 9, 6, 2],
-	[9, 5, 9, 1, 3, 5]
+	[3, 6, 6, 2, 4, 4, 0, 3, 2, 2],
+	[2, 7, 3, 4, 6, 2, 0, 1, 2, 5],
+	[2, 5, 9, 1, 3, 4, 0, 5, 2, 1]
 ]
 
 static func fill(profile, minimum, stock, capacity):
@@ -17,7 +17,7 @@ static func fill(profile, minimum, stock, capacity):
 	for slot in remaining:
 		var best = -1
 		for k in weights.size():
-			if counts[k] >= stock[k]: continue
+			if not weights[k] or counts[k] >= stock[k]: continue
 			if best < 0 or (counts[k]+1)*weights[best] < (counts[best]+1)*weights[k]:
 				best = k
 		if best < 0: break
