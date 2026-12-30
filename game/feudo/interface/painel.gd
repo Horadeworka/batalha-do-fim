@@ -81,7 +81,7 @@ func update_ui() -> void:
 	var parts := PackedStringArray()
 	for i in range(feudo.stock.size()):
 		parts.append("%s %d  [%d]" % [Settings.NAMES[i], feudo.stock[i], counts[i]])
-	inventory.text = "   ".join(parts) + "   Ouro %d   •   Pop. %d/%d" % [feudo.economy.gold, feudo.population(), feudo.capacity()]
+	inventory.text = "   ".join(parts) + "   Ouro %d   •   Aldeões %d/%d" % [feudo.economy.gold, feudo.population(), feudo.capacity()]
 	var queue := "Castelo %s   Quartel %s" % [queue_status(feudo.castle_queue), queue_status(feudo.barracks_queue)]
 	var research := "Academia livre" if feudo.studies.active == "" else "Pesquisa %.1f s" % feudo.studies.remaining
 	details.text = "%s   |   Ociosos %d   |   Expedição %d   |   %s" % [queue, idle, feudo.dispatched, research]
@@ -112,4 +112,3 @@ func on_assignment_selected(index: int) -> void:
 	if index > 0:
 		feudo.assign_idle(index - 1)
 		assignment_menu.select(0)
-

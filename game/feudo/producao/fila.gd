@@ -18,12 +18,14 @@ class Order:
 var definitions := {}
 var orders: Array[Order] = []
 var reserved := 0
+var uses_population := true
 var studies: Studies
 var free_slots: Callable
 
 func _init(catalog: Catalog, research: Studies, vacancies: Callable, military: bool) -> void:
 	studies = research
 	free_slots = vacancies
+	uses_population = not military
 	for unit in catalog.units:
 		if unit.military == military:
 			definitions[unit.id] = unit
@@ -40,7 +42,7 @@ func blocked_reason(id: String) -> String:
 	var reason := studies.prerequisite_error(unit.requires)
 	if not reason.is_empty():
 		return reason
-	if free_slots.call() < unit.slots:
+	if uses_population and free_slots.call() < unit.slots:
 		return "Sem vagas. Construa uma casa."
 	return studies.economy.shortage(unit.cost())
 
@@ -51,7 +53,8 @@ func enqueue(id: String) -> String:
 	var unit: Catalog.Unit = definitions[id]
 	if not studies.economy.spend(unit.cost()):
 		return "Recursos insuficientes"
-	reserved += unit.slots
+	if uses_population:
+		reserved += unit.slots
 	orders.append(Order.new(unit, duration(unit)))
 	return ""
 
@@ -63,5 +66,6 @@ func advance(delta: float) -> void:
 		delta -= elapsed
 		if order.left <= 0:
 			orders.pop_front()
-			reserved -= order.unit.slots
+			if uses_population:
+				reserved -= order.unit.slots
 			trained.emit(order.unit)

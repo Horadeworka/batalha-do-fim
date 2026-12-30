@@ -87,9 +87,9 @@ func capacity() -> int:
 	return 5 + (4 + studies.extra_housing) * houses.size()
 
 func population() -> int:
-	var count := castle_queue.reserved + barracks_queue.reserved
+	var count := castle_queue.reserved
 	for unit in units:
-		if unit.hp > 0.0:
+		if unit.hp > 0.0 and not unit.soldier:
 			count += unit.definition.slots
 	return count
 
@@ -201,9 +201,6 @@ func select_units(pos: Vector2, append: bool) -> void:
 			nearest = i
 			distance = candidate
 	if nearest < 0:
-		for title in Settings.BUILDINGS:
-			if pos.distance_to(Settings.BUILDINGS[title]) < 40:
-				message = {"Igreja": "Igreja · edifício comunitário.", "Ferraria": "Ferraria · oficina de ferramentas.", "Quartel": "Quartel · treina soldados para expedições."}[title]
 		for house in houses:
 			if pos.distance_to(house) < 23:
 				message = "Casa · amplia a população."
@@ -265,7 +262,13 @@ func update_unit(unit: Dictionary, delta: float) -> void:
 	var speed: float = unit.definition.speed
 	if unit.soldier:
 		speed *= studies.march_factor
+	var previous: Vector2 = unit.pos
 	unit.pos = unit.pos.move_toward(unit.goal, speed * delta)
+	if unit.soldier:
+		var movement: Vector2 = unit.pos - previous
+		unit.marching = movement.length_squared() > 0.001
+		if absf(movement.x) > 0.01:
+			unit.facing_left = movement.x < 0
 	if unit.source < 0 or unit.pos.distance_to(unit.goal) > 3:
 		return
 	var rate := worker_rate(unit)
@@ -382,4 +385,3 @@ func workers_at_source(source_id: int) -> int:
 		if unit.hp > 0 and not unit.soldier and unit.source == source_id:
 			count += 1
 	return count
-

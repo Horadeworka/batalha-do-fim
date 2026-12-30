@@ -92,7 +92,8 @@ func _restore_queue(queue, orders: Array):
 		var order=Queue.Order.new(unit,row[1])
 		order.left=row[2]
 		queue.orders.append(order)
-		queue.reserved+=unit.slots
+		if queue.uses_population:
+			queue.reserved+=unit.slots
 
 func save() -> Dictionary:
 	var data := {stock=view.stock,gold=view.economy.gold,houses=view.houses,clock=view.clock_time,
@@ -147,7 +148,7 @@ func summary() -> String:
 	for i in view.stock.size():
 		lines.append("%s   %d" % [view.Settings.NAMES[i],view.stock[i]])
 	lines.append("Ouro   %d" % view.economy.gold)
-	lines.append("População   %d / %d     •     Casas   %d" % [view.population(),view.capacity(),view.houses.size()])
+	lines.append("Aldeões   %d / %d     •     Casas   %d" % [view.population(),view.capacity(),view.houses.size()])
 	for i in view.sources.size():
 		lines.append("%s    %d aldeões    •    %d construções" % [view.sources[i].label,view.workers_at_source(i),view.worksites.sites(i).size()])
 	lines.append("Filas    Castelo %d    •    Quartel %d" % [view.castle_queue.orders.size(),view.barracks_queue.orders.size()])

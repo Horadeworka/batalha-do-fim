@@ -13,7 +13,7 @@ Abra a cena `game/feudo.tscn`, selecione Feudo e abra Catalog no Inspetor. A cen
 
 `pesquisas.gd` acumula bônus de coleta e moradia, multiplica fatores de marcha e duração de pesquisa e reduz o tempo de novos treinos militares. Criar uma mecânica de efeito diferente exige implementar a regra na simulação.
 
-`producao/fila.gd` reserva vagas, cobra os recursos uma vez e fixa a duração ao enfileirar. O castelo treina unidades civis e o quartel treina unidades militares em filas independentes e simultâneas. Ambos usam o mesmo estoque e limite de população. O sinal `trained` entrega a definição da unidade à cena do feudo. Os recursos do catálogo guardam parâmetros, e cada partida cria seu próprio estado.
+`producao/fila.gd` reserva vagas, cobra os recursos uma vez e fixa a duração ao enfileirar. O castelo treina unidades civis e o quartel treina unidades militares em filas independentes e simultâneas. Ambos usam o mesmo estoque. Somente aldeões, inclusive os enfileirados, ocupam vagas de moradia. O sinal `trained` entrega a definição da unidade à cena do feudo. Os recursos do catálogo guardam parâmetros, e cada partida cria seu próprio estado.
 
 `interface/janela.gd` concentra os controles comuns. Academia e quartel geram seus cartões a partir das definições e consultam os modelos para saber quais ações estão disponíveis.
 

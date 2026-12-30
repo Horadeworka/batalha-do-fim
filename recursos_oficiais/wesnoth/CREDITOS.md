@@ -24,3 +24,25 @@ Tiles de The Battle for Wesnoth sob GNU GPL v2 ou posterior. Os caminhos de orig
 - mountains/dry.png, copiado como montanha-seca.png — J.W. Bjerk (Eleazar).
 - embellishments/farm-veg-spring.png, copiado como cultivo-primavera.png — J.W. Bjerk (Eleazar).
 - grass/semi-dry.png, copiado como grama-semi-seca.png — J.W. Bjerk (Eleazar).
+
+## Recrutas do quartel
+
+- tropas/bowman.png — Richard Kettering(Jetrel);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-loyalists/bowman.png.
+- tropas/fencer.png — Mikko Kraft(Deserter);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-loyalists/fencer.png.
+- tropas/heavyinfantry.png — Marcus Rosén(sleepwalker);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-loyalists/heavyinfantry.png.
+- tropas/sergeant.png — unknown;(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-loyalists/sergeant.png.
+- tropas/cavalryman.png — unknown;(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-loyalists/cavalryman/cavalryman.png.
+- tropas/horseman.png — Marcus Rosén(sleepwalker);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-loyalists/horseman/horseman.png.
+- tropas/mage.png — Richard Kettering(Jetrel);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-magi/mage.png.
+
+## Mapa geral do feudo
+
+- feudo/human-city.png — (blarumyrran), GNU GPL v2+. Origem em assets/data/core/images/terrain/village/human-city.png.
+- feudo/human.png — unknown, GNU GPL v2+. Origem em assets/data/core/images/terrain/village/human.png.
+- feudo/camp.png — unknown, GNU GPL v2+. Origem em assets/data/core/images/terrain/village/camp.png.
+- feudo/keep-tile.png — Pekka Aikio(pekka), GNU GPL v2+. Origem em assets/data/core/images/terrain/castle/keep-tile.png.
+- feudo/tent-shop-weapons.png — (mesilliac), GNU GPL v2+. Origem em assets/data/core/images/scenery/tent-shop-weapons.png.
+- feudo/mine-abandoned.png — Pekka Aikio(pekka), GNU GPL v2+. Origem em assets/data/core/images/scenery/mine-abandoned.png.
+- feudo/oak-leaning.png — unknown, GNU GPL v2+. Origem em assets/data/core/images/scenery/oak-leaning.png.
+- feudo/flowers-mixed.png — J.W. Bjerk(Eleazar), GNU GPL v2+. Origem em assets/data/core/images/terrain/embellishments/flowers-mixed.png.
+- feudo/pine-tile.png — Richard Kettering(Jetrel), GNU GPL v2+. Origem em assets/data/core/images/terrain/forest/pine-tile.png.

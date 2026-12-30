@@ -41,8 +41,9 @@ func train(id: String):
 	if reason!="": preload("res://src/ui/erro.gd").present(self,"Falha ao treinar unidade",reason,"Unidade: "+id)
 
 func refresh() -> void:
-	summary.text = "Estoque   %s       Vagas livres   %d" % [
-		resources(production.studies.economy.stock, true), production.free_slots.call()]
+	summary.text = "Estoque   " + resources(production.studies.economy.stock, true)
+	if production.uses_population:
+		summary.text += "       Vagas de aldeão   %d" % production.free_slots.call()
 	for id in cards:
 		var unit: Production.Catalog.Unit = production.definitions[id]
 		var reason := production.blocked_reason(id)
