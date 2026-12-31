@@ -3,13 +3,13 @@ const CAPACITY = 32
 const RESET_SECONDS = 30.0
 const MAX_UNITS = CAPACITY * 5
 const FIELD_KEYS = ["Q","W","E","R","A","S","D"]
-const CAPTURE_SECONDS = 15.0
+const CAPTURE_SECONDS = 10.0
 const COMBAT_RATE = 0.5
 const T = preload("troops.gd")
 const Arena = preload("arena.gd")
 const Economy = preload("economy.gd")
 const POS = [Vector2(550,728),Vector2(550,141),Vector2(283,305),Vector2(807,305),Vector2(144,480),Vector2(939,480),Vector2(382,552),Vector2(711,552)]
-const NAMES = ["Nexus Sul","Nexus Norte","Mina de ouro","Pedreira","Fortaleza","Santuário","Vila","Quartel"]
+const NAMES = ["Castelo Sul","Castelo Norte","Mina de ouro","Pedreira","Fortaleza","Santuário","Vila","Quartel"]
 const BONUS = ["","","200 de ouro","+10% pedra · 30s","5º batalhão · 60s","+25% ataque","Superaldeão","3 guardiões"]
 var sides = [Economy.new(),Economy.new()]
 var health = [1000.0,1000.0]
@@ -170,7 +170,7 @@ func resolve(id,dt):
 	var teams = [0,0]
 	for g in local: teams[g.team]+=g.units.size()
 	site.contested=teams[0]>0 and teams[1]>0
-	if teams[0]+teams[1]>0 or not site.arena.effects.is_empty(): site.arena.tick(dt*COMBAT_RATE,site.contested)
+	if teams[0]+teams[1]>0 or not site.arena.events.is_empty(): site.arena.tick(dt*COMBAT_RATE,site.contested)
 	var won_battle=false
 	if id>=2 and site.contested:
 		var survivors=site.arena.units
@@ -189,7 +189,7 @@ func resolve(id,dt):
 	var team = local[0].team
 	if id<2:
 		if team!=id:
-			health[id]=max(0,health[id]-site.arena.siege_damage(dt*COMBAT_RATE))
+			health[id]=max(0,health[id]-site.arena.wall_damage)
 			if health[id]<=0: winner=team
 		return
 	if site.claim!=team:

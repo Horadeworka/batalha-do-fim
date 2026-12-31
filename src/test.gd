@@ -53,7 +53,7 @@ func test_capture():
 	assert(sim.sides[1].stock[6]==3)
 	sim.send(sim.groups[0],3)
 	sim.groups[0].pos=Game.POS[3]
-	for i in 299: sim.tick(0.05)
+	for i in 199: sim.tick(0.05)
 	assert(sim.sites[3].locked==0)
 	sim.tick(0.05)
 	assert(sim.sites[3].locked==30)
@@ -76,6 +76,9 @@ func test_orders():
 	assert(view.chosen==game.groups[0])
 	await process_frame
 	click(view,Rect2(1116,653,296,40),MOUSE_BUTTON_LEFT,true)
+	assert(view.chosen==game.groups[1] and game.groups.size()==3)
+	await process_frame
+	click(view,Rect2(1116,608,296,40),MOUSE_BUTTON_RIGHT)
 	assert(game.groups.size()==2 and game.groups[0].units.size()==4)
 	for group in game.groups: game.send(group,2)
 	for i in 150: game.tick(0.05)
@@ -88,7 +91,7 @@ func test_orders():
 	click(view,Rect2(1116,525,296,45))
 	assert(view.origin==2)
 	await process_frame
-	click(view,Rect2(Game.POS[3],Vector2.ONE))
+	click(view,Rect2(Game.POS[3],Vector2.ONE),MOUSE_BUTTON_RIGHT)
 	assert(game.groups.size()==2 and game.groups[1].units==[u])
 	assert(game.sites[2].arena.occupied.size()==5 and u.cell==null)
 	assert(not game.dispatch(1,2,4,[u.net_id]))
@@ -138,9 +141,11 @@ func test_shortcuts():
 	await process_frame
 	assert(v.show_fields and v.team==1 and v.chosen.slot==5)
 	game.sites[2].locked=5
-	click(v,v.Fields.gate(0))
+	click(v,v.Fields.gate(0),MOUSE_BUTTON_RIGHT)
 	assert(v.chosen and v.chosen.dest==1)
 	click(v,v.Fields.gate(1))
+	assert(v.chosen and v.chosen.dest==1)
+	click(v,v.Fields.gate(1),MOUSE_BUTTON_RIGHT)
 	assert(not v.chosen and game.groups[1].dest==3)
 	key(v,KEY_TAB,false,false)
 	assert(not v.show_fields)
@@ -149,9 +154,23 @@ func test_shortcuts():
 		assert(v.field==(i+2 if i<6 else 0))
 	key(v,KEY_1)
 	key(v,KEY_A)
-	assert(game.groups[0].dest==6)
+	assert(game.groups[0].dest==1 and v.field==6)
 	key(v,KEY_1)
-	key(v,KEY_5,true)
+	await process_frame
+	await process_frame
+	click(v,Rect2(1116,837,296,42))
+	assert(v.chosen and v.chosen.dest==1)
+	click(v,Rect2(Game.POS[6],Vector2.ONE))
+	assert(v.field==6 and game.groups[0].dest==1 and not v.chosen)
+	key(v,KEY_1)
+	await process_frame
+	await process_frame
+	click(v,Rect2(Game.POS[6],Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	assert(game.groups[0].dest==6)
+	key(v,KEY_5)
+	await process_frame
+	await process_frame
+	click(v,Rect2(1116,608,296,40),MOUSE_BUTTON_RIGHT)
 	for i in 200: game.tick(0.05)
 	assert(game.groups.size()==1 and game.groups[0].slot==1 and game.groups[0].units.size()==5)
 	v.queue_free()
@@ -240,11 +259,12 @@ func run():
 		var g=sim.form(0,[10,0,0,0,0,0,0,0,0,0])
 		sim.send(g,[4,2,3,6][i])
 	assert(not sim.form(0,[1,0,0,0,0,0,0,0,0,0]))
-	for i in 450: sim.tick(0.05)
+	for i in 350: sim.tick(0.05)
 	assert(sim.carts.size()==2 and sim.sides[0].gold<50)
 	assert(sim.sides[0].quarry)
 	assert(sim.form(0,[1,0,0,0,0,0,0,0,0,0]))
-	sim.send(sim.groups[0],0)
+	# Evita que uma nova fortaleza aleatória renove a quinta vaga.
+	for i in 4: sim.send(sim.groups[i],0)
 	for i in 1800: sim.tick(0.05)
 	assert(sim.groups.size()==4 and sim.sides[0].worker>0)
 	sim.send(sim.groups[0],1)
@@ -263,7 +283,7 @@ func run():
 		for i in 6000:
 			siege.tick(0.05)
 			if siege.winner>=0 or siege.groups.is_empty(): break
-		print(count," guerreiros, PV restantes do Nexus ",siege.health[0]," tempo ",siege.elapsed)
+		print(count," guerreiros, PV restantes do Castelo ",siege.health[0]," tempo ",siege.elapsed)
 		if count==8: assert(siege.groups.is_empty())
 		if count==32: assert(siege.winner==1)
 	print("PASS")

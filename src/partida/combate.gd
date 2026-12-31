@@ -21,6 +21,7 @@ var last_group: int:
 
 func present(shown: bool, enabled: bool):
 	if not shown or not enabled: view.show_fields=false
+	if (not shown or not enabled) and view.visuals.arena: view.visuals.clear()
 	view.visible=shown
 	view.process_mode=Node.PROCESS_MODE_INHERIT if shown and enabled else Node.PROCESS_MODE_DISABLED
 	if not enabled: view.drag=null
@@ -109,13 +110,15 @@ func snapshot(full: bool) -> Dictionary:
 		result.sides.append([side.stock,side.extra,side.gold,side.worker,side.quarry])
 	for site in model.sites:
 		var a = site.arena
-		var data = [site.kind,site.progress,site.claim,site.locked,site.contested,a.towers,a.effects,site.spawned]
+		var data = [site.kind,site.progress,site.claim,site.locked,site.contested,a.towers,a.events,site.spawned]
 		if full: data.append(PackedByteArray(a.terrain.values()))
 		result.sites.append(data)
 	for g in model.groups:
 		var soldiers := []
 		for u in g.units:
-			soldiers.append([u.net_id,u.kind,u.hp,u.cell,u.goal,u.hit])
+			var item=[u.net_id,u.kind,u.hp,u.cell,u.goal]
+			if u.target: item.append(u.target.net_id)
+			soldiers.append(item)
 		result.groups.append([g.id,g.team,g.pos,g.dest,g.at,soldiers,g.slot])
 	return result
 
@@ -144,15 +147,19 @@ func display(data: Dictionary):
 		s.contested=row[4]
 		var a = s.arena
 		a.towers=row[5]
-		a.effects=row[6]
+		a.events=row[6]
+		if a.events: a.serial=a.events.back()[0]
 		a.units.clear()
 		a.occupied.clear()
 		if row.size()>8:
+			view.visuals.fields.erase(a)
+			if view.visuals.arena==a: view.visuals.clear()
 			var index := 0
 			for cell in a.terrain:
 				a.terrain[cell]=row[8][index]
 				index+=1
 	var keep := {}
+	var targets := {}
 	var chosen = view.chosen.id if view.chosen else -1
 	view.chosen=null
 	model.groups.clear()
@@ -170,13 +177,15 @@ func display(data: Dictionary):
 				u.facing_left=g.team==1
 			u.cell=item[3]
 			u.goal=item[4]
-			u.hit=item[5]
+			u.target=null
+			if item.size()>5: targets[u]=item[5]
 			g.units.append(u)
 			keep[u.net_id]=u
 			if g.at>=0 and u.cell!=null and u.hp>0:
 				var arena=model.sites[g.at].arena
 				arena.units.append(u)
 				arena.occupied[u.cell]=u
+	for u in targets: u.target=keep.get(targets[u])
 	units=keep
 
 func formed(id: int, counts: Array):

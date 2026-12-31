@@ -12,7 +12,6 @@ var game
 var team=0
 var chosen=null
 var origin=-1
-var ctrl_click=false
 var field=-1
 var picker=preload("ui/batalhao.gd").new()
 var draft=[]:
@@ -26,6 +25,7 @@ var observer := false
 signal intent(action: Dictionary)
 
 func attach(model, side: int, read_only: bool):
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	linked = true
 	game = model
 	team = side
@@ -36,6 +36,8 @@ var accumulator=0.0
 var visual_time=0.0
 
 func start():
+	visuals.fields.clear()
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	show_fields=false
 	previous=[[],[]]
 	game=Game.new()
@@ -68,8 +70,10 @@ func _process(dt):
 		if source>=0:
 			selection=selection.filter(func(u): return u.hp>0 and u in game.sites[source].arena.units)
 			if origin>=0 and selection.is_empty(): origin=-1
-		for site in game.sites:
-			site.arena.animate(dt*speed*Game.COMBAT_RATE)
+		if field>=0 and is_visible_in_tree():
+			visuals.update(game.sites[field],dt*speed)
+		elif visuals.arena: visuals.clear()
+	elif visuals.arena and not game: visuals.clear()
 	queue_redraw()
 
 func switch():
@@ -96,7 +100,7 @@ func select_slot(slot,merge):
 	for g in game.mine(team):
 		if g.slot!=slot: continue
 		if merge and chosen:
-			if g==chosen: return
+			if g==chosen or g.at<0 or g.at!=chosen.at: return
 			if linked: intent.emit({op="merge",group=g.id,target=chosen.id})
 			else: game.join_groups(team,g.id,chosen.id)
 			return
@@ -127,7 +131,7 @@ func shortcut(event):
 	var index=Game.FIELD_KEYS.find(OS.get_keycode_string(event.keycode))
 	if index<0: return false
 	drag=null
-	visit(Fields.destination(self,index))
+	watch(Fields.destination(self,index))
 	return true
 
 func _input(event):
@@ -137,7 +141,7 @@ func _input(event):
 		return
 	if event is InputEventMouseButton:
 		if show_fields and game and game.winner<0:
-			if event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 				Fields.click(self,event.position)
 			get_viewport().set_input_as_handled()
 			return
@@ -145,16 +149,20 @@ func _input(event):
 			if picker.click(self,event.position,event.button_index):
 				get_viewport().set_input_as_handled()
 				return
-		if event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+		if event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			for i in range(buttons.size()-1,-1,-1):
-				if buttons[i][0].has_point(event.position):
-					ctrl_click=event.ctrl_pressed
-					buttons[i][1].call()
-					ctrl_click=false
+				var item=buttons[i]
+				if not item[0].has_point(event.position): continue
+				# As ações de seleção e de marcha são independentes.
+				var action=1 if event.button_index==MOUSE_BUTTON_LEFT else 2
+				if action<item.size() and item[action].is_valid():
+					item[action].call()
 					buttons.clear()
-					return
+				return
 		if field>=0 and game and game.winner<0 and (event.position.x<1090 or not event.pressed):
 			var arena = game.sites[field].arena
+			if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT and selection and not observer:
+				visuals.feedback(order_cell(arena,event.position))
 			if linked and event.button_index == MOUSE_BUTTON_RIGHT:
 				if event.pressed and not observer and selection:
 					var ids = selection.map(func(u): return u.net_id)
@@ -170,7 +178,7 @@ func menu():
 	box(LEFT-36,187,WIDTH+72,526,Color("0c1924"),8)
 	label(LEFT,239,"BATALHÕES     /     2 × 2",16,GOLD,WIDTH)
 	label(LEFT,302,"Batalha do Fim",48,TEXT,WIDTH)
-	label(LEFT,346,"Forme batalhões, dispute recursos e destrua o Nexus.",19,TEXT,WIDTH)
+	label(LEFT,346,"Forme batalhões, dispute recursos e destrua o Castelo.",19,TEXT,WIDTH)
 	label(LEFT,418,"CONTROLE DO NORTE",16,DIM,WIDTH)
 	button(LEFT,438,274,50,"Manual  ·  F6",func(): bot=false,not bot)
 	button(LEFT+286,438,274,50,"Automático",func(): bot=true,bot)
@@ -183,6 +191,11 @@ func choose_destination():
 	field=-1
 	chosen=null
 	drag=null
+
+func send_to(id):
+	if observer or draft or not game or game.winner>=0: return
+	if not chosen and origin<0: return
+	visit(id)
 
 func visit(id):
 	if origin>=0 and not observer:
@@ -205,38 +218,15 @@ func visit(id):
 		field=id
 		selection=[]
 
+const Kingdom=preload("ui/reino.gd")
+
 func world():
-	ground()
+	draw_texture(Kingdom.VALLEY,Vector2.ZERO)
 	for g in game.groups:
 		if g.at>=0: continue
 		draw_dashed_line(g.pos,Game.POS[g.dest],TEAM[g.team],2,7)
 	for id in Game.POS.size():
-		var site=game.sites[id]
-		var p=Game.POS[id]
-		var c=TEAM[id] if id<2 else (DIM if site.locked>0 else GOLD)
-		if id<2: tower(p,c,true)
-		else: field_marker(p,site,visual_time)
-		var x=p.x-96
-		var y=p.y+28
-		box(x,y,192,56,INK)
-		label(x,y+21,game.site_name(id) if site.locked<=0 else "Campo %s · inativo" % Game.FIELD_KEYS[id-2],18,c,192)
-		var desc="%d / 1000 PV" % ceil(game.health[id]) if id<2 else Game.BONUS[site.kind]
-		if site.locked>0: desc="Novo evento em %ds" % ceili(site.locked)
-		if site.progress>0: desc="Captura • %d s" % ceil(Game.CAPTURE_SECONDS-site.progress)
-		label(x,y+43,desc,15,TEXT,192)
-		if site.progress>0: box(x,y+52,192*site.progress/Game.CAPTURE_SECONDS,4,TEAM[site.claim],1)
-		if (chosen or origin>=0) and site.locked<=0: draw_rect(Rect2(x,y,192,56),GOLD,false,2)
-		buttons.append([Rect2(x,y-85,192,141),visit.bind(id)])
-		var counts=[0,0]
-		for g in game.groups:
-			if g.dest==id: counts[g.team]+=1
-		if counts[0] and counts[1]:
-			var eye=p-Vector2(0,52)
-			draw_circle(eye,22,INK)
-			diamond(eye,18,11,TEXT)
-			draw_circle(eye,7,GOLD if site.contested else DIM)
-			draw_circle(eye,4,INK)
-			buttons.append([Rect2(eye-Vector2.ONE*22,Vector2.ONE*44),watch.bind(id)])
+		Kingdom.place(self,id)
 	for c in game.carts:
 		var p=c.pos
 		box(p.x-17,p.y-12,34,22,Color("a77142"),3)
@@ -246,9 +236,9 @@ func world():
 	badges.map_groups(self)
 	box(0,834,1090,66,INK,0)
 	label(25,861,game.news,18,GOLD)
-	var hint="1–5  Selecionar batalhão    ·    Tab  Campos    ·    Q W E R A S  Observar    ·    D  Nexus inimigo"
-	if origin>=0: hint="Escolha o destino de %d unidades. Esc para cancelar." % selection.size()
-	elif chosen: hint="%d unidades  •  Ctrl + 1–5  Reunir    ·    Tab  Campos    ·    Q W E R A S D  Enviar." % badges.composition(chosen).total
+	var hint="1–5  Selecionar batalhão    ·    Tab  Campos    ·    Q W E R A S  Observar    ·    D  Castelo inimigo"
+	if origin>=0: hint="Clique direito no destino para enviar %d unidades. Esc para cancelar." % selection.size()
+	elif chosen: hint="%d unidades  •  Esquerdo para observar    ·    Direito para enviar ao campo ou reunir com outro batalhão" % badges.composition(chosen).total
 	label(25,886,hint,16,DIM)
 
 func watch(id):
@@ -258,13 +248,15 @@ func watch(id):
 	field=id
 	selection=[]
 
+func rally(g):
+	if field>=0 or origin>=0 or observer or draft or not chosen or chosen==g: return
+	if g not in game.groups or g.team!=team: return
+	if linked: intent.emit({op="merge",group=chosen.id,target=g.id})
+	elif not game.join_groups(team,chosen.id,g.id): return
+	chosen=g
+
 func toggle(g):
 	if origin>=0 or g not in game.groups: return
-	if field<0 and ctrl_click and chosen and chosen!=g and not observer:
-		if linked: intent.emit({op="merge",group=chosen.id,target=g.id})
-		elif not game.join_groups(team,chosen.id,g.id): return
-		chosen=g
-		return
 	if observer:
 		if g.at >= 0: watch(g.at)
 		return
@@ -341,14 +333,15 @@ func sidebar():
 		label(1147,y+21,troop_names[k],12 if troop_names[k].length()>15 else 14)
 		label(1264,y+21,"×%d" % side.stock[k],14,DIM)
 	if observer: label(1116,545,"Somente observação",17,GOLD)
-	elif origin>=0: label(1116,545,"Selecione o destino no mapa",17,GOLD)
+	elif origin>=0: label(1116,545,"Clique direito no destino",17,GOLD)
 	elif field>=0 and selection:
 		button(1116,525,296,45,"Enviar seleção (%d) →" % selection.size(),choose_destination,true)
 	else: button(1116,525,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
 	label(1116,599,"BATALHÕES    %d / %d" % [groups.size(),side.limit()],16)
 	if side.extra>0: label(1350,599,"%ds" % ceil(side.extra),16,GOLD)
 	for g in groups: badges.row(self,g)
-	if chosen: button(1116,837,296,42,"Defender Nexus",visit.bind(team))
+	if chosen:
+		button(1116,837,296,42,"Defender Castelo · clique direito",Callable(),false,true,send_to.bind(team))
 	elif origin>=0: button(1116,837,296,42,"Cancelar envio   ·   Esc",close,true)
 	elif field>=0: button(1116,837,296,42,"Voltar ao mapa   ·   Esc",close,true)
 
@@ -362,6 +355,12 @@ func _draw():
 	else:
 		draw_rect(Rect2(0,0,1440,900),INK)
 		tactics(game.sites[field].arena,team)
+		if field<2:
+			box(367,63,348,28,INK,5)
+			label(374,82,"Muralha",15,GOLD)
+			box(450,73,166,8,PANEL,3)
+			box(450,73,166*game.health[field]/1000.0,8,TEAM[field],3)
+			label(622,82,"%d PV"%ceili(game.health[field]),15,TEXT,86)
 	sidebar()
 	box(0,0,1090,60,INK,0)
 	label(24,38,game.site_name(field) if field>=0 else "Batalha do Fim",22)

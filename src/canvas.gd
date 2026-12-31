@@ -31,27 +31,6 @@ const EMBLEMS = {
 	6:["terrain/village/human-city-tile","a2db78"], 7:["icons/helmet_crested","ff9170"]
 }
 
-func field_marker(p,site,elapsed):
-	var inactive=site.locked>0
-	var tint=DIM if inactive else Color(EMBLEMS[site.kind][1])
-	diamond(p+Vector2(0,9),56,22,Color("203b36"))
-	diamond(p+Vector2(0,5),52,21,tint)
-	diamond(p+Vector2(0,5),47,18,INK)
-	if inactive:
-		draw_arc(p,21,-PI/2,TAU*site.locked/Game.RESET_SECONDS-PI/2,48,DIM,3,true)
-		label(p.x-24,p.y+6,ceili(site.locked),17,TEXT,48)
-		return
-	var age=elapsed-site.spawned if site.spawned>=0 else 1.0
-	var fall=1.0-clampf(age/0.35,0,1)
-	var bounce=clampf((age-0.35)/0.22,0,1)
-	var center=p-Vector2(0,13+86*fall*(2-fall)+7*sin(PI*bounce))
-	if age>=0.35 and age<0.57:
-		draw_arc(p,26+bounce*22,0,TAU,48,Color(tint,1-bounce),3,true)
-	draw_circle(center,35,INK)
-	draw_circle(center,32,tint)
-	draw_circle(center,29,PANEL)
-	draw_texture_rect(field_icon(site.kind),Rect2(center-Vector2.ONE*25,Vector2.ONE*50),false)
-
 func field_icon(kind):
 	if not markers.has(kind): markers[kind]=art_icon(EMBLEMS[kind][0])
 	return markers[kind]
@@ -79,11 +58,11 @@ func box(x,y,w,h,color,r=8):
 func label(x,y,s,sz=17,c=TEXT,w=0):
 	draw_string(FONT,Vector2(x,y),str(s),HORIZONTAL_ALIGNMENT_CENTER if w else HORIZONTAL_ALIGNMENT_LEFT,w if w else -1,sz,c)
 
-func button(x,y,w,h,s,action,active=false,enabled=true):
+func button(x,y,w,h,s,action,active=false,enabled=true,right_action=Callable()):
 	var rect = Rect2(x,y,w,h)
 	var bg = GOLD if active else Hud.BUTTON
 	if enabled:
-		buttons.append([rect,action])
+		buttons.append([rect,action,right_action])
 		if rect.has_point(get_local_mouse_position()): bg=bg.lightened(0.16)
 	box(x,y,w,h,bg if enabled else PANEL,6)
 	label(x,y+h/2.0+6,s,17,(INK if active else TEXT) if enabled else DIM,w)
@@ -93,37 +72,3 @@ func poly(points,c):
 
 func diamond(p,w,h,c):
 	poly([p+Vector2(-w,0),p+Vector2(0,-h),p+Vector2(w,0),p+Vector2(0,h)],c)
-
-func ground():
-	draw_rect(Rect2(0,0,1440,900),Color("375e52"))
-	var rng=RandomNumberGenerator.new()
-	rng.seed=123
-	for j in 25:
-		for i in 11:
-			var p=Vector2(i*160+(j%2)*80,j*40)
-			diamond(p,81,41,Color("416957").lightened(rng.randf_range(-0.07,0.07)))
-			for k in 5:
-				draw_circle(p+Vector2(rng.randf_range(-50,50),rng.randf_range(-16,16)),2,Color("638466"))
-	for i in 190:
-		var p=Vector2(rng.randf_range(0,1090),rng.randf_range(50,828))
-		if abs(p.x-545)+abs(p.y-440)*0.79<575: continue
-		var h=rng.randf_range(16,50)
-		diamond(p,15,7,Color("294c44"))
-		for j in 2:
-			var a=p-Vector2(0,j*h*0.32)
-			poly([a+Vector2(-h*0.34,0),a-Vector2(0,h),a+Vector2(h*0.34,0)],Color("214b42"))
-			poly([a,a-Vector2(0,h),a+Vector2(h*0.34,0)],Color("34705a"))
-
-func tower(p,c,nexus):
-	var h=52 if nexus else 28
-	diamond(p+Vector2(0,8),64,30,Color("25463f"))
-	diamond(p,60,28,c)
-	diamond(p,54,24,Color("50616a"))
-	for i in ([-24,24,0] if nexus else [0]):
-		var b=p+Vector2(i,4 if i else 10)
-		var a=b-Vector2(0,h if not i else 28)
-		poly([b+Vector2(-15,0),a+Vector2(-15,0),a,b+Vector2(0,7)],Color("adb5ab"))
-		poly([b+Vector2(15,0),a+Vector2(15,0),a,b+Vector2(0,7)],Color("657685"))
-		diamond(a,17,8,c)
-		diamond(a-Vector2(0,8),10,14,c.lightened(0.25))
-		draw_line(a-Vector2(0,8),a-Vector2(0,19),TEXT,2)

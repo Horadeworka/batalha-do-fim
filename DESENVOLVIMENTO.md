@@ -134,3 +134,21 @@ O último comando iniciou quatro processos locais pela cena principal. Os regist
 Os testes de integração cobriram o host como gerenciador, permissões, ordens táticas, coleta, treinamento, restauração da fila, recompensas, vitória e reinício limpo. A suíte isolada do Combate retornou PASS. Em quatro processos, ambos os times despacharam o lanceiro inicial e formaram batalhões. Um gerenciador saiu durante o jogo, o host pausou e o mesmo apelido retomou o Feudo sem duplicar a tropa.
 
 Falta validar o visual em janela, broadcast entre máquinas, múltiplas interfaces, expiração de anúncios, sala cheia durante a busca, reconexão por outro IP e concorrência sob latência real.
+
+## Apresentação tática local
+
+A simulação em `src/arena.gd` mantém eventos por 120 ms de tempo de combate. Cada entrada registra sequência, instante, atacante (zero para torre), vítima, origem, destino e cura. A projeção de soldado leva ID, classe, vida, célula, destino e, quando houver, ID do alvo. A tela consome apenas as sequências novas do campo aberto. A abertura ignora o histórico já recebido. A simulação não espera o contato visual.
+
+`src/batalha/combate_visual.gd` interpola apenas a arena visível, mantém a ordenação vertical entre quadros e limita a 96 projéteis e 32 corpos. As texturas são solicitadas em segundo plano, até uma por classe mais o cenário. O cache guarda até oito malhas estáticas. A mudança de tema ou uma nova projeção completa invalida a malha correspondente. Ao sair, só permanecem os recursos reutilizáveis.
+
+`tools/atlas.py` indexa os PNG numerados e as quatro linhas de 16 quadros por classe em `units/w2-walk/loyalists`. As cadências foram adaptadas dos arquivos em `assets/data/core/units/humans`. Há defesa e ataque para as dez classes. O arqueiro usa o arco, o lanceiro alterna estocada e arremesso e o mago branco serve ao curandeiro. Esgrimista, lanceiro, mago, curandeiro e cavaleiro de lança usam sequências próprias de morte. As outras classes caem na pose de defesa. O guardião respira na pose base. O santuário usa orbes e halos.
+
+Execute `godot --headless -s tests/projecao.gd` para validar deduplicação, restauração do alvo, troca de tema e inatividade fora da tela. Execute `godot --windowed --resolution 1440x900 --disable-vsync -s tests/visual.gd` para renderizar capturas em `.godot` e medir a cena local com os dois exércitos. O ensaio usa formações sintéticas, passo visual de 1/60 s e um passo lógico a cada três quadros. A medição de 320 soldados usa 180 quadros após 60 de aquecimento. A memória é a estática informada pelo Godot. A contagem de objetos inclui toda a árvore e os recursos. Os testes de LAN com vários processos rodam separadamente.
+
+## Mapa do reino e cerco
+
+O mapa usa `src/ui/reino.gd` e as composições de `art/reino`, geradas por `python tools/reino.py` com Pillow e NumPy a partir de `assets/data/core/images` do Battle for Wesnoth. Créditos e licenças em `assets/copyrights.csv` e `assets/COPYING`. O desenho das estradas e pontes é decorativo. As coordenadas e as distâncias de marcha permanecem as mesmas.
+
+A captura normal leva 10 segundos. Vencer a última tropa inimiga continua garantindo captura imediata. Após eliminar a guarnição, cada invasor se aproxima dentro do alcance da própria arma. O curandeiro prioriza aliados feridos ao alcance. A muralha compartilha os 1.000 PV do castelo e só recebe dano nos golpes. Para manter a taxa nominal anterior por atacante ativo, cada golpe vale duas vezes o intervalo lógico de ataque. O alvo zero identifica a muralha no histórico de combate. As duas torres continuam disparando de forma independente.
+
+Execute `godot --windowed --resolution 1440x900 -s tests/cerco.gd` para verificar alcances, ataques nos dois lados, efeitos e saída do campo. As capturas ficam em `.godot/reino.png`, `.godot/cerco.png` e `.godot/invasao.png`.

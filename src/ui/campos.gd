@@ -27,7 +27,7 @@ static func click(view,pos):
 		var id=destination(view,i)
 		if available(view,id):
 			if not view.chosen and view.field>=0: view.choose_destination()
-			view.visit(id)
+			view.send_to(id)
 		return
 
 static func draw_gate(view,rect,enabled):
@@ -71,8 +71,7 @@ static func draw(view):
 		var tint=Color("95d9ad")
 		if id<2:
 			tint=view.TEAM[id]
-			view.diamond(p+Vector2(74,29),15,20,tint)
-			view.diamond(p+Vector2(74,29),8,12,view.INK)
+			view.draw_texture_rect(view.Kingdom.PLACES[id],Rect2(p+Vector2(48,11),Vector2(54,34)),false)
 			detail="Aliado" if id==view.team else "Inimigo"
 			state="%d PV" % ceili(game.health[id])
 		else:
@@ -92,4 +91,4 @@ static func draw(view):
 		view.label(p.x+106,p.y+45,detail,14,view.DIM)
 		view.label(p.x+285,p.y+35,state,15,tint,130)
 		draw_gate(view,gate(i),available(view,id))
-	view.label(X,Y+586,"Clique na porta para enviar  ·  Solte Tab para fechar",15,view.DIM,WIDTH)
+	view.label(X,Y+586,"Clique direito na porta para enviar  ·  Solte Tab para fechar",15,view.DIM,WIDTH)

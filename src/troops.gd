@@ -37,7 +37,6 @@ class Unit:
 	var target=null
 	var delay=randf()
 	var boost=1.0
-	var hit=0.0
 
 static func create(kind,team):
 	var unit=Unit.new()

@@ -53,10 +53,10 @@ func marker(view,g,center):
 	view.box(p.x+2,p.y+2,74,34,view.Hud.BUTTON if hot else view.INK,6)
 	portrait(view,info,p,tint)
 	if g.team==view.team and view.origin<0 and not view.observer:
-		view.buttons.append([rect,view.toggle.bind(g)])
+		view.buttons.append([rect,view.toggle.bind(g),view.rally.bind(g)])
 
 func map_groups(view):
-	# No Nexus, cada batalhão conserva seu próprio retrato.
+	# No Castelo, cada batalhão conserva seu próprio retrato.
 	var positions={}
 	for g in view.game.groups:
 		if g.at<0: continue
@@ -94,7 +94,7 @@ func row(view,g):
 	view.draw_line(p+Vector2(83,8),p+Vector2(83,32),Color(fg,0.25))
 	var destination=view.game.site_name(g.dest)
 	view.label(p.x+96,p.y+26,("→  " if g.at<0 else "")+destination,16,fg)
-	if view.origin<0: view.buttons.append([rect,view.toggle.bind(g)])
+	if view.origin<0: view.buttons.append([rect,view.toggle.bind(g),view.rally.bind(g)])
 
 func tooltip(view):
 	if not hover: return

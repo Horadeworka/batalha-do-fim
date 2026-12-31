@@ -6,11 +6,14 @@ const Grid = preload("movimento/grade.gd")
 var grid := Grid.new(Vector2(54,99),25.0)
 var terrain = grid.cells
 var occupied = grid.occupied
-var effects = []
+# Histórico curto de golpes autoritativos para projeções a cada 100 ms.
+var events = []
+var battle_time=0.0
+var serial=0
 var units = []
 var gate_team = -1
 var towers = []
-const FRONT = 5
+var wall_damage:=0.0
 const RANGE_TOWER = 10
 const TOWER_DAMAGE = 12
 const RELOAD = 1.5
@@ -29,6 +32,10 @@ func _init(owner=-1):
 func depth(p):
 	return p.x if gate_team==0 else W-1-p.x
 
+func record(source,origin,victim,heal):
+	serial+=1
+	events.append([serial,battle_time,source,victim.net_id,origin,victim.cell,heal])
+
 func fire_towers(dt):
 	for tower in towers:
 		tower.cooldown-=dt
@@ -44,15 +51,34 @@ func fire_towers(dt):
 		if victim:
 			tower.cooldown=RELOAD
 			victim.hp-=TOWER_DAMAGE*(1.0-T.DEF[victim.kind][terrain[victim.cell]]/100.0)
-			victim.hit=0.16
-			effects.append({a=tower.cell,b=victim.cell,life=0.22,heal=false})
+			record(0,tower.cell,victim,false)
 
-func siege_damage(dt):
-	var damage=0.0
-	for u in units:
-		if u.team!=gate_team and depth(u.cell)<=FRONT:
-			damage+=dt*2
-	return damage
+# A muralha ocupa a coluna não transitável. O alvo zero é reservado ao castelo.
+func siege(u):
+	var reach=T.REACH[u.kind]
+	var wall=Vector2i(towers[0].cell.x,u.cell.y)
+	if depth(u.cell)>reach:
+		var next=u.cell+Vector2i.LEFT if gate_team==0 else u.cell+Vector2i.RIGHT
+		if grid.is_free(next):
+			place(u,next)
+			return
+		# Encontra uma abertura em outra fileira sem atravessar a linha de frente.
+		var best=INF
+		var dest=null
+		for row in H:
+			var p=Vector2i(reach if gate_team==0 else W-1-reach,row)
+			if not grid.is_free(p): continue
+			var distance=Grid.distance(p,u.cell)
+			if distance<best:
+				best=distance
+				dest=p
+		if dest!=null: grid.step(u,dest)
+		return
+	u.delay=1.25 if u.kind==4 else 0.95
+	# Conserva a taxa média anterior de dois PV por segundo de combate.
+	wall_damage+=2.0*u.delay
+	serial+=1
+	events.append([serial,battle_time,u.net_id,0,u.cell,wall,false])
 
 func place(u,p):
 	grid.place(u,p)
@@ -102,18 +128,21 @@ static func step_seconds(kind: int) -> float:
 	return 0.24 if T.mounted(kind) else 0.43
 
 func animate(delta: float):
-	for u in units:
-		var speed = grid.height/step_seconds(u.kind)
+	for u:T.Unit in units:
 		# Absorve atrasos de rede sem saltar para a nova posição.
-		var gap = u.pos.distance_to(grid.center(u.cell))
+		var gap := u.pos.distance_to(grid.center(u.cell))
+		if gap==0.0:
+			u.marching=false
+			continue
+		var speed := grid.height/step_seconds(u.kind)
 		grid.glide(u,delta*speed*maxf(1.0,gap/grid.height))
 
 func tick(dt,contested=true):
-	for e in effects: e.life-=dt
-	effects = effects.filter(func(e): return e.life>0)
+	wall_damage=0.0
+	battle_time+=dt
+	while events and battle_time-events[0][1]>0.12: events.pop_front()
 	fire_towers(dt)
 	for u in units:
-		u.hit-=dt
 		u.delay-=dt
 		if u.hp<=0 or u.delay>0: continue
 		u.delay = step_seconds(u.kind)
@@ -123,9 +152,11 @@ func tick(dt,contested=true):
 				continue
 			u.goal=null
 		if u.target and u.target not in units: u.target=null
-		if not contested and gate_team>=0 and u.team!=gate_team and depth(u.cell)>FRONT:
-			grid.step(u,Vector2i(towers[0].cell.x,u.cell.y),FRONT)
-			continue
+		if not contested and gate_team>=0 and u.team!=gate_team:
+			var ally=nearest(u,true) if u.kind==5 else null
+			if not ally or Grid.distance(u.cell,ally.cell)>T.REACH[u.kind]:
+				siege(u)
+				continue
 		if not contested and u.kind!=5: continue
 		var v = u.target
 		if not v and u.kind==5: v=nearest(u,true)
@@ -142,8 +173,7 @@ func tick(dt,contested=true):
 			if u.kind==2 and T.mounted(v.kind): power*=1.8
 			if u.kind==5: power*=0.65
 			v.hp-=power*(1.0-T.DEF[v.kind][terrain[v.cell]]/100.0)
-			v.hit=0.16
-		effects.append({a=u.cell,b=v.cell,life=0.19,heal=u.team==v.team})
+		record(u.net_id,u.cell,v,u.team==v.team)
 	for u in units.duplicate():
 		if u.hp<=0: leave([u])
 
