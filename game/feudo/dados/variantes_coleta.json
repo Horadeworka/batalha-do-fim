@@ -2,6 +2,7 @@
   "Madeira": [
     {
       "title": "Serraria",
+      "sprite": "res://recursos_oficiais/feudo/madeira/serraria.png",
       "role": "Serrador",
       "terrain": "F",
       "bonus": 0.35,
@@ -15,6 +16,7 @@
     },
     {
       "title": "Depósito de toras",
+      "sprite": "res://recursos_oficiais/feudo/madeira/deposito-de-toras.png",
       "role": "Estoquista",
       "terrain": "R",
       "bonus": 0.75,
@@ -28,6 +30,7 @@
     },
     {
       "title": "Oficina de carpintaria",
+      "sprite": "res://recursos_oficiais/feudo/madeira/oficina-de-carpintaria.png",
       "role": "Carpinteiro",
       "terrain": "R",
       "bonus": 0.45,
@@ -41,6 +44,7 @@
     },
     {
       "title": "Viveiro florestal",
+      "sprite": "res://recursos_oficiais/feudo/madeira/viveiro-florestal.png",
       "role": "Viveirista",
       "terrain": "G",
       "bonus": 0.45,
@@ -54,6 +58,7 @@
     },
     {
       "title": "Posto de lenhadores",
+      "sprite": "res://recursos_oficiais/feudo/madeira/posto-de-lenhadores.png",
       "role": "Lenhador",
       "terrain": "F",
       "bonus": 0.7,
@@ -69,6 +74,7 @@
   "Pedra": [
     {
       "title": "Pedreira",
+      "sprite": "res://recursos_oficiais/feudo/pedra/pedreira.png",
       "role": "Cortador de pedra",
       "terrain": "M",
       "bonus": 0.45,
@@ -82,6 +88,7 @@
     },
     {
       "title": "Britador",
+      "sprite": "res://recursos_oficiais/feudo/pedra/britador.png",
       "role": "Britador",
       "terrain": "H",
       "bonus": 0.65,
@@ -95,6 +102,7 @@
     },
     {
       "title": "Oficina de cantaria",
+      "sprite": "res://recursos_oficiais/feudo/pedra/oficina-de-cantaria.png",
       "role": "Canteiro",
       "terrain": "R",
       "bonus": 0.6,
@@ -108,6 +116,7 @@
     },
     {
       "title": "Pátio de blocos",
+      "sprite": "res://recursos_oficiais/feudo/pedra/patio-de-blocos.png",
       "role": "Estoquista",
       "terrain": "G",
       "bonus": 0.45,
@@ -121,6 +130,7 @@
     },
     {
       "title": "Posto de prospecção",
+      "sprite": "res://recursos_oficiais/feudo/pedra/posto-de-prospeccao.png",
       "role": "Prospector",
       "terrain": "M",
       "bonus": 0.7,
@@ -136,6 +146,7 @@
   "Ferro": [
     {
       "title": "Mina de ferro",
+      "sprite": "res://recursos_oficiais/feudo/ferro/mina-de-ferro.png",
       "role": "Mineiro",
       "terrain": "I",
       "bonus": 0.5,
@@ -149,6 +160,7 @@
     },
     {
       "title": "Lavador de minério",
+      "sprite": "res://recursos_oficiais/feudo/ferro/lavador-de-minerio.png",
       "role": "Lavador",
       "terrain": "H",
       "bonus": 0.6,
@@ -162,6 +174,7 @@
     },
     {
       "title": "Forno de redução",
+      "sprite": "res://recursos_oficiais/feudo/ferro/forno-de-reducao.png",
       "role": "Fundidor",
       "terrain": "I",
       "bonus": 0.4,
@@ -175,6 +188,7 @@
     },
     {
       "title": "Depósito de minério",
+      "sprite": "res://recursos_oficiais/feudo/ferro/deposito-de-minerio.png",
       "role": "Estoquista",
       "terrain": "R",
       "bonus": 0.8,
@@ -188,6 +202,7 @@
     },
     {
       "title": "Oficina de mineração",
+      "sprite": "res://recursos_oficiais/feudo/ferro/oficina-de-mineracao.png",
       "role": "Ferramenteiro",
       "terrain": "G",
       "bonus": 0.45,
@@ -203,6 +218,7 @@
   "Plantação": [
     {
       "title": "Fazenda",
+      "sprite": "res://recursos_oficiais/feudo/plantacao/fazenda.png",
       "role": "Agricultor",
       "terrain": "A",
       "bonus": 0.45,
@@ -216,6 +232,7 @@
     },
     {
       "title": "Celeiro",
+      "sprite": "res://recursos_oficiais/feudo/plantacao/celeiro.png",
       "role": "Celeireiro",
       "terrain": "R",
       "bonus": 0.7,
@@ -229,6 +246,7 @@
     },
     {
       "title": "Horta irrigada",
+      "sprite": "res://recursos_oficiais/feudo/plantacao/horta-irrigada.png",
       "role": "Horticultor",
       "terrain": "A",
       "bonus": 0.65,
@@ -242,6 +260,7 @@
     },
     {
       "title": "Viveiro de mudas",
+      "sprite": "res://recursos_oficiais/feudo/plantacao/viveiro-de-mudas.png",
       "role": "Viveirista",
       "terrain": "G",
       "bonus": 0.5,
@@ -255,6 +274,7 @@
     },
     {
       "title": "Moinho",
+      "sprite": "res://recursos_oficiais/feudo/plantacao/moinho.png",
       "role": "Moleiro",
       "terrain": "R",
       "bonus": 0.6,
@@ -270,6 +290,7 @@
   "Pecuária": [
     {
       "title": "Curral",
+      "sprite": "res://recursos_oficiais/feudo/pecuaria/curral.png",
       "role": "Criador",
       "terrain": "P",
       "bonus": 0.45,
@@ -283,6 +304,7 @@
     },
     {
       "title": "Estábulo",
+      "sprite": "res://recursos_oficiais/feudo/pecuaria/estabulo.png",
       "role": "Tratador",
       "terrain": "P",
       "bonus": 0.65,
@@ -296,6 +318,7 @@
     },
     {
       "title": "Armazém de feno",
+      "sprite": "res://recursos_oficiais/feudo/pecuaria/armazem-de-feno.png",
       "role": "Feneiro",
       "terrain": "R",
       "bonus": 0.65,
@@ -309,6 +332,7 @@
     },
     {
       "title": "Aprisco",
+      "sprite": "res://recursos_oficiais/feudo/pecuaria/aprisco.png",
       "role": "Pastor",
       "terrain": "S",
       "bonus": 0.8,
@@ -322,6 +346,7 @@
     },
     {
       "title": "Laticínio",
+      "sprite": "res://recursos_oficiais/feudo/pecuaria/laticinio.png",
       "role": "Queijeiro",
       "terrain": "G",
       "bonus": 0.45,

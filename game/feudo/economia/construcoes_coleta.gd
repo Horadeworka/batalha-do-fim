@@ -34,6 +34,9 @@ func _init(stock: Economy, definitions: Dictionary) -> void:
 			options.append(config)
 		catalogs[source.label] = options
 		for i in range(options.size()):
+			var sprite_path: String = entries[i].get("sprite", "")
+			if not options[i].sprite and not sprite_path.is_empty():
+				options[i].sprite = load(sprite_path) as Texture2D
 			rules[options[i]] = {"terrain": entries[i].terrain, "bonus": entries[i].bonus,
 				"partner": options[int(entries[i].partner)]}
 

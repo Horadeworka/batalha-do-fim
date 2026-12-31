@@ -56,16 +56,31 @@ func _draw() -> void:
 			draw_colored_polygon(polygon, Color.WHITE, uv, TILES.get(terrain, TILES[base]))
 			if OVERLAYS.has(terrain):
 				draw_colored_polygon(polygon, Color.WHITE, uv, OVERLAYS[terrain])
-			if occupied.has(cell):
-				var center := (polygon[0] + polygon[3]) / 2.0
-				draw_rect(Rect2(center - Vector2(19, 10), Vector2(38, 24)), Color("#97623d"))
-				draw_colored_polygon(PackedVector2Array([center + Vector2(-22, -8),
-					center + Vector2(0, -22), center + Vector2(22, -8)]), Color("#4b3024"))
-				draw_string(ThemeDB.fallback_font, center + Vector2(-48, 25), occupied[cell].titulo,
-					HORIZONTAL_ALIGNMENT_CENTER, 96, 12, Color.WHITE)
 			polygon.append(polygon[0])
 			var color := Color("#ffe3a0") if cell == selected else Color("#16231bbb")
 			draw_polyline(polygon, color, 3 if cell == selected else 1, true)
+
+	var cells := occupied.keys()
+	cells.sort_custom(func(a: Vector2i, b: Vector2i): return (a.y * 2 + a.x % 2) < (b.y * 2 + b.x % 2))
+	for cell in cells:
+		draw_building(cell)
+
+func draw_building(cell: Vector2i) -> void:
+	var polygon := cell_polygon(cell)
+	var center := (polygon[0] + polygon[3]) / 2.0
+	var definition: Resource = occupied[cell]
+	if definition.sprite:
+		var dimensions: Vector2 = definition.sprite.get_size()
+		var sprite_size := dimensions * minf(55.0 / dimensions.x, 56.0 / dimensions.y)
+		draw_texture_rect(definition.sprite, Rect2(center + Vector2(-sprite_size.x / 2, 17 - sprite_size.y),
+			sprite_size), false)
+	else:
+		draw_rect(Rect2(center - Vector2(19, 10), Vector2(38, 24)), Color("#97623d"))
+		draw_colored_polygon(PackedVector2Array([center + Vector2(-22, -8),
+			center + Vector2(0, -22), center + Vector2(22, -8)]), Color("#4b3024"))
+	if not definition.sprite or cell == selected:
+		draw_string(ThemeDB.fallback_font, center + Vector2(-48, 25), definition.titulo,
+			HORIZONTAL_ALIGNMENT_CENTER, 96, 12, Color.WHITE)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is not InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
