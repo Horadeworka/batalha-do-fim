@@ -4,7 +4,7 @@ extends RefCounted
 const Scene = preload("res://main.tscn")
 const Game = preload("../match.gd")
 const TROOPS = Game.T.TROOPS
-const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103"}
+const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103","dispatch":"COMB-104","merge":"COMB-105"}
 const REJECTED = "Ordem recusada. Confira o batalhão e a reserva."
 
 static func error_id(command: Dictionary) -> String:
@@ -20,6 +20,7 @@ var last_group: int:
 	get: return model.serial
 
 func present(shown: bool, enabled: bool):
+	if not shown or not enabled: view.show_fields=false
 	view.visible=shown
 	view.process_mode=Node.PROCESS_MODE_INHERIT if shown and enabled else Node.PROCESS_MODE_DISABLED
 	if not enabled: view.drag=null
@@ -33,21 +34,24 @@ func orders_for_bot(team: int) -> Array:
 	var commands := []
 	var side=model.sides[team]
 	var groups=model.mine(team)
-	var barracks := 7
-	var captured = model.sites[barracks].owner==team
+	var barracks := -1
+	for i in range(2,model.sites.size()):
+		if model.sites[i].kind==7 and model.sites[i].locked==0: barracks=i
+	var captured = barracks<0
 	for g in groups:
-		if g.dest==barracks and captured:
+		if g.at>=2 and model.sites[g.at].locked>0:
 			commands.append({op="send",group=g.id,site=1-team})
 		# O primeiro batalhão disputa o quartel para receber guardiões.
 		elif g.at==team and g.dest==team:
 			commands.append({op="send",group=g.id,site=(1-team if captured or groups.size()>1 else barracks)})
 	if groups.size()>=side.limit(): return commands
 	var counts=side.stock.duplicate()
-	var remaining := Game.CAPACITY
+	var capacity := mini(Game.CAPACITY,Game.MAX_UNITS-model.strength(team))
+	var remaining := capacity
 	for i in counts.size():
 		counts[i]=mini(counts[i],remaining)
 		remaining-=counts[i]
-	var total := Game.CAPACITY-remaining
+	var total := capacity-remaining
 	if total>=16 or (not captured and groups.is_empty() and total>0):
 		commands.append({op="form",counts=counts})
 	return commands
@@ -78,19 +82,20 @@ func execute(team: int, cmd: Dictionary) -> bool:
 			if not n is int or n<0 or n>Game.CAPACITY: return false
 		var group = model.form(team,counts)
 		if not group: return false
-		for u in group.units:
-			u.net_id = u.get_instance_id()
 		return true
+	if cmd.get("op")=="merge" and cmd.get("group") is int and cmd.get("target") is int:
+		return model.join_groups(team,cmd.group,cmd.target)
 	var site = cmd.get("site")
 	if not site is int or site<0 or site>=model.sites.size(): return false
+	if cmd.get("op")=="dispatch" and cmd.get("origin") is int and cmd.get("ids") is Array:
+		return model.dispatch(team,cmd.origin,site,cmd.ids)
 	if cmd.get("op") == "send" and cmd.get("group") is int:
 		for g in model.mine(team):
 			if g.id == cmd.group:
-				model.send(g,site)
-				return true
+				return model.send(g,site)
 	if cmd.get("op") == "order" and cmd.get("cell") is Vector2i and cmd.get("ids") is Array:
 		var arena = model.sites[site].arena
-		if cmd.ids.size()>160 or not arena.terrain.has(cmd.cell): return false
+		if cmd.ids.size()>Game.MAX_UNITS or not arena.terrain.has(cmd.cell): return false
 		var selected = arena.units.filter(func(u): return u.team==team and u.net_id in cmd.ids)
 		if selected.is_empty() or selected.size()!=cmd.ids.size(): return false
 		arena.order(selected,cmd.cell)
@@ -104,14 +109,14 @@ func snapshot(full: bool) -> Dictionary:
 		result.sides.append([side.stock,side.extra,side.gold,side.worker,side.quarry])
 	for site in model.sites:
 		var a = site.arena
-		var data = [site.owner,site.progress,site.claim,site.locked,site.contested,a.towers,a.effects]
+		var data = [site.kind,site.progress,site.claim,site.locked,site.contested,a.towers,a.effects,site.spawned]
 		if full: data.append(PackedByteArray(a.terrain.values()))
 		result.sites.append(data)
 	for g in model.groups:
 		var soldiers := []
 		for u in g.units:
 			soldiers.append([u.net_id,u.kind,u.hp,u.cell,u.goal,u.hit])
-		result.groups.append([g.id,g.team,g.pos,g.dest,g.at,soldiers])
+		result.groups.append([g.id,g.team,g.pos,g.dest,g.at,soldiers,g.slot])
 	return result
 
 func display(data: Dictionary):
@@ -131,7 +136,8 @@ func display(data: Dictionary):
 	for i in data.sites.size():
 		var s = model.sites[i]
 		var row = data.sites[i]
-		s.owner=row[0]
+		s.kind=row[0]
+		s.spawned=row[7]
 		s.progress=row[1]
 		s.claim=row[2]
 		s.locked=row[3]
@@ -141,17 +147,17 @@ func display(data: Dictionary):
 		a.effects=row[6]
 		a.units.clear()
 		a.occupied.clear()
-		if row.size()>7:
+		if row.size()>8:
 			var index := 0
 			for cell in a.terrain:
-				a.terrain[cell]=row[7][index]
+				a.terrain[cell]=row[8][index]
 				index+=1
 	var keep := {}
 	var chosen = view.chosen.id if view.chosen else -1
 	view.chosen=null
 	model.groups.clear()
 	for row in data.groups:
-		var g = {id=row[0],team=row[1],pos=row[2],dest=row[3],at=row[4],units=[]}
+		var g = {id=row[0],team=row[1],pos=row[2],dest=row[3],at=row[4],units=[],slot=row[6]}
 		model.groups.append(g)
 		if chosen==g.id: view.chosen=g
 		for item in row[5]:

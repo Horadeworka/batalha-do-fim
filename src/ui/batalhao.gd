@@ -41,7 +41,7 @@ func grayscale(texture: Texture2D) -> Texture2D:
 func draw(view, stock: Array, available: bool):
 	var pointer=view.get_local_mouse_position()
 	var total=selected.size()
-	var capacity=view.Game.CAPACITY
+	var capacity=view.formation_capacity()
 	var hint="Esquerdo adiciona   ·   Direito remove"
 	for k in view.draft.size():
 		var cell=reserve_cell(k)

@@ -3,8 +3,9 @@ const Game=preload("match.gd")
 func _initialize():
 	call_deferred("run")
 
-func click(view,cell,mouse:=MOUSE_BUTTON_LEFT):
+func click(view,cell,mouse:=MOUSE_BUTTON_LEFT,ctrl:=false):
 	var event=InputEventMouseButton.new()
+	event.ctrl_pressed=ctrl
 	event.pressed=true
 	event.position=cell.get_center()
 	event.button_index=mouse
@@ -39,25 +40,145 @@ func test_capture():
 		group.pos=Game.POS[7]
 	sim.tick(0.05)
 	var site=sim.sites[7]
-	assert(site.contested and site.owner==-1)
+	assert(site.contested and site.locked==0)
 	var attacker=sim.groups[1].units[0]
 	var defender=sim.groups[0].units[0]
 	site.arena.place(attacker,Vector2i(1,9))
 	attacker.delay=0
 	defender.hp=1
 	sim.tick(0.05)
-	assert(site.owner==1 and not site.contested and site.progress==0)
+	assert(site.locked==30 and not site.contested and site.progress==0)
 	assert(sim.sides[1].stock[6]==3 and sim.sides[0].stock[6]==0)
 	sim.tick(0.05)
 	assert(sim.sides[1].stock[6]==3)
 	sim.send(sim.groups[0],3)
 	sim.groups[0].pos=Game.POS[3]
 	for i in 299: sim.tick(0.05)
-	assert(sim.sites[3].owner==-1)
+	assert(sim.sites[3].locked==0)
 	sim.tick(0.05)
-	assert(sim.sites[3].owner==1)
+	assert(sim.sites[3].locked==30)
+
+func test_orders():
+	var battle=preload("partida/combate.gd").new()
+	var client=preload("partida/combate.gd").new()
+	var view=battle.view
+	root.add_child(view)
+	view.attach(battle.model,0,false)
+	view.intent.connect(func(cmd): assert(battle.execute(0,cmd)))
+	var game=battle.model
+	battle.reinforce(0,"spearman",6)
+	var counts=Game.T.empty_counts()
+	counts[2]=2
+	for i in 3: assert(battle.execute(0,{op="form",counts=counts}))
+	await process_frame
+	await process_frame
+	click(view,Rect2(1116,608,296,40))
+	assert(view.chosen==game.groups[0])
+	await process_frame
+	click(view,Rect2(1116,653,296,40),MOUSE_BUTTON_LEFT,true)
+	assert(game.groups.size()==2 and game.groups[0].units.size()==4)
+	for group in game.groups: game.send(group,2)
+	for i in 150: game.tick(0.05)
+	assert(game.groups.size()==1 and game.groups[0].units.size()==6)
+	view.watch(2)
+	var u=game.groups[0].units[0]
+	view.selection=[u]
+	await process_frame
+	await process_frame
+	click(view,Rect2(1116,525,296,45))
+	assert(view.origin==2)
+	await process_frame
+	click(view,Rect2(Game.POS[3],Vector2.ONE))
+	assert(game.groups.size()==2 and game.groups[1].units==[u])
+	assert(game.sites[2].arena.occupied.size()==5 and u.cell==null)
+	assert(not game.dispatch(1,2,4,[u.net_id]))
+	assert(not game.dispatch(0,2,4,[u.net_id]))
+	var site=game.sites[2]
+	while site.locked==0: game.tick(0.05)
+	assert(site.locked==30 and site.claim==-1 and not game.send(game.groups[1],2))
+	for i in 599: game.tick(0.05)
+	assert(site.locked>0 and site.kind==2)
+	game.tick(0.05)
+	assert(site.locked==0 and site.kind!=2 and site.spawned==game.elapsed)
+	client.display(battle.snapshot(true))
+	assert(client.model.sites[2].kind==site.kind and client.model.sites[2].spawned==site.spawned)
+	assert(client.model.groups[1].units[0].net_id==u.net_id)
+	view.queue_free()
+	client.view.free()
+	print("BATALHÕES E CAMPOS OK")
+
+func key(view,code,ctrl=false,pressed=true):
+	var event=InputEventKey.new()
+	event.keycode=code
+	event.pressed=pressed
+	event.ctrl_pressed=ctrl
+	view._input(event)
+
+func test_shortcuts():
+	var battle=preload("partida/combate.gd").new()
+	var client=preload("partida/combate.gd").new()
+	var v=battle.view
+	root.add_child(v)
+	var game=battle.model
+	v.attach(game,1,false)
+	v.intent.connect(func(cmd): assert(battle.execute(1,cmd)))
+	battle.reinforce(1,"spearman",5)
+	game.sides[1].extra=60
+	var counts=Game.T.empty_counts()
+	counts[2]=1
+	for i in 5: assert(battle.execute(1,{op="form",counts=counts}))
+	key(v,KEY_1)
+	for code in [KEY_2,KEY_3,KEY_4]: key(v,code,true)
+	assert(game.groups.size()==2 and v.chosen.slot==1 and v.chosen.units.size()==4)
+	client.display(battle.snapshot(true))
+	assert(client.model.groups[1].slot==5)
+	key(v,KEY_5)
+	key(v,KEY_TAB)
+	await process_frame
+	await process_frame
+	assert(v.show_fields and v.team==1 and v.chosen.slot==5)
+	game.sites[2].locked=5
+	click(v,v.Fields.gate(0))
+	assert(v.chosen and v.chosen.dest==1)
+	click(v,v.Fields.gate(1))
+	assert(not v.chosen and game.groups[1].dest==3)
+	key(v,KEY_TAB,false,false)
+	assert(not v.show_fields)
+	for i in 7:
+		key(v,[KEY_Q,KEY_W,KEY_E,KEY_R,KEY_A,KEY_S,KEY_D][i])
+		assert(v.field==(i+2 if i<6 else 0))
+	key(v,KEY_1)
+	key(v,KEY_A)
+	assert(game.groups[0].dest==6)
+	key(v,KEY_1)
+	key(v,KEY_5,true)
+	for i in 200: game.tick(0.05)
+	assert(game.groups.size()==1 and game.groups[0].slot==1 and game.groups[0].units.size()==5)
+	v.queue_free()
+	client.view.free()
+	print("ATALHOS OK")
+
+func test_badges():
+	var badges=preload("ui/marcadores.gd").new()
+	var group={id=12,units=[]}
+	for k in [2,4,4,2,2,7]:
+		group.units.append(Game.T.create(k,0))
+	var summary=badges.composition(group)
+	assert(summary.total==6 and summary.kinds==[2,4,7])
+	assert(summary.counts[2]==3 and summary.counts[4]==2)
+	group.units[0].hp=0
+	badges.begin()
+	assert(badges.composition(group).kinds==[2,4,7])
+	group.units[3].hp=0
+	badges.begin()
+	summary=badges.composition(group)
+	assert(summary.total==4 and summary.kinds==[4,2,7])
+	print("MARCADORES OK")
 
 func run():
+	test_badges()
+	await test_shortcuts()
+	await test_orders()
 	test_capture()
 	seed(111)
 	var view=preload("res://main.tscn").instantiate()

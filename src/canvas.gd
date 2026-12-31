@@ -24,8 +24,43 @@ func _init():
 	troop_icons[5] = extra_icon("human-magi/white-mage")
 	troop_icons[6] = extra_icon("human-loyalists/shocktrooper")
 
+var markers = {}
+const EMBLEMS = {
+	2:["items/gold-coins-large","ffca55"], 3:["attacks/pick-axe","b0c8dc"],
+	4:["icons/shield_tower","75afff"], 5:["items/sword-holy","cda1ff"],
+	6:["terrain/village/human-city-tile","a2db78"], 7:["icons/helmet_crested","ff9170"]
+}
+
+func field_marker(p,site,elapsed):
+	var inactive=site.locked>0
+	var tint=DIM if inactive else Color(EMBLEMS[site.kind][1])
+	diamond(p+Vector2(0,9),56,22,Color("203b36"))
+	diamond(p+Vector2(0,5),52,21,tint)
+	diamond(p+Vector2(0,5),47,18,INK)
+	if inactive:
+		draw_arc(p,21,-PI/2,TAU*site.locked/Game.RESET_SECONDS-PI/2,48,DIM,3,true)
+		label(p.x-24,p.y+6,ceili(site.locked),17,TEXT,48)
+		return
+	var age=elapsed-site.spawned if site.spawned>=0 else 1.0
+	var fall=1.0-clampf(age/0.35,0,1)
+	var bounce=clampf((age-0.35)/0.22,0,1)
+	var center=p-Vector2(0,13+86*fall*(2-fall)+7*sin(PI*bounce))
+	if age>=0.35 and age<0.57:
+		draw_arc(p,26+bounce*22,0,TAU,48,Color(tint,1-bounce),3,true)
+	draw_circle(center,35,INK)
+	draw_circle(center,32,tint)
+	draw_circle(center,29,PANEL)
+	draw_texture_rect(field_icon(site.kind),Rect2(center-Vector2.ONE*25,Vector2.ONE*50),false)
+
+func field_icon(kind):
+	if not markers.has(kind): markers[kind]=art_icon(EMBLEMS[kind][0])
+	return markers[kind]
+
 func extra_icon(path):
-	var file = "res://assets/data/core/images/units/"+path+".png"
+	return art_icon("units/"+path)
+
+func art_icon(path):
+	var file = "res://assets/data/core/images/"+path+".png"
 	if ResourceLoader.exists(file): return load(file)
 	var image = Image.new()
 	image.load_png_from_buffer(FileAccess.get_file_as_bytes(file))
@@ -69,11 +104,6 @@ func ground():
 			diamond(p,81,41,Color("416957").lightened(rng.randf_range(-0.07,0.07)))
 			for k in 5:
 				draw_circle(p+Vector2(rng.randf_range(-50,50),rng.randf_range(-16,16)),2,Color("638466"))
-	for pair in [[1,2],[1,3],[2,4],[3,5],[2,6],[3,7],[6,7],[4,6],[5,7],[6,0],[7,0]]:
-		var a=Game.POS[pair[0]]
-		var b=Game.POS[pair[1]]
-		draw_line(a,b,Color("657658"),20,true)
-		draw_dashed_line(a,b,Color("c2af79"),3,10,true)
 	for i in 190:
 		var p=Vector2(rng.randf_range(0,1090),rng.randf_range(50,828))
 		if abs(p.x-545)+abs(p.y-440)*0.79<575: continue

@@ -6,6 +6,7 @@ var stone = 0.0
 var worker = 0
 var extra = 0.0
 var quarry = false
+var quarry_time = 0.0
 var countdown = 0.0
 var simulated := true
 
@@ -13,6 +14,9 @@ func receive(batch):
 	for i in batch.size(): stock[i]+=batch[i]
 
 func tick(dt):
+	if quarry_time>0:
+		quarry_time=maxf(0,quarry_time-dt)
+		quarry=quarry_time>0.00001
 	extra=max(0,extra-dt)
 	if not simulated: return
 	gold+=dt*(2+worker*3)
