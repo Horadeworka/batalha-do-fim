@@ -1,6 +1,7 @@
 class_name ConfiguracaoConstrucaoColeta
 extends Resource
 
+@export var sprite: Texture2D
 @export var titulo := "Serraria"
 @export var especialidade := "Serrador"
 
@@ -14,4 +15,3 @@ extends Resource
 
 func cost() -> Array[int]:
 	return [comida, madeira, ferro, pedra]
-
