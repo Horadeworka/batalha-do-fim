@@ -64,5 +64,24 @@ func run():
 			assert(ui.panel.get_rect().size.y<=ui.size.y)
 		ui.home()
 		assert(ui.backdrop.texture==wallpaper)
+	ui.page="search"
+	for populated in [false,true]:
+		if populated: ui.session.lan.rooms["0123456789abcdef"]={nick="Anfitriao"}
+		ui.render()
+		await process_frame
+		await process_frame
+		assert(Rect2(Vector2.ZERO,ui.size).encloses(ui.panel.get_rect()))
+		assert(ui.status.text!="")
+	ui.session.lan.rooms.clear()
+	var room=ui.session.room
+	room.join(1,"Host","local")
+	for i in 3: assert(room.edit_bot(1,"add",0,room.revision))
+	room.phase="loading"
+	room.ready={1:true,-1:true}
+	ui.page="loading"
+	ui.render()
+	await process_frame
+	var bar=ui.body.find_children("*","ProgressBar",false,false)[0]
+	assert(bar.value==2 and bar.max_value==4 and ui.leave_room.visible)
 	print("MENU OK")
 	quit()

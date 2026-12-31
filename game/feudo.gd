@@ -46,7 +46,8 @@ var dispatched := 0
 var quarry_bonus := false
 
 var placing_house := false
-var message := "Selecione trabalhadores e clique com o botão direito em uma fonte."
+const DEFAULT_MESSAGE = "Selecione trabalhadores e clique com o botão direito em uma fonte."
+var message := DEFAULT_MESSAGE
 var drag_start := Vector2.ZERO
 var dragging := false
 

@@ -8,18 +8,28 @@ var feedback := Label.new()
 func setup(model: Market) -> void:
 	market = model
 	build("Mercado")
+	feedback.add_theme_color_override("font_color", Style.Hud.GOLD)
 	for kind in market.prices:
+		var panel:=PanelContainer.new()
+		panel.custom_minimum_size.y=100
+		panel.add_theme_stylebox_override("panel",Style.box("152938","435768",14))
+		body.add_child(panel)
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 20)
-		body.add_child(row)
+		row.add_theme_constant_override("separation", 12)
+		panel.add_child(row)
+		var icon:=TextureRect.new()
+		icon.texture=Style.Hud.ICONS[kind]
+		icon.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
+		row.add_child(icon)
 		var info := Label.new()
+		info.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
 		var quantity := SpinBox.new()
 		quantity.min_value = 1
 		quantity.max_value = 1
 		quantity.custom_minimum_size.x = 110
-		quantity.tooltip_text = "Quantidade a vender"
+		quantity.tooltip_text = "Quantidade para comprar ou vender"
 		row.add_child(quantity)
 		var button := Button.new()
 		button.custom_minimum_size.x = 215
@@ -27,6 +37,9 @@ func setup(model: Market) -> void:
 		var buy_button := Button.new()
 		buy_button.custom_minimum_size.x = 215
 		row.add_child(buy_button)
+		for control in [quantity,button,buy_button]:
+			control.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+			control.custom_minimum_size.y=46
 		buy_button.pressed.connect(buy.bind(kind))
 		rows[kind] = {"info": info, "quantity": quantity, "button": button, "buy": buy_button}
 		quantity.value_changed.connect(update_offer.bind(kind))
@@ -34,7 +47,7 @@ func setup(model: Market) -> void:
 	body.add_child(feedback)
 
 func refresh() -> void:
-	summary.text = "Ouro disponível   %d" % market.economy.gold
+	summary.text = "Ouro disponível   %d      ·      Defina a quantidade antes de comprar ou vender." % market.economy.gold
 	for kind in rows:
 		var row: Dictionary = rows[kind]
 		var stock: int = market.economy.stock[kind]

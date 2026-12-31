@@ -15,11 +15,13 @@ func setup(model: Production, title: String) -> void:
 	columns.add_theme_constant_override("separation", 32)
 	body.add_child(columns)
 	var choices := VBoxContainer.new()
+	choices.add_theme_constant_override("separation",10)
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll_area(columns).add_child(choices)
 	heading(choices, "Unidades disponíveis")
 	for unit in production.definitions.values():
 		var button := card(choices, train.bind(unit.id))
+		button.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		button.icon = unit.sprite
 		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		button.add_theme_constant_override("icon_max_width", 72)
@@ -29,6 +31,8 @@ func setup(model: Production, title: String) -> void:
 	queue.add_theme_constant_override("separation", 16)
 	columns.add_child(queue)
 	heading(queue, "Fila de produção")
+	current.add_theme_stylebox_override("normal",Style.box("152938","435768",14))
+	current.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	queue.add_child(current)
 	progress.show_percentage = false
 	progress.custom_minimum_size.y = 16
@@ -41,7 +45,7 @@ func train(id: String):
 	if reason!="": preload("res://src/ui/erro.gd").present(self,"FEUDO-202","Falha ao treinar unidade",reason,"Unidade: "+id)
 
 func refresh() -> void:
-	summary.text = "Estoque   " + resources(production.studies.economy.stock, true)
+	summary.text = "Selecione uma unidade para treinar."
 	if production.uses_population:
 		summary.text += "       Vagas de aldeão   %d" % production.free_slots.call()
 	for id in cards:
@@ -55,7 +59,7 @@ func refresh() -> void:
 
 func refresh_queue() -> void:
 	var orders := production.orders
-	current.text = "Fila vazia"
+	current.text = "Nenhuma unidade em treinamento."
 	progress.visible = not orders.is_empty()
 	waiting.visible = orders.size() > 1
 	if orders.is_empty():

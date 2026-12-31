@@ -1,6 +1,7 @@
 extends Window
 
 # Um diálogo por janela principal. Não pertence à página que originou o erro.
+const Style=preload("estilo.gd")
 const NODE_NAME = "AvisosDeErro"
 const Codes = preload("codigos_erro.gd")
 class Shortcuts extends Node:
@@ -37,10 +38,8 @@ func _ready():
 	var panel := PanelContainer.new()
 	add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var style := StyleBoxFlat.new()
-	style.bg_color=Color("101f2c")
-	style.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel",style)
+	panel.theme=Style.theme()
+	panel.add_theme_stylebox_override("panel",Style.box("101f2c","b18c53",22))
 	var column := VBoxContainer.new()
 	panel.add_child(column)
 	column.add_theme_constant_override("separation",12)
@@ -63,6 +62,7 @@ func _ready():
 		actions.add_child(button)
 		button.custom_minimum_size.y=44
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	Style.Hud.style_button(copy_button,true)
 	copy_button.text="Copiar relatório  ·  Ctrl+C"
 	close_button.text="Fechar  ·  Esc"
 	copy_button.pressed.connect(copy_report)

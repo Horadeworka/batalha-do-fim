@@ -30,6 +30,8 @@ func _ready():
 	hud.hide()
 	for k in T.COUNT:
 		var edit=LineEdit.new()
+		edit.theme=preload("ui/estilo.gd").theme()
+		edit.add_theme_stylebox_override("normal",preload("ui/estilo.gd").box("071521","506473",3))
 		edit.alignment=HORIZONTAL_ALIGNMENT_CENTER
 		edit.position=Vector2(1332,ROW_START+k*33)
 		edit.size=Vector2(41,32)
@@ -137,18 +139,19 @@ func _input(event):
 				command(event,arena,team)
 
 func menu():
-	ground()
-	for i in Game.POS.size(): tower(Game.POS[i],TEAM[i] if i<2 else GOLD,i<2)
-	draw_rect(Rect2(0,0,1440,900),Color("99091520"))
-	box(780,0,660,900,INK,0)
-	label(856,165,"BATALHÕES     /     2 × 2",16,GOLD)
-	label(852,237,"Batalha do Fim",58)
-	label(856,292,"Forme batalhões, dispute recursos e destrua o Nexus.",19)
-	label(856,405,"CONTROLE DO NORTE",15,DIM)
-	button(856,424,240,50,"Manual  ·  Tab",func(): bot=false,not bot)
-	button(1108,424,240,50,"Automático",func(): bot=true,bot)
-	button(856,541,492,64,"Iniciar batalha    →",start,true)
-	label(856,652,"Economia simulada   /   Reforços a cada 4 segundos",17,DIM)
+	draw_texture_rect(preload("res://art/sala.png"),Rect2(0,0,1440,900),false)
+	const LEFT = 440
+	const WIDTH = 560
+	box(LEFT-37,186,WIDTH+74,528,GOLD,8)
+	box(LEFT-36,187,WIDTH+72,526,Color("0c1924"),8)
+	label(LEFT,239,"BATALHÕES     /     2 × 2",16,GOLD,WIDTH)
+	label(LEFT,302,"Batalha do Fim",48,TEXT,WIDTH)
+	label(LEFT,346,"Forme batalhões, dispute recursos e destrua o Nexus.",19,TEXT,WIDTH)
+	label(LEFT,418,"CONTROLE DO NORTE",16,DIM,WIDTH)
+	button(LEFT,438,274,50,"Manual  ·  Tab",func(): bot=false,not bot)
+	button(LEFT+286,438,274,50,"Automático",func(): bot=true,bot)
+	button(LEFT,539,WIDTH,62,"Iniciar batalha    →",start,true)
+	label(LEFT,658,"Economia simulada   ·   Reforços a cada 4 segundos",17,DIM,WIDTH)
 
 func visit(id):
 	if chosen and not observer:

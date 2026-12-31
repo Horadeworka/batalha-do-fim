@@ -28,6 +28,7 @@ func setup(model: Studies) -> void:
 			var names := PackedStringArray()
 			for required in tech.requires:
 				names.append(studies.technologies[required].title)
+			requirement.add_theme_color_override("font_color",Style.Hud.DIM)
 			requirement.text = "↳ " + ", ".join(names)
 			requirement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			parent.add_child(requirement)
@@ -42,11 +43,11 @@ func research(id: String):
 
 func refresh() -> void:
 	var active := studies.active
-	summary.text = "Estoque   " + resources(studies.economy.stock, true)
+	summary.text = "Escolha uma pesquisa disponível para melhorar o Feudo."
 	progress.visible = not active.is_empty()
 	if progress.visible:
 		progress.value = 100 * (1 - studies.remaining / studies.duration(active))
-		summary.text += "       %s · %.1f s" % [studies.technologies[active].title, studies.remaining]
+		summary.text = "Em pesquisa   ·   %s   ·   %.1f s restantes" % [studies.technologies[active].title, studies.remaining]
 	for id in cards:
 		var tech: Studies.Catalog.Technology = studies.technologies[id]
 		var reason := studies.blocked_reason(id)

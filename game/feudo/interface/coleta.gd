@@ -21,7 +21,11 @@ var shown_source := -1
 func setup(model: Node) -> void:
 	feudo = model
 	build("Gestão de coleta")
-	source_title.add_theme_font_size_override("font_size", 24)
+	source_title.add_theme_font_size_override("font_size", 22)
+	source_title.add_theme_color_override("font_color",Style.Hud.GOLD)
+	build_status.add_theme_color_override("font_color",Style.Hud.GOLD)
+	for item in [build_status,placement_info,build_button]:
+		item.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
 	body.add_child(source_title)
 	body.move_child(source_title, summary.get_index())
@@ -32,13 +36,13 @@ func setup(model: Node) -> void:
 	var map_column := VBoxContainer.new()
 	map_column.custom_minimum_size.x = 540
 	columns.add_child(map_column)
-	map_scroll.custom_minimum_size = Vector2(540, 382)
+	map_scroll.custom_minimum_size = Vector2(540, 320)
 	map_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_column.add_child(map_scroll)
 	terrain_map.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	map_scroll.add_child(terrain_map)
 	map_column.add_child(tile_info)
-	placement_info.add_theme_font_size_override("font_size", 13)
+	placement_info.add_theme_font_size_override("font_size", 15)
 	map_column.add_child(placement_info)
 	map_column.add_child(building_picker)
 	building_picker.item_selected.connect(on_building_selected)
@@ -57,6 +61,7 @@ func setup(model: Node) -> void:
 	sidebar.add_child(workers)
 	workers.add_theme_font_size_override("font_size", 14)
 	var actions := VBoxContainer.new()
+	actions.add_theme_constant_override("separation",8)
 	sidebar.add_child(actions)
 	assign_button.text = "Alocar 1 aldeão ocioso"
 	assign_button.pressed.connect(assign_worker)

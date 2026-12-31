@@ -62,8 +62,8 @@ func _draw():
 static func style_button(btn: Button, primary:=false):
 	btn.add_theme_font_override("font",FONT)
 	btn.add_theme_font_size_override("font_size",17)
-	btn.add_theme_color_override("font_color",BG if primary else TEXT)
-	btn.add_theme_color_override("font_hover_color",BG if primary else TEXT)
+	for key in ["font_color","font_hover_color","font_focus_color","font_pressed_color","font_hover_pressed_color"]:
+		btn.add_theme_color_override(key,BG if primary else TEXT)
 	for state in ["normal","hover","pressed"]:
 		var style=StyleBoxFlat.new()
 		var color=GOLD if primary else BUTTON

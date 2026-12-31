@@ -1,5 +1,11 @@
 # Batalha do Fim
 
+## Demais telas
+
+Objetivo e aceite. Unificar busca, carregamento, janelas do Feudo, erros e avisos de partida com a paleta e tipografia do jogo. Preservar os fluxos LAN, ações, atalhos e a HUD. Alterações em src/ui, game/feudo/interface, src/main.gd, art e testes. Validar pelo menu, clientes locais e capturas no Godot.
+
+Validação no Godot 4.8. Executados com --headless -s os testes menu, erros, regras, integracao, movimento, bots, bots_lan e local em tests/ e src/test.gd. Todos passaram. O teste local usa quatro processos na mesma máquina. Capturas em 1152 × 720 com busca vazia e preenchida, carregamento parcial simulado, mercado, academia, coleta, castelo, fila do quartel e menu de simulação. Não houve validação em computadores separados.
+
 ## Ajuda
 
 Objetivo e aceite. Separar Recursos e Personagens em abas no Guia do Feudo, preservar as descrições do catálogo e a navegação de volta. A tela em src/ui/menu.gd usa art/ajuda.png, os ícones da HUD e os sprites do catálogo. Cada aba tem rolagem própria.

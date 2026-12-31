@@ -1,5 +1,6 @@
 extends ColorRect
 
+const Style = preload("res://src/ui/estilo.gd")
 const Settings = preload("res://game/feudo/configuracao.gd")
 var body := VBoxContainer.new()
 var summary := Label.new()
@@ -7,18 +8,23 @@ var summary := Label.new()
 func build(title: String) -> void:
 	position = Vector2(0,60)
 	size = Vector2(1090,774)
-	color = Color("#10181af8")
-	body.position = Vector2(27, 40)
-	body.size = Vector2(1036, 694)
-	body.add_theme_constant_override("separation", 16)
+	theme=Style.theme()
+	color=Color("081521f8")
+	body.position=Vector2(27,24)
+	body.size=Vector2(1036,726)
+	body.add_theme_constant_override("separation", 12)
 	add_child(body)
 	var header := HBoxContainer.new()
 	body.add_child(header)
 	heading(header, title, 30)
 	var close := Button.new()
+	close.custom_minimum_size.x=154
 	close.text = "Fechar  [Esc]"
 	close.pressed.connect(hide)
 	header.add_child(close)
+	summary.add_theme_stylebox_override("normal",Style.box("162a39","415565",10))
+	summary.add_theme_color_override("font_color",Style.Hud.TEXT)
+	summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(summary)
 	hide()
 
@@ -27,7 +33,7 @@ func heading(parent: Control, caption: String, font_size := 21) -> void:
 	item.text = caption
 	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	item.add_theme_font_size_override("font_size", font_size)
-	item.add_theme_color_override("font_color", Color("#f2d598"))
+	item.add_theme_color_override("font_color", Style.Hud.GOLD)
 	parent.add_child(item)
 
 func scroll_area(parent: Control) -> ScrollContainer:
@@ -46,8 +52,8 @@ func resources(values: Array, show_zero := false) -> String:
 
 func card(parent: Control, action: Callable) -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(320, 150)
-	button.add_theme_font_size_override("font_size", 14)
+	button.custom_minimum_size = Vector2(320, 148)
+	button.add_theme_font_size_override("font_size", 16)
 	button.add_theme_color_override("font_disabled_color", Color("#afbcbf"))
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.pressed.connect(action)

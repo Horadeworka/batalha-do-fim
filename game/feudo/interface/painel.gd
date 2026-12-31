@@ -38,7 +38,6 @@ func build_ui() -> void:
 	status.size.x=1040
 	status.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	help=make_label(Vector2(24,871),15,Hud.DIM)
-	help.text="Clique esquerdo para selecionar   •   Clique direito para mover ou coletar"
 	heading("ALDEÕES",171)
 	idle_label=make_label(Vector2(1300,171),16)
 	for i in Settings.NAMES.size():
@@ -125,6 +124,9 @@ func update_ui() -> void:
 	details.text="Castelo   ·   %s\nQuartel   ·   %s\nAcademia   ·   %s\n\nExpedição   ·   %d" % [
 		queue_status(feudo.castle_queue),queue_status(feudo.barracks_queue),research,feudo.dispatched]
 	status.text = feudo.message
+	var in_window=has_open_window()
+	status.visible=not in_window or feudo.message!=feudo.DEFAULT_MESSAGE
+	help.text="Esc para fechar   •   Use o painel à direita para trocar de construção" if in_window else "Clique esquerdo para selecionar   •   Clique direito para mover ou coletar"
 	for window in [castle, barracks, academy, gathering, market_window]:
 		if window.visible:
 			window.refresh()

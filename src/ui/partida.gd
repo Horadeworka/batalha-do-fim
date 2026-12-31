@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const Style=preload("estilo.gd")
+
 signal exit_requested
 signal toggle_requested
 var toggle := Button.new()
@@ -13,20 +15,17 @@ func _ready():
 	layer=6
 	for item in [banner,toggle,exit_button,summary,result]:
 		add_child(item)
-		var style=StyleBoxFlat.new()
-		style.bg_color=Color("122332fb")
-		style.border_color=Color("95754a")
-		style.set_border_width_all(1)
-		style.set_corner_radius_all(5)
-		style.set_content_margin_all(10)
-		item.add_theme_stylebox_override("normal",style)
+		item.theme=Style.theme()
+		item.add_theme_stylebox_override("normal",Style.box("122332fb","95754a",10))
 		item.add_theme_font_size_override("font_size",17)
 		item.add_theme_color_override("font_color",Color("f3dfb6"))
 		if item is Label: item.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	summary.position=Vector2(26,78)
 	summary.add_theme_constant_override("line_spacing",8)
 	summary.hide()
-	result.position=Vector2(315,356)
+	result.position=Vector2(140,356)
+	result.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	result.add_theme_stylebox_override("normal",Style.box("0a1927fa","d6ad69",20))
 	result.size=Vector2(810,150)
 	result.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	result.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -37,6 +36,7 @@ func _ready():
 
 func layout(team: int, manage: bool, at_home: bool, host: bool):
 	manager=manage
+	banner.add_theme_color_override("font_color",[Color("85caff"),Color("ff9788")][team])
 	banner.text=["Azul · Sul","Vermelho · Norte"][team]+"   /   "+("Gerenciador" if manage else "Combatente")
 	banner.position=Vector2(337,8)
 	toggle.position=Vector2(646,8)

@@ -26,7 +26,7 @@ var status: Label
 var art := {}
 var leave_room: Button
 var backdrop := TextureRect.new()
-var shade := ColorRect.new()
+const Style = preload("estilo.gd")
 
 func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -41,10 +41,6 @@ func _ready():
 	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	shade.color = Color("09152254")
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	leave_room=button(self,"Fechar sala",home)
 	leave_room.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT,PRESET_MODE_MINSIZE,20)
 	leave_room.grow_horizontal=GROW_DIRECTION_BEGIN
@@ -68,15 +64,6 @@ func texture(path: String) -> Texture2D:
 			art[path] = ImageTexture.create_from_image(image)
 	return art[path]
 
-func box(fill: String, border: String, pad: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(fill)
-	style.border_color = Color(border)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
-	style.set_content_margin_all(pad)
-	return style
-
 func label(parent: Control, value: String, size_px := 17, color := PAPER) -> Label:
 	var item := Label.new()
 	item.text = value
@@ -98,8 +85,8 @@ func button(parent: Node, title: String, callback: Callable, disabled := false, 
 	btn.size_flags_horizontal = SIZE_EXPAND_FILL
 	btn.custom_minimum_size.y = 46
 	btn.add_theme_font_size_override("font_size",18)
-	btn.add_theme_stylebox_override("normal",box("805022" if primary else "203442","d6ad69" if primary else "536573",9))
-	btn.add_theme_stylebox_override("hover",box("94632b" if primary else "324c5d","edca84",9))
+	btn.add_theme_stylebox_override("normal",Style.box("805022" if primary else "203442","d6ad69" if primary else "536573",9))
+	btn.add_theme_stylebox_override("hover",Style.box("94632b" if primary else "324c5d","edca84",9))
 	btn.add_theme_color_override("font_color",PAPER)
 	btn.pressed.connect(callback)
 	parent.add_child(btn)
@@ -131,21 +118,20 @@ func render():
 	leave_room.visible=in_room
 	leave_room.text="Fechar sala" if session.host else "Sair da sala"
 	var initial := page=="menu"
-	var background="data/campaigns/Liberty/images/story/Halstead.webp"
+	var background="res://art/travessia.png"
 	if initial: background="res://art/menu_batalha_do_fim.png"
-	elif in_room: background="res://art/sala.png"
+	elif page=="room": background="res://art/sala.png"
 	elif page=="help": background="res://art/ajuda.png"
 	backdrop.texture=texture(background)
-	shade.visible=page=="search"
+	panel.theme=Style.theme() if page in ["search","loading"] else null
 	if page=="match": return
-	var frame := box("091824de" if initial or in_room else "0c1924f5","bc9455" if initial else "b18c53",26)
+	var frame := Style.box("091824de" if initial or in_room else "0c1924f5","bc9455" if initial else "b18c53",26)
 	if initial:
 		frame.shadow_color=Color("050a10ab")
 		frame.shadow_size=16
 	panel.add_theme_stylebox_override("panel",frame)
 	body.add_theme_constant_override("separation",14 if initial else 10)
-	panel.custom_minimum_size.x = {"menu":408,"help":820,"search":680,"room":942,"loading":600}[page]
-	if page=="search": label(body,"B A T A L H A   D O   F I M     /     LAN   2 × 2",14,GOLD)
+	panel.custom_minimum_size.x = {"menu":408,"help":820,"search":720,"room":942,"loading":600}[page]
 	match page:
 		"menu": menu()
 		"help": help_page()
@@ -159,8 +145,10 @@ func render():
 
 func message():
 	status = label(body,session.notice,16,GOLD)
+	status.size.x=panel.custom_minimum_size.x-54
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status.custom_minimum_size.y = 42
+	status.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 
 func menu():
 	label(body,"Seu apelido",19,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -169,8 +157,8 @@ func menu():
 	field.add_theme_font_size_override("font_size",19)
 	field.add_theme_color_override("font_color",PAPER)
 	field.add_theme_color_override("font_placeholder_color",MUTED)
-	field.add_theme_stylebox_override("normal",box("07121cf0","687779",10))
-	field.add_theme_stylebox_override("focus",box("0b1925","efc47b",10))
+	field.add_theme_stylebox_override("normal",Style.box("07121cf0","687779",10))
+	field.add_theme_stylebox_override("focus",Style.box("0b1925","efc47b",10))
 	field.placeholder_text = "3 a 16 letras ou números"
 	field.custom_minimum_size.y = 50
 	field.text = nick
@@ -188,7 +176,7 @@ func menu():
 	for btn in [create,join,test,help]:
 		btn.custom_minimum_size.y=48
 		btn.add_theme_font_size_override("font_size",21)
-		btn.add_theme_stylebox_override("pressed",box("101d28","efc47b",9))
+		btn.add_theme_stylebox_override("pressed",Style.box("101d28","efc47b",9))
 
 func open_feudo_test() -> void:
 	if is_instance_valid(feudo_test):
@@ -255,11 +243,15 @@ func choose(create: bool):
 		session.search(nick)
 
 func scroll_list(height: int) -> VBoxContainer:
+	var frame:=PanelContainer.new()
+	frame.add_theme_stylebox_override("panel",Style.box("071521","415463",10))
+	body.add_child(frame)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size.y = height
-	body.add_child(scroll)
+	frame.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation",8)
 	scroll.add_child(list)
 	return list
 
@@ -277,10 +269,10 @@ func help_page():
 	var tabs := TabContainer.new()
 	tabs.custom_minimum_size.y=432
 	tabs.tab_alignment=TabBar.ALIGNMENT_CENTER
-	tabs.add_theme_stylebox_override("panel",box("07131f","485769",10))
-	tabs.add_theme_stylebox_override("tab_selected",box("704621","d6ad69",11))
-	tabs.add_theme_stylebox_override("tab_unselected",box("182d3c","485769",11))
-	tabs.add_theme_stylebox_override("tab_hovered",box("304756","d6ad69",11))
+	tabs.add_theme_stylebox_override("panel",Style.box("07131f","485769",10))
+	tabs.add_theme_stylebox_override("tab_selected",Style.box("704621","d6ad69",11))
+	tabs.add_theme_stylebox_override("tab_unselected",Style.box("182d3c","485769",11))
+	tabs.add_theme_stylebox_override("tab_hovered",Style.box("304756","d6ad69",11))
 	tabs.add_theme_font_size_override("font_size",19)
 	tabs.add_theme_color_override("font_selected_color",PAPER)
 	tabs.add_theme_color_override("font_unselected_color",MUTED)
@@ -302,7 +294,7 @@ func help_page():
 
 func help_entry(list: Control, id: String, entry: Array):
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel",box("152938","2d4453",10))
+	card.add_theme_stylebox_override("panel",Style.box("152938","2d4453",10))
 	list.add_child(card)
 	var line := row(card)
 	var icon := TextureRect.new()
@@ -324,12 +316,23 @@ func help_entry(list: Control, id: String, entry: Array):
 	label(column,entry[1],17,PAPER).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
 func search_page():
-	label(body,"Salas na rede",32)
+	label(body,"Salas na rede",32,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var rooms=session.lan.rooms
 	message()
-	var list := scroll_list(270)
-	for key in session.lan.rooms:
-		var item = session.lan.rooms[key]
-		button(list,"Sala de %s    •    %s    ›" % [item.nick,key],session.connect_room.bind(key),session.joining)
+	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	if status.text.is_empty():
+		status.text="Escolha uma sala para entrar." if rooms else "Nenhuma sala encontrada."
+		status.add_theme_color_override("font_color",MUTED)
+	var list := scroll_list(260)
+	if rooms.is_empty():
+		var hint=label(list,"Verifique se o anfitrião está na mesma rede local.",17,MUTED)
+		hint.custom_minimum_size.y=250
+		hint.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	for key in rooms:
+		var join=button(list,"Sala de %s    ·    %s    →" % [rooms[key].nick,key],session.connect_room.bind(key),session.joining)
+		join.custom_minimum_size.y=54
+		join.tooltip_text="Entrar na sala de "+rooms[key].nick
 	var actions := row(body)
 	button(actions,"Voltar",home)
 	button(actions,"Atualizar",session.search.bind(nick),session.joining,true)
@@ -339,7 +342,7 @@ func player_slot(column: Control, team: int, seat: int, locked: bool):
 	var id=room.occupant(team,seat)
 	var card=PanelContainer.new()
 	card.custom_minimum_size.y=108
-	card.add_theme_stylebox_override("panel",box("102639ef" if team==0 else "321e29ef","496783" if team==0 else "854f50",12))
+	card.add_theme_stylebox_override("panel",Style.box("102639ef" if team==0 else "321e29ef","496783" if team==0 else "854f50",12))
 	column.add_child(card)
 	if not id:
 		if session.host and room.phase=="lobby" and room.players.size()<4:
@@ -347,7 +350,7 @@ func player_slot(column: Control, team: int, seat: int, locked: bool):
 			add.name="Add%d" % (team+seat*2)
 			add.tooltip_text="Adicionar bot · "+TEAMS[team]
 			add.add_theme_font_size_override("font_size",32)
-			add.add_theme_stylebox_override("normal",box("07121c55","00000000",4))
+			add.add_theme_stylebox_override("normal",Style.box("07121c55","00000000",4))
 		else:
 			label(card,"Vaga livre",17,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		return
@@ -373,7 +376,7 @@ func player_slot(column: Control, team: int, seat: int, locked: bool):
 		roles.name="Role"+str(id)
 		roles.size_flags_horizontal=SIZE_EXPAND_FILL
 		roles.custom_minimum_size.y=40
-		roles.add_theme_stylebox_override("normal",box("091824cc","536573",8))
+		roles.add_theme_stylebox_override("normal",Style.box("091824cc","536573",8))
 		for role in room.ROLES: roles.add_item(ROLES[role])
 		roles.select(room.ROLES.find(p.role))
 		roles.disabled=locked
@@ -424,14 +427,31 @@ func lobby():
 			button(body,"Iniciar partida",session.act.bind("start"),locked or not room.complete(room.players),true)
 
 func loading():
-
-	label(body,"Carregando partida…",32)
+	var room=session.room
+	label(body,"Preparando a partida",32,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label(body,"%d de 4 confirmações" % room.ready.size(),18,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var bar := ProgressBar.new()
-	bar.max_value = 4
-	bar.value = session.room.ready.size()
+	bar.max_value=4
+	bar.value=room.ready.size()
+	bar.custom_minimum_size.y=16
+	bar.show_percentage=false
 	body.add_child(bar)
-	label(body,"%d de 4 confirmações" % session.room.ready.size(),18,GOLD)
+	for team in 2:
+		label(body,TEAMS[team],20,COLORS[team])
+		for id in room.players:
+			var p=room.players[id]
+			if p.team!=team: continue
+			var line=row(body)
+			var player=label(line,p.nick,18,Color("ffdf52") if id==session.me else PAPER)
+			player.size_flags_horizontal=SIZE_EXPAND_FILL
+			player.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+			label(line,ROLES[p.role],16,MUTED)
+			var ready=room.ready.has(id)
+			var state=label(line,"Pronto" if ready else "Aguardando…",17,Color("91debc") if ready else GOLD)
+			state.custom_minimum_size.x=118
+			state.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	message()
+	status.visible=not session.notice.is_empty()
 
 func _notification(what):
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
