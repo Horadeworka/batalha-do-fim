@@ -12,6 +12,10 @@ var build_status := Label.new()
 var feudo: Node
 var source_id := 0
 var source_title := Label.new()
+var role_picker := OptionButton.new()
+var wood_ledger := HBoxContainer.new()
+var ledger_values: Array[Label] = []
+var wood_status := Label.new()
 var workers := ItemList.new()
 var assign_button := Button.new()
 var release_button := Button.new()
@@ -20,6 +24,7 @@ var shown_source := -1
 
 func setup(model: Node) -> void:
 	feudo = model
+	terrain_map.feudo = model
 	build("Gestão de coleta")
 	source_title.add_theme_font_size_override("font_size", 22)
 	source_title.add_theme_color_override("font_color",Style.Hud.GOLD)
@@ -32,6 +37,19 @@ func setup(model: Node) -> void:
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_theme_constant_override("separation", 24)
+	body.add_child(wood_ledger)
+	wood_ledger.add_theme_constant_override("separation", 8)
+	for caption in ["Toras no corte", "Em transporte", "Para serrar", "Madeira no feudo"]:
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", Style.box("22362b","536a48",7))
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wood_ledger.add_child(panel)
+		var line := HBoxContainer.new()
+		panel.add_child(line)
+		heading(line, caption, 15)
+		var value := Label.new()
+		line.add_child(value)
+		ledger_values.append(value)
 	body.add_child(columns)
 	var map_column := VBoxContainer.new()
 	map_column.custom_minimum_size.x = 540
@@ -59,6 +77,12 @@ func setup(model: Node) -> void:
 	workers.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	workers.item_selected.connect(select_worker)
 	sidebar.add_child(workers)
+	sidebar.add_child(wood_status)
+	wood_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for role in feudo.wood.ROLES:
+		role_picker.add_item(role)
+	sidebar.add_child(role_picker)
+	role_picker.item_selected.connect(change_role)
 	workers.add_theme_font_size_override("font_size", 14)
 	var actions := VBoxContainer.new()
 	actions.add_theme_constant_override("separation",8)
@@ -88,18 +112,35 @@ func refresh() -> void:
 		map_scroll.scroll_vertical = 0
 		tile_info.text = "Selecione um hexágono para inspecionar o terreno."
 	var source: Dictionary = feudo.sources[source_id]
+	terrain_map.occupied = feudo.worksites.sites(source_id)
 	var tile := terrain_map.selected
 	var in_worksite := showing_worksite()
 	var config: Resource = feudo.worksites.definition_at(source_id, tile) if in_worksite else selected_blueprint()
+	var is_wood: bool = source.kind == Settings.ResourceKind.WOOD
+	var counts := [0, 0, 0]
+	terrain_map.show_wood = is_wood
+	wood_ledger.visible = is_wood
+	map_scroll.custom_minimum_size.x = 585 if is_wood else 540
+	color = Color("#15241dfc") if is_wood else Color("081521f8")
+	var header: Label = body.get_child(0).get_child(0)
+	header.text = "Bosque do feudo" if is_wood else "Gestão de coleta"
+	if is_wood:
+		terrain_map.preview_kind = feudo.worksites.options(source_id).find(config) if in_worksite or tile_terrain == "G" else -1
+		terrain_map.queue_redraw()
 	var total := 0.0
 	var selected_is_specialized := false
 	var collecting := 0
 	var idle := 0
 	var row := 0
+	var cargo := 0.0
 	var selected_row := -1
 	for unit in feudo.units:
 		if feudo.is_idle_worker(unit):
 			idle += 1
+		if is_wood and unit.source == source_id and unit.cell == null and unit.hp > 0:
+			var role: int = unit.get("wood_active_role", unit.get("wood_role", 0))
+			counts[role] += 1
+			cargo += unit.get("wood_cargo", 0.0)
 		if unit.hp <= 0 or unit.source != source_id or (in_worksite and unit.worksite != tile):
 			continue
 		var arrived: bool = unit.cell==null
@@ -111,6 +152,11 @@ func refresh() -> void:
 		var caption := "%s #%d     ·     %s     ·     %.1f/s     ·     %d" % [
 			assigned_config.especialidade if unit.specialized else ("Operador" if unit.worksite.x >= 0 else unit.definition.title), unit.id, "Coletando" if arrived else "A caminho",
 			rate if arrived else 0.0, unit.gathered]
+		if is_wood:
+			var role_name: String = feudo.wood.ROLES[unit.get("wood_active_role", unit.get("wood_role", 0))]
+			caption = "#%d · %s · %s · %d" % [unit.id, role_name, unit.get("wood_activity", "Chegando") if arrived else "A caminho", unit.gathered]
+			if unit.id == selected_id:
+				role_picker.select(unit.get("wood_role", 0))
 		if row == workers.item_count:
 			workers.add_item(caption, unit.definition.sprite)
 		elif workers.get_item_text(row) != caption:
@@ -136,6 +182,20 @@ func refresh() -> void:
 		source_title.text = "%s · %s" % [config.titulo, source.label]
 		summary.text = "%d/%d vagas ocupadas · %d produzindo · %.1f/s · %d ociosos" % [
 			row, config.vagas, collecting, total, idle]
+	wood_status.visible = is_wood
+	role_picker.visible = is_wood
+	role_picker.disabled = selected_id < 0
+	if is_wood:
+		summary.text = "Equipe ativa: %d no corte · %d no transporte · %d no processamento" % counts
+		if counts[0] + counts[1] + counts[2] == 1:
+			summary.text = "Um aldeão · alterna entre corte, transporte e serragem"
+		elif counts[0] + counts[1] + counts[2] == 2:
+			summary.text = "Dupla · um corta e o outro transporta e serra"
+		var amounts := [feudo.wood.logs, cargo, feudo.wood.delivered, feudo.stock[source.kind]]
+		for index in amounts.size(): ledger_values[index].text = str(floori(amounts[index]))
+		wood_status.text = "Depósito · +4 toras por viagem\nCarpintaria · +25% de madeira por tora\nViveiro · +35% na velocidade de corte"
+		if selected_id < 0:
+			role_picker.select(-1)
 	assign_button.text = "Alocar aldeão ocioso na construção" if in_worksite else "Alocar 1 aldeão ocioso"
 	assign_button.disabled = idle == 0 or (in_worksite and row >= config.vagas)
 	specialize_button.visible = in_worksite
@@ -155,7 +215,29 @@ func refresh() -> void:
 	elif in_worksite:
 		build_status.text = "+%.1f/s por operador · +%.1f/s ao especializar" % [
 			config.bonus_por_aldeao, config.bonus_especializacao]
+	if is_wood and (in_worksite or build_button.visible):
+		var kind: int = feudo.worksites.options(source_id).find(config)
+		if kind in [1, 2, 3]:
+			var affected: Array = []
+			var endpoints := [feudo.wood.POST, feudo.wood.MILL] if kind == 1 else ([feudo.wood.MILL] if kind == 2 else [feudo.wood.POST])
+			for endpoint in endpoints:
+				var stations: Array = feudo.worksites.sites(source_id).keys().filter(func(cell): return feudo.worksites.definition_at(source_id, cell) == feudo.worksites.options(source_id)[endpoint])
+				if stations.is_empty(): stations.append(feudo.wood.MANUAL_CUT if endpoint == feudo.wood.POST else feudo.wood.MANUAL_SAW)
+				for cell in stations:
+					if terrain_map.grid.distance(tile, cell) <= feudo.wood.REACH:
+						affected.append("corte" if endpoint == feudo.wood.POST else "serragem")
+						break
+			placement_info.text = "%s · raio de %d hexágonos\n%s" % [feudo.wood.EFFECTS[kind], feudo.wood.REACH, "Alcança: " + ", ".join(affected) if not affected.is_empty() else "Nenhuma etapa no alcance deste lote"]
 	release_button.disabled = selected_id < 0
+
+func change_role(role: int) -> void:
+	for worker in feudo.units:
+		if worker.id == selected_id and worker.source == source_id and worker.get("wood_role", 0) != role:
+			worker.wood_role = role
+			worker.carry = 0.0
+			worker.gathered = 0
+			break
+	refresh()
 
 func select_worker(index: int) -> void:
 	selected_id = workers.get_item_metadata(index)

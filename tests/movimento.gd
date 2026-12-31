@@ -66,11 +66,65 @@ func run():
 	var stock=f.stock[1]
 	for i in 130: f.advance(0.1)
 	assert(f.stock[1]>stock and f.grid.occupied.size()==1)
+	var panel = f.hud.gathering
+	panel.source_id = 0
+	panel.refresh()
+	for index in 3:
+		panel.select_worker(index)
+		panel.change_role(0)
+	var previous_stock: int = f.stock[1]
+	assert(f.worksites.sites(0).is_empty())
+	for tick in 150: f.advance(0.1)
+	assert(f.stock[1] > previous_stock)
+	var wood_state = estate.save()
+	estate.restore(wood_state)
+	assert(f.wood.delivered == wood_state.wood_buffers[1] and f.worksites.sites(0).is_empty())
 	f.release_worker(0,f.units[0].id)
 	assert(f.grid.occupied.size()==2)
+	var pair_state = estate.save()
+	var pair_start: int = f.stock[1]
+	var pair_actions := {}
+	for tick in 600:
+		f.advance(0.1)
+		pair_actions[f.units[2].wood_activity] = true
+	var manual_output: int = f.stock[1] - pair_start
+	assert(manual_output > 0 and pair_actions.has("Levando toras") and pair_actions.has("Serrando"))
+	estate.restore(pair_state)
+	var configs = f.worksites.options(0)
+	f.worksites.place(0, Vector2i(3,2), configs[f.wood.POST])
+	f.worksites.place(0, Vector2i(7,2), configs[f.wood.MILL])
+	for tick in 600: f.advance(0.1)
+	var base_output: int = f.stock[1] - pair_start
+	assert(base_output > manual_output)
+	estate.restore(pair_state)
+	for entry in [[Vector2i(3,2), f.wood.POST], [Vector2i(7,2), f.wood.MILL],
+			[Vector2i(4,2), f.wood.NURSERY], [Vector2i(7,3), f.wood.CARPENTRY],
+			[Vector2i(3,3), f.wood.DEPOT]]:
+		f.worksites.place(0, entry[0], configs[entry[1]])
+	assert(not f.wood.supports(f.worksites, 0, f.wood.NURSERY, Vector2i(12,8)))
+	for tick in 600:
+		f.advance(0.1)
+		var trail: PackedVector2Array = f.units[2].wood_path
+		for step in range(1, trail.size()):
+			assert(Grid.distance(f.wood.grid.nearest(trail[step-1]), f.wood.grid.nearest(trail[step])) == 1)
+	assert(f.stock[1] - pair_start > base_output)
+	panel.terrain_map.selected = Vector2i(4,2)
+	panel.show_tile(Vector2i(4,2), "G")
+	assert(panel.wood_ledger.visible and "Alcança: corte" in panel.placement_info.text)
 	f.dispatch()
 	for i in 110: f.advance(0.1)
 	assert(f.dispatched==1 and f.grid.occupied.size()==1)
+	f.release_worker(0, f.units[1].id)
+	f.wood.piles.clear()
+	f.wood.bins.clear()
+	var solo_start: int = f.stock[1]
+	var activities := {}
+	for tick in 180:
+		f.advance(0.1)
+		activities[f.units[2].wood_activity] = true
+	assert(f.stock[1] > solo_start)
+	for activity in ["Cortando", "Levando toras", "Serrando"]:
+		assert(activities.has(activity))
 	var houses_before: int = f.houses.size()
 	var wood_before: float = f.stock[1]
 	f.simulation_only = true

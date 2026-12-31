@@ -90,6 +90,10 @@ func construction_block(source_id: int, tile: Vector2i, config: Config) -> Strin
 func build(source_id: int, tile: Vector2i, config: Config) -> bool:
 	if not construction_block(source_id, tile, config).is_empty() or not economy.spend(config.cost()):
 		return false
+	place(source_id, tile, config)
+	return true
+
+func place(source_id: int, tile: Vector2i, config: Config) -> void:
 	if not buildings.has(source_id):
 		buildings[source_id] = {}
 		placement_bonuses[source_id] = {}
@@ -101,7 +105,6 @@ func build(source_id: int, tile: Vector2i, config: Config) -> bool:
 		if local.has(cell):
 			var effect := placement(source_id, cell, local[cell])
 			placement_bonuses[source_id][cell] = effect.terrain + effect.link
-	return true
 
 func bonus(unit: Dictionary) -> float:
 	var config := definition_at(unit.source, unit.worksite)

@@ -20,6 +20,7 @@ const Worksites = preload("res://game/feudo/economia/construcoes_coleta.gd")
 @export var iron_mine_config: Worksites.Config
 @export var farm_config: Worksites.Config
 @export var pen_config: Worksites.Config
+var wood := preload("res://game/feudo/economia/madeira.gd").new()
 var worksites: Worksites
 
 var economy := Economy.new()
@@ -249,7 +250,7 @@ func command(pos: Vector2) -> void:
 		if unit.soldier and Settings.EXIT_ZONE.has_point(pos):
 			grid.send_out(unit)
 		elif source_id >= 0 and not unit.soldier:
-			grid.assign_source(unit,source_id)
+			send_to_source(unit,source_id)
 		else:
 			group.append(unit)
 	if not group.is_empty():
@@ -279,6 +280,8 @@ func advance(delta: float) -> void:
 		if unit.soldier and crosses_exit(previous, unit.pos):
 			remove_troop(i)
 
+	wood.advance(self, delta)
+
 func spawn_trained(definition: Catalog.Unit) -> void:
 	var origin: Vector2 = Settings.BUILDINGS["Quartel"] if definition.military else Settings.WORK_POST
 	add_unit(definition, origin + Vector2(38, 18 + (units.size() % 4) * 14))
@@ -289,6 +292,8 @@ func update_unit(unit: Dictionary, delta: float) -> void:
 		speed *= studies.march_factor
 	grid.walk(unit,speed*delta)
 	if unit.source < 0 or unit.cell!=null:
+		return
+	if sources[unit.source].kind == Settings.ResourceKind.WOOD:
 		return
 	var rate := worker_rate(unit)
 	unit.carry += rate * delta
@@ -304,6 +309,13 @@ func gathering_rate(source_id: int) -> float:
 func is_idle_worker(unit: Dictionary) -> bool:
 	return not unit.soldier and unit.hp > 0 and unit.source < 0 and unit.pos==unit.goal
 
+func send_to_source(unit: Dictionary, source_id: int) -> void:
+	if sources[source_id].kind == Settings.ResourceKind.WOOD:
+		unit.wood_role = wood.next_role(units, source_id)
+		unit.carry = 0.0
+		unit.gathered = 0
+	grid.assign_source(unit,source_id)
+
 func assign_idle(source_id: int, limit := -1) -> void:
 	var source := sources[source_id]
 	var count := 0
@@ -312,7 +324,7 @@ func assign_idle(source_id: int, limit := -1) -> void:
 			break
 		if not is_idle_worker(unit):
 			continue
-		grid.assign_source(unit,source_id)
+		send_to_source(unit,source_id)
 		count += 1
 	message = "%s · trabalhadores enviados: %d" % [source.label, count]
 
@@ -320,6 +332,10 @@ func release_worker(source_id: int, worker_id: int) -> void:
 	for unit in units:
 		if unit.id == worker_id and unit.source == source_id:
 			if unit.cell==null and not grid.spawn(unit,unit.pos): return
+			if unit.get("wood_cargo", 0.0) > 0 and sources[source_id].kind == Settings.ResourceKind.WOOD:
+				var post := wood.station(unit, worksites, wood.POST)
+				wood.piles[post] = wood.piles.get(post, 0.0) + unit.wood_cargo
+			for key in ["wood_cargo", "wood_pos", "wood_activity", "wood_path", "wood_target", "wood_layout"]: unit.erase(key)
 			unit.source = -1
 			unit.worksite = Vector2i(-1, -1)
 			unit.specialized = false
@@ -377,8 +393,13 @@ func assign_worksite(source_id: int, tile: Vector2i) -> void:
 		return
 	for unit in units:
 		if is_idle_worker(unit):
-			grid.assign_source(unit,source_id)
+			send_to_source(unit,source_id)
 			unit.worksite = tile
+			if sources[source_id].kind == Settings.ResourceKind.WOOD:
+				var index := worksites.options(source_id).find(worksites.definition_at(source_id, tile))
+				if index == wood.POST: unit.wood_role = 0
+				elif index == wood.MILL: unit.wood_role = 2
+				elif index == 1: unit.wood_role = 1
 			unit.specialized = false
 			unit.gathered = 0
 			unit.carry = 0.0
