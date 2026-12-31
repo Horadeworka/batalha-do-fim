@@ -1,12 +1,13 @@
 extends Node2D
 const T = preload("troops.gd")
 const Game = preload("match.gd")
-const FONT = preload("res://art/Lato-Bold.ttf")
-const INK = Color("101a24")
-const PANEL = Color("192936")
-const TEXT = Color("f5f1dc")
-const DIM = Color("a7b9bc")
-const GOLD = Color("f4c76b")
+const Hud = preload("ui/hud.gd")
+const FONT = Hud.FONT
+const INK = Hud.BG
+const PANEL = Hud.PANEL
+const TEXT = Hud.TEXT
+const DIM = Hud.DIM
+const GOLD = Hud.GOLD
 const TEAM = [Color("46dfdf"),Color("ff796d")]
 var buttons = []
 var troop_names = T.empty_counts()
@@ -45,7 +46,7 @@ func label(x,y,s,sz=17,c=TEXT,w=0):
 
 func button(x,y,w,h,s,action,active=false,enabled=true):
 	var rect = Rect2(x,y,w,h)
-	var bg = GOLD if active else Color("304756")
+	var bg = GOLD if active else Hud.BUTTON
 	if enabled:
 		buttons.append([rect,action])
 		if rect.has_point(get_local_mouse_position()): bg=bg.lightened(0.16)

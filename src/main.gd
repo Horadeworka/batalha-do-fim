@@ -1,5 +1,8 @@
 extends "tactics.gd"
 const Formation = preload("formation.gd")
+const ROW_START = 188
+var hud := Hud.new()
+var resources := {}
 var previous=[[],[]]
 var minimum=T.empty_counts()
 var profile=-1
@@ -23,10 +26,12 @@ func attach(model, side: int, read_only: bool):
 	reset_ui()
 
 func _ready():
+	add_child(hud)
+	hud.hide()
 	for k in T.COUNT:
 		var edit=LineEdit.new()
 		edit.alignment=HORIZONTAL_ALIGNMENT_CENTER
-		edit.position=Vector2(1332,171+k*34)
+		edit.position=Vector2(1332,ROW_START+k*33)
 		edit.size=Vector2(41,32)
 		edit.max_length=2
 		edit.select_all_on_focus=true
@@ -73,6 +78,11 @@ func reset_ui():
 	draft=[]
 
 func _process(dt):
+	hud.visible=game!=null
+	if game:
+		var side=game.sides[team]
+		var data=resources if linked else {stock=[null,null,null,int(side.stone)],gold=int(side.gold),population=side.worker}
+		hud.update_data("COMBATE",["Sul","Norte"][team]+(" · Feudo aliado" if linked else " · Simulação"),data,TEAM[team])
 	for edit in inputs:
 		edit.visible=game!=null and game.winner<0 and not draft.is_empty()
 	if game and not linked:
@@ -81,6 +91,9 @@ func _process(dt):
 			game.tick(0.05)
 			accumulator-=0.05
 		if chosen and chosen not in game.groups: chosen=null
+	if game and game.winner<0:
+		for site in game.sites:
+			site.arena.animate(dt*speed*Game.COMBAT_RATE)
 	queue_redraw()
 
 func switch():
@@ -119,7 +132,7 @@ func _input(event):
 			if linked and event.button_index == MOUSE_BUTTON_RIGHT:
 				if event.pressed and not observer and selection:
 					var ids = selection.map(func(u): return u.net_id)
-					intent.emit({op="order",site=field,ids=ids,cell=cell_at(arena,event.position)})
+					intent.emit({op="order",site=field,ids=ids,cell=order_cell(arena,event.position)})
 			else:
 				command(event,arena,team)
 
@@ -240,44 +253,41 @@ func create_group():
 func sidebar():
 	var side=game.sides[team]
 	var groups=game.mine(team)
-	box(1090,0,350,900,INK,0)
-	label(1116,44,"COMANDO   /   "+["SUL","NORTE"][team],20,TEAM[team])
-	if draft:
-		for i in Formation.NAMES.size():
-			button(1116+i*100,57,96,34,Formation.NAMES[i],compose.bind(i),profile==i)
-		button(1116,98,189,34,"Repetir último",repeat_group,false,not previous[team].is_empty())
-		button(1312,98,100,34,"Limpar",clear_draft)
-	else:
-		if linked: label(1116,84,"Bônus • %d ouro e %d aldeões" % [side.gold,side.worker],17,GOLD)
-		else: label(1116,84,"%d ouro    %d pedra    %d aldeões" % [side.gold,side.stone,side.worker],17,GOLD)
-		label(1116,109,("Expedições do feudo" if linked else "Economia simulada") if not side.quarry else "Pedra +10%",15,DIM)
-	label(1116,157,"RESERVA  /  BUFFER",16)
+	box(Hud.X,0,Hud.WIDTH,900,INK,0)
+	label(1116,178,"RESERVA",16,GOLD)
+	if side.quarry: label(1220,178,"Pedra +10%",15,DIM)
 	if not linked:
-		label(1350,157,"+ %ds" % ceil(side.countdown),16,GOLD)
-		box(1116,172,298*(1-side.countdown/4),3,GOLD,1)
+		label(1350,178,"+ %ds" % ceil(side.countdown),16,GOLD)
+		box(1116,183,298*(1-side.countdown/4),3,GOLD,1)
 	var total=draft.reduce(func(a,b): return a+b,0)
 	for k in T.COUNT:
-		var y=171+k*34
+		var y=ROW_START+k*33
 		soldier_icon(k,Vector2(1125,y+16),46)
-		label(1147,y+21,troop_names[k],14)
-		label(1259,y+21,"×%d" % side.stock[k],14,DIM)
+		label(1147,y+21,troop_names[k],12 if troop_names[k].length()>15 else 14)
+		label(1264,y+21,"×%d" % side.stock[k],14,DIM)
 		if draft:
 			button(1298,y,32,32,"−",change.bind(k,-1),false,draft[k]>0)
 			sync_quantity(k)
 			button(1375,y,32,32,"+",change.bind(k,1),false,total<Game.CAPACITY and draft[k]<side.stock[k])
 	var available=groups.size()<side.limit()
 	if draft:
-		button(1116,516,193,45,"Formar  %d / %d" % [total,Game.CAPACITY],create_group,true,total>0 and available)
-		button(1318,516,94,45,"Cancelar",close)
+		button(1116,525,193,45,"Formar  %d / %d" % [total,Game.CAPACITY],create_group,true,total>0 and available)
+		button(1318,525,94,45,"Cancelar",close)
+		label(1116,606,"FORMAÇÃO",16,GOLD)
+		for i in Formation.NAMES.size():
+			button(1116+i*100,620,96,34,Formation.NAMES[i],compose.bind(i),profile==i)
+		button(1116,662,189,34,"Repetir último",repeat_group,false,not previous[team].is_empty())
+		button(1312,662,100,34,"Limpar",clear_draft)
+		return
 	else:
 		if observer: label(1116,545,"Somente observação",17,GOLD)
-		else: button(1116,516,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
-	label(1116,585,"BATALHÕES    %d / %d" % [groups.size(),side.limit()],16)
-	if side.extra>0: label(1350,585,"%ds" % ceil(side.extra),16,GOLD)
+		else: button(1116,525,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
+	label(1116,599,"BATALHÕES    %d / %d" % [groups.size(),side.limit()],16)
+	if side.extra>0: label(1350,599,"%ds" % ceil(side.extra),16,GOLD)
 	for i in groups.size():
 		var g=groups[i]
 		var s="#%d    %d un.    %s %s" % [g.id,g.units.size(),"→" if g.at<0 else "·",Game.NAMES[g.dest]]
-		button(1116,592+i*46,296,40,s,toggle.bind(g),chosen==g)
+		button(1116,608+i*45,296,40,s,toggle.bind(g),chosen==g)
 	if chosen: button(1116,837,296,42,"Defender Nexus",visit.bind(team))
 	elif field>=0: button(1116,837,296,42,"Voltar ao mapa   ·   Esc",close,true)
 

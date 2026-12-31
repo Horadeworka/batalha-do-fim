@@ -52,6 +52,7 @@ const ORIGINS = {
 	"FEUDO-104": ESTATE+" • build_house / construção próxima",
 	"FEUDO-105": ESTATE+" • build_house / fonte próxima",
 	"FEUDO-106": ESTATE+" • build_house / casa próxima",
+	"FEUDO-107": ESTATE+" • build_house / hexágono ocupado",
 	"FEUDO-201": UI+"academia.gd • research",
 	"FEUDO-202": UI+"treinamento.gd • train",
 	"FEUDO-203": UI+"coleta.gd • build_worksite",

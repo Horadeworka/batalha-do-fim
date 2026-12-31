@@ -96,10 +96,11 @@ func _restore_queue(queue, orders: Array):
 			queue.reserved+=unit.slots
 
 func save() -> Dictionary:
-	var data := {stock=view.stock,gold=view.economy.gold,houses=view.houses,clock=view.clock_time,
+	var data := {houses=view.houses,clock=view.clock_time,
 		next=view.next_unit_id,units=[],research={},buildings=[],bonuses=view.worksites.placement_bonuses,
 		castle=_queue(view.castle_queue),barracks=_queue(view.barracks_queue),sent=shipments,
 		paid=paid,workers=workers,summary=summary()}
+	data.merge(view.resource_totals())
 	for key in RESEARCH:
 		data.research[key]=view.studies.get(key)
 	for u in view.units:
@@ -111,6 +112,13 @@ func save() -> Dictionary:
 		for cell in sites:
 			data.buildings.append([source,cell,view.worksites.options(source).find(sites[cell])])
 	return data.duplicate(true)
+
+static func totals(data: Dictionary) -> Dictionary:
+	if data.is_empty(): return {}
+	var result := {stock=data.stock,gold=data.gold}
+	for key in ["population","capacity"]:
+		if data.get(key) is int: result[key]=data[key]
+	return result
 
 func restore(data: Dictionary):
 	if data.is_empty(): return
@@ -130,6 +138,7 @@ func restore(data: Dictionary):
 		var queue=view.barracks_queue if u.soldier else view.castle_queue
 		u.definition=queue.definitions[u.definition]
 		view.units.append(u)
+	view.grid.rebuild(view.houses,view.units)
 	for key in RESEARCH:
 		if view.studies.get(key) is Array:
 			view.studies.get(key).assign(data.research[key])

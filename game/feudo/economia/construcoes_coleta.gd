@@ -53,9 +53,7 @@ func terrain_at(source_id: int, tile: Vector2i) -> String:
 	return rows[tile.y][tile.x]
 
 func neighbors(tile: Vector2i) -> Array[Vector2i]:
-	var offset := -1 if tile.x % 2 == 0 else 1
-	return [tile + Vector2i(0, -1), tile + Vector2i(0, 1), tile + Vector2i(-1, 0),
-		tile + Vector2i(1, 0), tile + Vector2i(-1, offset), tile + Vector2i(1, offset)]
+	return preload("res://src/movimento/grade.gd").neighbors(tile)
 
 func placement(source_id: int, tile: Vector2i, config: Config) -> Dictionary:
 	var rule: Dictionary = rules[config]

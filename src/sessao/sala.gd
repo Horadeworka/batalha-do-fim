@@ -9,17 +9,38 @@ var round_id := 0
 var reserved := {}
 var next_bot := -1
 
-func edit_bot(actor: int, action: String, target: int, version: int) -> bool:
+func occupant(team: int, seat: int) -> int:
+	for id in players:
+		if players[id].team==team and players[id].seat==seat: return id
+	return 0
+
+func free_seat(team: int) -> int:
+	var seat := 0
+	while occupant(team,seat)!=0: seat+=1
+	return seat
+
+func edit_bot(actor: int, action: String, target: int, version: int, slot := -1) -> bool:
 	if actor!=1 or not players.has(1) or phase!="lobby" or version!=revision:
 		return false
 	if action=="add":
 		if players.size()>=4: return false
+		if slot != -1 and (slot<0 or slot>=4 or occupant(slot%2,slot/2)!=0): return false
 		var nick := "Bot%d" % -next_bot
 		while players.values().any(func(p): return p.nick.nocasecmp_to(nick)==0):
 			next_bot-=1
 			nick="Bot%d" % -next_bot
 		if join(next_bot,nick,"")!="": return false
-		players[next_bot].bot=true
+		var bot=players[next_bot]
+		bot.bot=true
+		if slot>=0:
+			bot.team=slot%2
+			bot.seat=slot/2
+			bot.role=ROLES[bot.seat]
+			for id in players:
+				var other=players[id]
+				if id!=next_bot and other.team==bot.team:
+					bot.role=ROLES[1-ROLES.find(other.role)]
+					break
 		next_bot-=1
 		return true
 	if not players.has(target) or not players[target].get("bot",false): return false
@@ -87,7 +108,7 @@ func admit(id: int, nick: String, ip: String) -> Dictionary:
 		if not players.values().any(func(p): return p.team==candidate%2 and p.role==ROLES[candidate/2]):
 			slot=candidate
 			break
-	players[id] = {nick=nick, ip=ip, team=slot%2, role=ROLES[slot/2], offline=false}
+	players[id] = {nick=nick, ip=ip, team=slot%2, seat=free_seat(slot%2), role=ROLES[slot/2], offline=false}
 	revision += 1
 	return {}
 
@@ -109,7 +130,9 @@ func act(id: int, action: String, version: int) -> bool:
 		return false
 	var p = players[id]
 	match action:
-		"team": p.team = 1-p.team
+		"team":
+			p.seat=free_seat(1-p.team)
+			p.team=1-p.team
 		"role": p.role = ROLES[1-ROLES.find(p.role)]
 		"start":
 			if id != 1 or not complete(players):

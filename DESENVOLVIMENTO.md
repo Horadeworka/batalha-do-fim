@@ -1,5 +1,35 @@
 # Batalha do Fim
 
+## Ajuda
+
+Objetivo e aceite. Separar Recursos e Personagens em abas no Guia do Feudo, preservar as descrições do catálogo e a navegação de volta. A tela em src/ui/menu.gd usa art/ajuda.png, os ícones da HUD e os sprites do catálogo. Cada aba tem rolagem própria.
+
+Validação no Godot 4.8 com --headless -s tests/menu.gd e tests/regras.gd. Ambos passaram. Conferência visual nas duas abas em 1152 × 720 com quatro recursos e dois personagens.
+
+## Sala de espera
+
+Objetivo e aceite. Usar art/sala.png na sala e no carregamento, manter a saída no canto superior direito, identificar o jogador local em amarelo e mostrar IP apenas ao passar sobre o apelido. Em src/ui/menu.gd, cada vaga recebe os comandos permitidos. Em src/sessao/sala.gd e sessao.gd, a posição da vaga independe da função. O anfitrião pode preencher a segunda vaga antes da primeira. A revisão da sala e a disponibilidade da vaga são verificadas antes de criar o bot.
+
+Validação no Godot 4.8 com --headless -s tests/<nome>.gd. menu, regras, bots, bots_lan e local passaram. O teste local executa lan.gd em quatro processos na mesma máquina, incluindo recusa de apelido repetido, trocas, cancelamento, reconexão e encerramento. Capturas em 1152 × 720 com uma e quatro vagas ocupadas. Sem teste em dispositivos distintos.
+
+## HUD lateral
+
+Implementação concluída. `src/ui/hud.gd` desenha o cabeçalho comum com seis SVGs de `art/hud`. O adaptador envia os totais aliados ao Combate. Na simulação isolada, um traço indica um recurso ausente. Os comandos específicos ficam em cada módulo.
+
+Validação no Godot 4.8. Menu com comparação dos estoques, regras, integração, combate, bots, sala mista e LAN local com quatro processos passaram. Capturas conferidas em 1152 × 720 no Feudo, Combate e formação.
+
+Objetivo e aceite. Manter os recursos e comandos nos 350 pixels à direita do Feudo e do Combate. Usar o mesmo cabeçalho com ícones legíveis, valores do próprio time e nomes de recursos. Preservar janelas, formação e troca de visão. Escopo em src/ui, art/hud, game/feudo, src/main.gd, adaptadores e testes no Godot 4.8. Manter as alterações de movimentação em andamento.
+
+## Movimento hexagonal
+
+Objetivo e aceite. Compartilhar vizinhança, busca de caminhos, ocupação, interpolação e marcha entre Feudo e arenas. Manter as regras de coleta, despacho, combate, pausa e restauração. Validar com Godot 4.8 nos módulos de movimento, nas duas cenas e na sessão. Preservar alterações locais no projeto e nas instruções.
+
+O módulo `src/movimento/grade.gd` define colunas ímpares deslocadas, coordenadas, vizinhos, distância, destinos de grupo, busca em largura e deslocamento contínuo. Cada agente reserva a célula em `cell` e percorre o trecho em `pos`. A fase da marcha avança pela distância percorrida. O desenho de `src/movimento/marcha.gd` usa essa fase e a direção horizontal para orientar e inclinar o sprite.
+
+O Feudo configura obstáculos e saídas em `game/feudo/mapa/navegacao.gd`. Os aldeões liberam a célula ao entrar na fonte. A restauração reconstrói a ocupação e mantém a posição parcial. Nas arenas, a simulação preserva o alcance e os intervalos originais por tipo de tropa. A tela interpola a posição a cada quadro, inclusive entre atualizações da LAN. O mapa estratégico de batalhões mantém o deslocamento entre locais.
+
+Execute `godot --headless -s tests/movimento.gd --quit-after 30` e confira MOVIMENTO OK. O teste cobre vizinhança, bloqueios, mudança de destino, restauração durante um passo, grupos, coleta, expedições e interpolação em uma réplica de cliente.
+
 ## Menu inicial
 
 O menu mantém o apelido e quatro botões centralizados. A opção **Testar gerenciamento** inicia o Feudo sem sala. Use **Enviar** e alterne para o combate para formar e comandar batalhões. O teste local usa os mesmos adaptadores de combate e economia da LAN. O comando `godot --headless -s tests/menu.gd --quit-after 150` verifica layout, despacho, formação, movimento e retorno ao menu.

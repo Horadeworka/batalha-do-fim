@@ -25,6 +25,10 @@ static func mounted(kind):
 
 class Unit:
 	var net_id = 0
+	var pos := Vector2.ZERO
+	var facing_left := false
+	var marching := false
+	var stride := 0.0
 	var kind
 	var team
 	var hp

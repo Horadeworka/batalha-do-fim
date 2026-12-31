@@ -39,6 +39,7 @@ var barracks_queue: Production
 var studies: Studies
 var selected: Array[int] = []
 var houses: Array[Vector2] = []
+var grid := preload("feudo/mapa/navegacao.gd").new()
 
 var clock_time := 0.0
 var dispatched := 0
@@ -69,22 +70,29 @@ func _ready() -> void:
 	barracks_queue = Production.new(catalog, studies, free_slots, true)
 	castle_queue.trained.connect(spawn_trained)
 	barracks_queue.trained.connect(spawn_trained)
+	houses.append(Vector2(190, 405))
+	grid.rebuild(houses,units)
 	for i in range(3):
 		add_unit(castle_queue.definitions.worker, Settings.KEEP + Vector2(55, (i - 1) * 27))
 	add_unit(barracks_queue.definitions.spearman, Settings.KEEP + Vector2(90, 42))
-	houses.append(Vector2(190, 405))
 	if simulation_only: return
 	map.feudo = self
 	hud.feudo = self
 	hud.build_ui()
 
 func add_unit(definition: Catalog.Unit, pos: Vector2) -> void:
-	units.append({"id": next_unit_id, "gathered": 0, "worksite": Vector2i(-1, -1), "specialized": false, "pos": pos, "goal": pos, "source": -1, "carry": 0.0,
-		"definition": definition, "soldier": definition.military, "hp": definition.health})
+	var unit := {"id": next_unit_id, "gathered": 0, "worksite": Vector2i(-1, -1), "specialized": false, "source": -1, "carry": 0.0,
+		"definition": definition, "soldier": definition.military, "hp": definition.health,
+		"cell": null, "marching": false, "facing_left": false, "stride": float(next_unit_id)}
+	if not grid.spawn(unit,pos): return
+	units.append(unit)
 	next_unit_id += 1
 
 func capacity() -> int:
 	return 5 + (4 + studies.extra_housing) * houses.size()
+
+func resource_totals() -> Dictionary:
+	return {stock=stock, gold=economy.gold, population=population(), capacity=capacity()}
 
 func population() -> int:
 	var count := castle_queue.reserved
@@ -114,6 +122,8 @@ func start_house() -> void:
 		message = "Clique em um terreno livre para construir. Esc cancela."
 
 func build_house(pos: Vector2) -> void:
+	var cell := grid.nearest(pos)
+	pos=grid.center(cell)
 	if pos.x > 550 or not Settings.FIELD.grow(-24).has_point(pos) or pos.distance_to(Settings.KEEP) < 69:
 		action_error("FEUDO-103","Escolha um terreno livre na metade do mapa do seu feudo.")
 		return
@@ -129,9 +139,13 @@ func build_house(pos: Vector2) -> void:
 		if pos.distance_to(house) < 44:
 			action_error("FEUDO-106","Escolha um terreno afastado das outras casas.")
 			return
+	if not grid.is_free(cell) or units.any(func(u): return u.goal==pos):
+		action_error("FEUDO-107","Este hexágono está ocupado ou reservado.")
+		return
 	if affordable(Settings.HOUSE):
 		economy.spend(Settings.HOUSE)
 		houses.append(pos)
+		grid.cells.erase(cell)
 		message = "Casa construída. Capacidade ampliada."
 	placing_house = false
 
@@ -151,7 +165,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		dragging = false
 	if not event is InputEventMouseButton:
 		return
-	var pos: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+	var pos: Vector2 = map.get_global_transform_with_canvas().affine_inverse() * event.position
 	if event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed and Settings.FIELD.has_point(pos):
 			if placing_house:
@@ -215,25 +229,29 @@ func source_at(pos: Vector2, radius: float) -> int:
 
 func command(pos: Vector2) -> void:
 	var source_id := source_at(pos, 42.0)
-	for i in range(selected.size()):
-		var unit := units[selected[i]]
+	var group := []
+	for index in selected:
+		var unit := units[index]
 		if not is_visible_in_feudo(unit) or unit.get("departing", false):
 			continue
-		var offset := Vector2.from_angle(i * 2.4) * (14 + 5 * sqrt(i))
 		unit.source = -1
 		unit.worksite = Vector2i(-1, -1)
 		unit.specialized = false
 		unit.carry = 0.0
 		unit.gathered = 0
-		unit.goal = (pos + offset).clamp(Settings.FIELD.position, Settings.FIELD.end)
 		if unit.soldier and Settings.EXIT_ZONE.has_point(pos):
-			unit.goal = Settings.EXIT_ZONE.get_center()
+			grid.send_out(unit)
 		elif source_id >= 0 and not unit.soldier:
-			unit.source = source_id
-			unit.goal = sources[source_id].pos + offset
+			grid.assign_source(unit,source_id)
+		else:
+			group.append(unit)
+	if not group.is_empty():
+		var targets := grid.destinations(grid.nearest(pos),group)
+		for i in targets.size():
+			group[i].goal=grid.center(targets[i])
 	if source_id >= 0 and not selected.is_empty():
 		message = "Ordem registrada em %s." % sources[source_id].label.to_lower()
-	selected.assign(selected.filter(func(index: int): return is_visible_in_feudo(units[index])))
+	selected.assign(selected.filter(func(index: int): return units[index].source<0))
 
 func _process(delta: float) -> void:
 	advance(delta)
@@ -262,14 +280,8 @@ func update_unit(unit: Dictionary, delta: float) -> void:
 	var speed: float = unit.definition.speed
 	if unit.soldier:
 		speed *= studies.march_factor
-	var previous: Vector2 = unit.pos
-	unit.pos = unit.pos.move_toward(unit.goal, speed * delta)
-	if unit.soldier:
-		var movement: Vector2 = unit.pos - previous
-		unit.marching = movement.length_squared() > 0.001
-		if absf(movement.x) > 0.01:
-			unit.facing_left = movement.x < 0
-	if unit.source < 0 or unit.pos.distance_to(unit.goal) > 3:
+	grid.walk(unit,speed*delta)
+	if unit.source < 0 or unit.cell!=null:
 		return
 	var rate := worker_rate(unit)
 	unit.carry += rate * delta
@@ -283,32 +295,28 @@ func gathering_rate(source_id: int) -> float:
 	return rate * 1.1 if quarry_bonus and source.kind == Settings.ResourceKind.STONE else rate
 
 func is_idle_worker(unit: Dictionary) -> bool:
-	return not unit.soldier and unit.hp > 0 and unit.source < 0 and unit.pos.distance_to(unit.goal) <= 3
+	return not unit.soldier and unit.hp > 0 and unit.source < 0 and unit.pos==unit.goal
 
 func assign_idle(source_id: int, limit := -1) -> void:
 	var source := sources[source_id]
 	var count := 0
-	var assigned := 0
-	for unit in units:
-		if unit.source == source_id:
-			assigned += 1
 	for unit in units:
 		if count == limit:
 			break
 		if not is_idle_worker(unit):
 			continue
-		unit.source = source_id
-		unit.goal = source.pos + Vector2.from_angle((assigned + count) * 2.4) * 27
+		grid.assign_source(unit,source_id)
 		count += 1
 	message = "%s · trabalhadores enviados: %d" % [source.label, count]
 
 func release_worker(source_id: int, worker_id: int) -> void:
 	for unit in units:
 		if unit.id == worker_id and unit.source == source_id:
+			if unit.cell==null and not grid.spawn(unit,unit.pos): return
 			unit.source = -1
 			unit.worksite = Vector2i(-1, -1)
 			unit.specialized = false
-			unit.goal = unit.pos
+			unit.goal = grid.center(unit.cell)
 			unit.carry = 0.0
 			unit.gathered = 0
 			return
@@ -326,6 +334,7 @@ func crosses_exit(start: Vector2, end: Vector2) -> bool:
 
 func remove_troop(index: int) -> void:
 	var kind: String = units[index].definition.id
+	grid.release(units[index])
 	units.remove_at(index)
 	selected.erase(index)
 	for i in range(selected.size()):
@@ -339,8 +348,7 @@ func dispatch() -> void:
 	var count := 0
 	for unit in units:
 		if unit.soldier and unit.hp > 0 and not unit.get("departing", false):
-			unit.departing = true
-			unit.goal = Settings.EXIT_ZONE.get_center()
+			grid.send_out(unit)
 			count += 1
 	message = "%d soldado(s) seguindo para fora do feudo." % count
 
@@ -362,8 +370,7 @@ func assign_worksite(source_id: int, tile: Vector2i) -> void:
 		return
 	for unit in units:
 		if is_idle_worker(unit):
-			unit.goal = sources[source_id].pos + Vector2.from_angle(unit.id * 2.4) * 27
-			unit.source = source_id
+			grid.assign_source(unit,source_id)
 			unit.worksite = tile
 			unit.specialized = false
 			unit.gathered = 0
@@ -377,7 +384,7 @@ func specialize_worker(source_id: int, tile: Vector2i, worker_id: int) -> void:
 			return
 
 func is_visible_in_feudo(unit: Dictionary) -> bool:
-	return unit.hp > 0 and unit.source < 0
+	return unit.hp > 0 and unit.cell!=null
 
 func workers_at_source(source_id: int) -> int:
 	var count := 0

@@ -119,7 +119,7 @@ func broadcast():
 	for id in roster:
 		if roster[id].offline or roster[id].get("bot",false): continue
 		var side=roster[id].team
-		var packet={frame=frame,summary=summaries[side]}
+		var packet={frame=frame,summary=summaries[side],resources=Estate.totals(saves[side])}
 		if full_needed and roster[id].role=="MngPlayer":
 			packet.restore=saves[side]
 		_send(id,packet)
@@ -132,6 +132,7 @@ func consume(packet: Dictionary):
 	if me!=1: battle.display(packet.frame)
 	if packet.has("formed"): battle.formed(packet.formed,packet.counts)
 	if packet.has("summary"): overlay.summary.text=packet.summary
+	if packet.has("resources"): battle.show_resources(packet.resources)
 	if estate:
 		if packet.has("restore") and not restored:
 			estate.restore(packet.restore)

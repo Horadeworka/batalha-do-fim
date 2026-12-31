@@ -97,7 +97,7 @@ func refresh() -> void:
 			idle += 1
 		if unit.hp <= 0 or unit.source != source_id or (in_worksite and unit.worksite != tile):
 			continue
-		var arrived: bool = unit.pos.distance_to(unit.goal) <= 3
+		var arrived: bool = unit.cell==null
 		var assigned_config: Resource = feudo.worksites.definition_at(source_id, unit.worksite)
 		var rate: float = feudo.worker_rate(unit)
 		if arrived:

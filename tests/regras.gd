@@ -55,6 +55,9 @@ func _initialize():
 	assert(not bots.edit_bot(2,"add",0,bots.revision))
 	assert(not bots.edit_bot(1,"remove",2,bots.revision))
 	var version=bots.revision
+	assert(not bots.edit_bot(1,"add",0,version,0))
+	assert(not bots.edit_bot(1,"add",0,version,4))
+	assert(bots.revision==version and bots.players.size()==2)
 	assert(bots.edit_bot(1,"add",0,version))
 	assert(not bots.edit_bot(1,"add",0,version))
 	assert(bots.players[-2].nick=="Bot2")

@@ -38,9 +38,9 @@ func _ready():
 func layout(team: int, manage: bool, at_home: bool, host: bool):
 	manager=manage
 	banner.text=["Azul · Sul","Vermelho · Norte"][team]+"   /   "+("Gerenciador" if manage else "Combatente")
-	banner.position=Vector2(1130,74) if at_home else Vector2(337,8)
-	toggle.position=Vector2(1130,136) if at_home else Vector2(646,8)
-	exit_button.position=Vector2(1130,199) if at_home else Vector2(890,8)
+	banner.position=Vector2(337,8)
+	toggle.position=Vector2(646,8)
+	exit_button.position=Vector2(890,8)
 	toggle.text=("Observar combate" if at_home else "Voltar ao feudo") if manage else ("Fechar relatório" if summary.visible else "Ver feudo aliado")
 	exit_button.text="Fechar sala" if host else "Sair da partida"
 

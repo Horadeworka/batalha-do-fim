@@ -16,24 +16,23 @@ const FOLIAGE := [
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var ground := ColorRect.new()
-	ground.position = Settings.FIELD.position
-	ground.size = Settings.FIELD.size
+	ground.position = Vector2(15,-32)
+	ground.size = Vector2(1090,774)
 	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ground.show_behind_parent = true
 	var surface := ShaderMaterial.new()
 	surface.shader = GROUND_SHADER
 	surface.set_shader_parameter("grass", GRASS)
 	surface.set_shader_parameter("dry_grass", MEADOW)
-	surface.set_shader_parameter("field_size", Settings.FIELD.size)
+	surface.set_shader_parameter("field_size", ground.size)
 	ground.material = surface
 	add_child(ground)
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 1120, Settings.FIELD.position.y), Color("#202e2b"))
-	draw_rect(Rect2(0, Settings.FIELD.end.y, 1120, 720 - Settings.FIELD.end.y), Color("#202e2b"))
-	draw_rect(Rect2(0, Settings.FIELD.position.y, Settings.FIELD.position.x, Settings.FIELD.size.y), Color("#1a2724"))
-	draw_rect(Rect2(Settings.FIELD.end.x, Settings.FIELD.position.y, 1120 - Settings.FIELD.end.x, Settings.FIELD.size.y), Color("#1a2724"))
-	draw_line(Vector2(26, 47), Vector2(1094, 47), Color("#786a46"))
+	for y in [-16,28,70,645,689,733]:
+		for i in 20:
+			var point=Vector2(10+i*58+22*sin(y+i),y+10*cos(i*3+y))
+			draw_at(PINES,point,80+12*sin(i+y))
 	trail([Vector2(25, 357), Vector2(173, 356), Settings.KEEP, Vector2(395, 365),
 		Vector2(490, 405), Vector2(570, 431), Vector2(716, 401), Vector2(836, 380),
 		Vector2(907, 340), Settings.EXIT_ZONE.end - Vector2(0, 25)], 35)

@@ -16,8 +16,7 @@ const TILES = {
 }
 # Colunas ímpares deslocadas meia linha. R é caminho e D é lote reservado.
 const LAYOUTS = preload("res://game/feudo/dados/terrenos_coleta.gd").LAYOUTS
-const HEX = [Vector2(-32,0),Vector2(-16,-28),Vector2(16,-28),
-	Vector2(32,0),Vector2(16,28),Vector2(-16,28)]
+var grid := preload("res://src/movimento/grade.gd").new(Vector2(50,40),32.0)
 
 signal cell_selected(coordinate: Vector2i, terrain: String)
 var layout: Array = []
@@ -27,14 +26,14 @@ var selected := Vector2i(-1, -1)
 func show_source(label: String) -> void:
 	layout = LAYOUTS.get(label, LAYOUTS["Madeira"])
 	selected = Vector2i(-1, -1)
-	custom_minimum_size = Vector2(98 + (layout[0].length() - 1) * 48,
-		104 + (layout.size() - 1) * 56)
+	custom_minimum_size = Vector2(98 + (layout[0].length() - 1) * 1.5 * grid.radius,
+		104 + (layout.size() - 1) * grid.height)
 	queue_redraw()
 
 func cell_polygon(cell: Vector2i) -> PackedVector2Array:
-	var center := Vector2(50 + cell.x * 48, 40 + cell.y * 56 + (cell.x % 2) * 28)
+	var center := grid.center(cell)
 	var polygon := PackedVector2Array()
-	for point in HEX:
+	for point in grid.polygon:
 		polygon.append(center + point)
 	return polygon
 
@@ -45,8 +44,8 @@ func _draw() -> void:
 			var cell := Vector2i(x, y)
 			var polygon := cell_polygon(cell)
 			var uv := PackedVector2Array()
-			for point in HEX:
-				uv.append(point / Vector2(64,56) + Vector2(0.5,0.5))
+			for point in grid.polygon:
+				uv.append(point / Vector2(2*grid.radius,grid.height) + Vector2(0.5,0.5))
 			var terrain: String = layout[y][x]
 			var base := "G"
 			if terrain in ["M", "I"]:
@@ -70,12 +69,9 @@ func _draw() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is not InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
 		return
-	for y in range(layout.size()):
-		for x in range(layout[y].length()):
-			var cell := Vector2i(x, y)
-			if Geometry2D.is_point_in_polygon(event.position, cell_polygon(cell)):
-				selected = cell
-				cell_selected.emit(cell, layout[y][x])
-				queue_redraw()
-				accept_event()
-				return
+	var cell := grid.nearest(event.position)
+	if cell.y<0 or cell.y>=layout.size() or cell.x<0 or cell.x>=layout[cell.y].length(): return
+	selected=cell
+	cell_selected.emit(cell,layout[cell.y][cell.x])
+	queue_redraw()
+	accept_event()

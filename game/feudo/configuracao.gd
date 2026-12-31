@@ -1,6 +1,6 @@
 extends RefCounted
 
-const NAMES = ["Comida", "Madeira", "Ferro", "Pedra"]
+const NAMES = preload("res://src/recursos.gd").NAMES
 const COLORS = [Color("#e2aa61"), Color("#ba926c"), Color("#8797aa"), Color("#b8c8d3")]
 const KEEP = Vector2(240, 350)
 const EXIT_ZONE = Rect2(900, 315, 195, 50)

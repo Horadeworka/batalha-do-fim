@@ -13,7 +13,11 @@ var castle: TrainingWindow
 var market_window: MarketWindow
 var gathering: Gathering
 var status: Label
-var inventory: Label
+const Hud = preload("res://src/ui/hud.gd")
+var inventory := Hud.new()
+var workers := []
+var idle_label: Label
+var timer: Label
 var details: Label
 var help: Label
 var assignment_menu: OptionButton
@@ -24,23 +28,45 @@ func build_ui() -> void:
 	castle=TrainingWindow.new()
 	market_window=MarketWindow.new()
 	gathering=Gathering.new()
-	inventory = make_label(Vector2(28, 54), 18)
-	details = make_label(Vector2(28, 614), 16)
-	status = make_label(Vector2(28, 685), 15)
-	help = make_label(Vector2(595, 614), 15)
+	background(Vector2(Hud.X,0),Vector2(Hud.WIDTH,900))
+	background(Vector2.ZERO,Vector2(Hud.X,60))
+	background(Vector2(0,834),Vector2(Hud.X,66))
+	add_child(inventory)
+	make_label(Vector2(24,16),22).text="O Feudo"
+	timer=make_label(Vector2(234,18),19,Hud.GOLD)
+	status=make_label(Vector2(24,846),17)
+	status.size.x=1040
+	status.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	help=make_label(Vector2(24,871),15,Hud.DIM)
+	help.text="Clique esquerdo para selecionar   •   Clique direito para mover ou coletar"
+	heading("ALDEÕES",171)
+	idle_label=make_label(Vector2(1300,171),16)
+	for i in Settings.NAMES.size():
+		var icon=TextureRect.new()
+		icon.texture=Hud.ICONS[i]
+		icon.tooltip_text=Settings.NAMES[i]
+		icon.position=Vector2(Hud.LEFT+i*76,204)
+		add_child(icon)
+		workers.append(make_label(icon.position+Vector2(36,5),17))
 	assignment_menu = OptionButton.new()
-	assignment_menu.position = Vector2(785, 55)
-	assignment_menu.size = Vector2(305, 32)
+	assignment_menu.position = Vector2(Hud.LEFT,250)
+	assignment_menu.size = Vector2(Hud.INNER,40)
+	Hud.style_button(assignment_menu)
 	assignment_menu.add_item("Alocar aldeões ociosos")
 	add_child(assignment_menu)
 	for source in feudo.sources:
 		assignment_menu.add_item(source.label)
 	assignment_menu.item_selected.connect(on_assignment_selected)
-	make_button("Castelo", 28, 207, feudo.open_window.bind(castle))
-	make_button("Quartel", 244, 240, feudo.open_window.bind(barracks))
-	make_button("Casa · 45 madeira + 15 pedra", 493, 235, feudo.start_house)
-	make_button("Academia do Feudo", 737, 254, feudo.open_window.bind(academy))
-	make_button("Enviar", 999, 95, feudo.dispatch)
+	heading("CONSTRUÇÕES",319)
+	make_button("Castelo",354,feudo.open_window.bind(castle))
+	make_button("Quartel",402,feudo.open_window.bind(barracks))
+	make_button("Academia do Feudo",450,feudo.open_window.bind(academy))
+	make_button("Mercado",498,feudo.open_window.bind(market_window))
+	make_button("Casa · %d madeira + %d pedra" % [Settings.HOUSE[1],Settings.HOUSE[3]],546,feudo.start_house)
+	heading("PRODUÇÃO",618)
+	details=make_label(Vector2(Hud.LEFT,652),17)
+	details.add_theme_constant_override("line_spacing",10)
+	make_button("Enviar",837,feudo.dispatch,true)
 	add_child(academy)
 	academy.setup(feudo.studies)
 	add_child(barracks)
@@ -52,19 +78,32 @@ func build_ui() -> void:
 	add_child(market_window)
 	market_window.setup(feudo.market)
 
-func make_label(pos: Vector2, font_size: int) -> Label:
+func background(pos: Vector2, dimensions: Vector2):
+	var panel=ColorRect.new()
+	panel.position=pos
+	panel.size=dimensions
+	panel.color=Hud.BG
+	add_child(panel)
+
+func heading(title: String, y: int):
+	make_label(Vector2(Hud.LEFT,y),16,Hud.GOLD).text=title
+
+func make_label(pos: Vector2, font_size: int, color:=Hud.TEXT) -> Label:
 	var label := Label.new()
 	label.position = pos
+	label.add_theme_font_override("font",Hud.FONT)
+	label.add_theme_color_override("font_color",color)
 	label.add_theme_font_size_override("font_size", font_size)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
 	return label
 
-func make_button(caption: String, x: int, width: int, action: Callable) -> void:
+func make_button(caption: String, y: int, action: Callable, primary:=false) -> void:
 	var button := Button.new()
 	button.text = caption
-	button.position = Vector2(x, 646)
-	button.size = Vector2(width, 32)
+	button.position = Vector2(Hud.LEFT,y)
+	button.size = Vector2(Hud.INNER,42)
+	Hud.style_button(button,primary)
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(action)
 	add_child(button)
@@ -76,16 +115,15 @@ func update_ui() -> void:
 		if unit.hp > 0 and not unit.soldier:
 			if unit.source >= 0:
 				counts[feudo.sources[unit.source].kind] += 1
-			elif unit.pos.distance_to(unit.goal) < 3:
+			elif feudo.is_idle_worker(unit):
 				idle += 1
-	var parts := PackedStringArray()
-	for i in range(feudo.stock.size()):
-		parts.append("%s %d  [%d]" % [Settings.NAMES[i], feudo.stock[i], counts[i]])
-	inventory.text = "   ".join(parts) + "   Ouro %d   •   Aldeões %d/%d" % [feudo.economy.gold, feudo.population(), feudo.capacity()]
-	var queue := "Castelo %s   Quartel %s" % [queue_status(feudo.castle_queue), queue_status(feudo.barracks_queue)]
-	var research := "Academia livre" if feudo.studies.active == "" else "Pesquisa %.1f s" % feudo.studies.remaining
-	details.text = "%s   |   Ociosos %d   |   Expedição %d   |   %s" % [queue, idle, feudo.dispatched, research]
-	help.text = "Esquerdo: selecionar / arrastar   •   Direito: dar ordem"
+	inventory.update_data("FEUDO","Estoque",feudo.resource_totals())
+	timer.text="%02d:%02d" % [int(feudo.clock_time/60),int(feudo.clock_time)%60]
+	idle_label.text="Ociosos   %d" % idle
+	for i in counts.size(): workers[i].text=str(counts[i])
+	var research="livre" if feudo.studies.active=="" else "Pesquisa %.1f s" % feudo.studies.remaining
+	details.text="Castelo   ·   %s\nQuartel   ·   %s\nAcademia   ·   %s\n\nExpedição   ·   %d" % [
+		queue_status(feudo.castle_queue),queue_status(feudo.barracks_queue),research,feudo.dispatched]
 	status.text = feudo.message
 	for window in [castle, barracks, academy, gathering, market_window]:
 		if window.visible:

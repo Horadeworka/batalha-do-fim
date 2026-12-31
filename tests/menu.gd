@@ -25,11 +25,23 @@ func run():
 		buttons[2].pressed.emit()
 		await process_frame
 		assert(ui.feudo_test and not ui.panel.visible)
-		ui.feudo_test.view.dispatch()
+		var estate=ui.feudo_test.view
+		estate.stock[0]+=7
+		await process_frame
+		await process_frame
+		var header=estate.hud.inventory
+		assert(header.amounts()[0]==estate.stock[0])
+		assert(header.ICONS.size()==6)
+		estate.dispatch()
 		for i in 100: ui.feudo_test.view.advance(0.1)
 		ui.test_toggle.pressed.emit()
 		assert(ui.combat_visible and ui.combat_test.view.visible)
 		var battle=ui.combat_test.view
+		await process_frame
+		await process_frame
+		assert(battle.hud.position==header.position)
+		assert(battle.hud.amounts()==header.amounts())
+		assert(battle.hud.values.capacity==estate.capacity())
 		battle.clear_draft()
 		battle.change(ui.combat_test.TROOPS.spearman,1)
 		battle.create_group()
@@ -41,6 +53,15 @@ func run():
 		ui.body.find_children("*","Button",false,false)[3].pressed.emit()
 		assert(ui.page=="help" and ui.backdrop.texture!=wallpaper)
 		await process_frame
+		var tabs=ui.body.find_children("*","TabContainer",false,false)[0]
+		assert(tabs.get_tab_count()==2)
+		for index in [0,1,0]:
+			tabs.current_tab=index
+			await process_frame
+			var scroll=tabs.get_current_tab_control()
+			assert(scroll.name==["Recursos","Personagens"][index])
+			assert(scroll.get_child(0).get_child_count()>0)
+			assert(ui.panel.get_rect().size.y<=ui.size.y)
 		ui.home()
 		assert(ui.backdrop.texture==wallpaper)
 	print("MENU OK")

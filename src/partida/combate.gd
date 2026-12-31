@@ -57,6 +57,9 @@ func mount(parent, team: int, observer: bool, submit: Callable):
 	view.attach(model,team,observer)
 	view.intent.connect(submit)
 
+func show_resources(data: Dictionary):
+	view.resources=data
+
 func advance(delta: float):
 	time_bank += minf(delta,0.25)
 	while time_bank >= 0.05:
@@ -159,6 +162,9 @@ func display(data: Dictionary):
 			if not u: u=Game.T.create(item[1],g.team)
 			u.net_id=item[0]
 			u.hp=item[2]
+			if item[3]!=null and u.cell==null and g.at>=0:
+				u.pos=model.sites[g.at].arena.grid.center(item[3])
+				u.facing_left=g.team==1
 			u.cell=item[3]
 			u.goal=item[4]
 			u.hit=item[5]

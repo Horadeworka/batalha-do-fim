@@ -48,7 +48,7 @@ func run():
 	var last := ""
 	var dropped := false
 	var silent := false
-	var moves := ["Trocar time","Trocar time","Trocar função","Trocar função"]
+	var moves := ["Move","Move","Role","Role"]
 	while Time.get_ticks_msec()-started < 52000:
 		await process_frame
 		var state = str(ui.page," ",s.room.phase," ",s.room.players.size()," ",s.notice)
@@ -77,7 +77,10 @@ func run():
 			joined = true
 			if name_input=="Ana" and s.room.players.size()==4 and not s.pending and s.room.phase=="lobby":
 				if not moves.is_empty():
-					click(ui,moves.pop_front())
+					var move=moves.pop_front()
+					var widget=ui.body.find_child(move+str(s.me),true,false)
+					if move=="Move": widget.pressed.emit()
+					else: widget.item_selected.emit(1-widget.selected)
 				elif not silent:
 					silent = true
 					s.set_process(false)
@@ -100,7 +103,7 @@ func run():
 					var event=InputEventMouseButton.new()
 					event.button_index=MOUSE_BUTTON_LEFT
 					event.pressed=pressed
-					event.position=feudo.units[0].pos
+					event.position=feudo.map.get_global_transform_with_canvas()*feudo.units[0].pos
 					root.push_input(event,true)
 				if feudo.selected.is_empty():
 					push_error("Clique no mapa não chegou ao Feudo")

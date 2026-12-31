@@ -251,9 +251,9 @@ func _notify_room(error_id: String, reason: String, step: String):
 		if room.players.has(id) and not room.players[id].offline:
 			_room_error.rpc_id(id,reason,step,error_id)
 
-func edit_bot(action: String, target: int, version: int):
+func edit_bot(action: String, target: int, version: int, slot := -1):
 	if host and active and not leaving:
-		if room.edit_bot(me,action,target,version): _sync()
+		if room.edit_bot(me,action,target,version,slot): _sync()
 		else: problem.emit("SALA-401","Falha ao alterar bot","Confira as vagas e a composição atual da sala.",_diagnostic("Editar bot: "+action))
 
 func act(action: String):

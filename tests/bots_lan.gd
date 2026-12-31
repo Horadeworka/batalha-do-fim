@@ -25,7 +25,7 @@ func run():
 				break
 		while s.room.players.size()!=4: await process_frame
 		for btn in ui.body.find_children("*","Button",true,false):
-			assert(btn.text not in ["Adicionar bot","Mudar time","Mudar função","Remover"])
+			assert(btn.text not in ["+","Remover"] and not btn.name.begins_with("Move-") and not btn.name.begins_with("Role-"))
 		assert(s.room.players[-1].bot and s.room.players[-2].bot)
 		while not s.game or not s.game.running: await process_frame
 		assert(not s.game.bots)
