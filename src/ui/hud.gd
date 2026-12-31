@@ -18,15 +18,16 @@ const ICONS = [
 	preload("res://art/hud/ferro.svg"),preload("res://art/hud/pedra.svg"),
 	preload("res://art/hud/ouro.svg"),preload("res://art/hud/aldeoes.svg")
 ]
+var embedded := false
 var caption := ""
 var context := ""
 var values := {}
 var accent := GOLD
 
 func _ready():
-	position=Vector2(X,0)
+	if not embedded: position=Vector2(X,0)
 	size=Vector2(WIDTH,154)
-	mouse_filter=MOUSE_FILTER_PASS
+	mouse_filter=MOUSE_FILTER_IGNORE if embedded else MOUSE_FILTER_PASS
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 
 func update_data(title: String, subtitle: String, data: Dictionary, color:=GOLD):
@@ -42,14 +43,14 @@ func amounts() -> Array:
 	return [stock[0],stock[1],stock[2],stock[3],values.get("gold"),values.get("population")]
 
 func _draw():
-	draw_rect(Rect2(Vector2.ZERO,size),BG)
+	if not embedded: draw_rect(Rect2(Vector2.ZERO,size),BG)
 	draw_string(FONT,Vector2(20,32),caption,HORIZONTAL_ALIGNMENT_LEFT,150,21,accent)
 	draw_string(FONT,Vector2(158,31),context,HORIZONTAL_ALIGNMENT_RIGHT,171,15,DIM)
 	var names=RESOURCES+["Ouro","Aldeões"]
 	var numbers=amounts()
 	for i in ICONS.size():
 		var origin=Vector2(15+(i%3)*108,45+(i/3)*51)
-		draw_rect(Rect2(origin,Vector2(104,47)),PANEL)
+		draw_rect(Rect2(origin,Vector2(104,47)),Color(PANEL,0.76) if embedded else PANEL)
 		draw_texture_rect(ICONS[i],Rect2(origin+Vector2(5,9),Vector2(29,29)),false)
 		draw_string(FONT,origin+Vector2(37,17),names[i],HORIZONTAL_ALIGNMENT_LEFT,66,14,DIM)
 		var number="—" if numbers[i]==null else str(numbers[i])

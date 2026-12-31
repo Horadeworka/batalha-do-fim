@@ -1,5 +1,17 @@
 # Batalha do Fim
 
+## Escolha visual de tropas
+
+Objetivo e aceite. Na criação de batalhão, substituir campos e botões de quantidade por uma grade de reserva e uma lista de até 32 unidades. Exibir saldo, esgotados em cinza, clique esquerdo para incluir e direito para retirar, remoção individual na lista. Preservar perfis, repetição e confirmação pelo servidor. Escopo em src/main.gd, src/ui e testes do combate.
+
+Validação no Godot 4.8 com --headless -s src/test.gd, tests/menu.gd e tests/integracao.gd. Passaram os cliques pelo viewport, bloqueio por falta de estoque e capacidade, remoção individual, perfis, repetição e criação do grupo. Capturas em 1152 × 720 com 14 e 32 membros.
+
+## Relatório do Feudo no combate
+
+A barra do combate fica reservada às tropas. O relatório em src/ui/partida.gd incorpora o estoque da HUD e usa fundo com 79% de opacidade. Abrir o relatório mantém a visualização ativa. A pausa de rede continua desativando o combate. O Feudo mantém o estoque na barra própria.
+
+Godot 4.8 com --headless -s tests/menu.gd, tests/integracao.gd, src/test.gd e tests/local.gd passou, incluindo quatro processos locais. Em janela, o relógio avançou e a visualização continuou processando com o relatório aberto e fechado.
+
 ## Demais telas
 
 Objetivo e aceite. Unificar busca, carregamento, janelas do Feudo, erros e avisos de partida com a paleta e tipografia do jogo. Preservar os fluxos LAN, ações, atalhos e a HUD. Alterações em src/ui, game/feudo/interface, src/main.gd, art e testes. Validar pelo menu, clientes locais e capturas no Godot.

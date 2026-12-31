@@ -154,13 +154,13 @@ func restore(data: Dictionary):
 
 func summary() -> String:
 	var lines := PackedStringArray()
-	for i in view.stock.size():
-		lines.append("%s   %d" % [view.Settings.NAMES[i],view.stock[i]])
-	lines.append("Ouro   %d" % view.economy.gold)
-	lines.append("Aldeões   %d / %d     •     Casas   %d" % [view.population(),view.capacity(),view.houses.size()])
+	lines.append("Casas   %d" % view.houses.size())
 	for i in view.sources.size():
-		lines.append("%s    %d aldeões    •    %d construções" % [view.sources[i].label,view.workers_at_source(i),view.worksites.sites(i).size()])
+		var workers=view.workers_at_source(i)
+		var sites=view.worksites.sites(i).size()
+		lines.append("%s    %d %s    •    %d %s" % [view.sources[i].label,workers,
+			"aldeão" if workers==1 else "aldeões",sites,"construção" if sites==1 else "construções"])
 	lines.append("Filas    Castelo %d    •    Quartel %d" % [view.castle_queue.orders.size(),view.barracks_queue.orders.size()])
 	lines.append("Pesquisas concluídas   %d     •     Tropas enviadas   %d" % [view.studies.completed.size(),view.dispatched])
-	if view.studies.active!="": lines.append("Pesquisa atual   %s   •   %.1f s" % [view.studies.active,view.studies.remaining])
+	if view.studies.active!="": lines.append("Pesquisa atual   %s   •   %.1f s" % [view.studies.technologies[view.studies.active].title,view.studies.remaining])
 	return "\n".join(lines)

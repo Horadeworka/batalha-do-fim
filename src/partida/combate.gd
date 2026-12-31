@@ -57,9 +57,6 @@ func mount(parent, team: int, observer: bool, submit: Callable):
 	view.attach(model,team,observer)
 	view.intent.connect(submit)
 
-func show_resources(data: Dictionary):
-	view.resources=data
-
 func advance(delta: float):
 	time_bank += minf(delta,0.25)
 	while time_bank >= 0.05:

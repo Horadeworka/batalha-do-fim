@@ -1,8 +1,7 @@
 extends "tactics.gd"
 const Formation = preload("formation.gd")
-const ROW_START = 188
-var hud := Hud.new()
-var resources := {}
+const ROW_START = 96
+const ROW_HEIGHT = 41
 var previous=[[],[]]
 var minimum=T.empty_counts()
 var profile=-1
@@ -10,10 +9,13 @@ var game
 var team=0
 var chosen=null
 var field=-1
-var draft=[]
+var picker=preload("ui/batalhao.gd").new()
+var draft=[]:
+	set(value):
+		draft=value
+		picker.rebuild(value)
 var bot=false
 var speed=1
-var inputs=[]
 var linked := false
 var observer := false
 signal intent(action: Dictionary)
@@ -24,42 +26,6 @@ func attach(model, side: int, read_only: bool):
 	team = side
 	observer = read_only
 	reset_ui()
-
-func _ready():
-	add_child(hud)
-	hud.hide()
-	for k in T.COUNT:
-		var edit=LineEdit.new()
-		edit.theme=preload("ui/estilo.gd").theme()
-		edit.add_theme_stylebox_override("normal",preload("ui/estilo.gd").box("071521","506473",3))
-		edit.alignment=HORIZONTAL_ALIGNMENT_CENTER
-		edit.position=Vector2(1332,ROW_START+k*33)
-		edit.size=Vector2(41,32)
-		edit.max_length=2
-		edit.select_all_on_focus=true
-		edit.virtual_keyboard_type=LineEdit.KEYBOARD_TYPE_NUMBER
-		edit.text_changed.connect(typed.bind(k))
-		edit.text_submitted.connect(func(_value): edit.release_focus())
-		edit.hide()
-		add_child(edit)
-		inputs.append(edit)
-
-func typed(value,k):
-	if not draft: return
-	var other=0
-	for j in T.COUNT:
-		if j!=k: other+=draft[j]
-	draft[k]=clampi(value.to_int(),0,mini(Game.CAPACITY-other,game.sides[team].stock[k]))
-	minimum[k]=draft[k]
-	profile=-1
-	if value!="" and value!=str(draft[k]):
-		inputs[k].text=str(draft[k])
-		inputs[k].caret_column=inputs[k].text.length()
-
-func sync_quantity(k):
-	var edit=inputs[k]
-	if edit.has_focus() and edit.text=="" and draft[k]==0: return
-	if edit.text!=str(draft[k]): edit.text=str(draft[k])
 
 var accumulator=0.0
 
@@ -80,13 +46,6 @@ func reset_ui():
 	draft=[]
 
 func _process(dt):
-	hud.visible=game!=null
-	if game:
-		var side=game.sides[team]
-		var data=resources if linked else {stock=[null,null,null,int(side.stone)],gold=int(side.gold),population=side.worker}
-		hud.update_data("COMBATE",["Sul","Norte"][team]+(" · Feudo aliado" if linked else " · Simulação"),data,TEAM[team])
-	for edit in inputs:
-		edit.visible=game!=null and game.winner<0 and not draft.is_empty()
 	if game and not linked:
 		accumulator+=min(dt,0.25)*speed
 		while accumulator>=0.05:
@@ -120,10 +79,11 @@ func _input(event):
 			get_viewport().set_input_as_handled()
 		if event.keycode==KEY_ESCAPE: close()
 	if event is InputEventMouseButton:
-		if event.pressed and event.button_index==1:
-			for edit in inputs:
-				if edit.visible and edit.get_rect().has_point(event.position): return
-				edit.release_focus()
+		if event.pressed and draft and game and game.winner<0 and not observer:
+			if picker.click(self,event.position,event.button_index):
+				get_viewport().set_input_as_handled()
+				return
+		if event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			for i in range(buttons.size()-1,-1,-1):
 				if buttons[i][0].has_point(event.position):
 					buttons[i][1].call()
@@ -225,7 +185,16 @@ func toggle(g):
 		field=-1
 		chosen=null if chosen==g else g
 
-func change(k,n):
+func change(k,n,index:=-1):
+	if not draft or observer: return
+	if n==1:
+		if picker.selected.size()>=Game.CAPACITY or draft[k]>=game.sides[team].stock[k]: return
+		picker.selected.append(k)
+	elif n==-1:
+		if draft[k]<=0: return
+		if index<0: index=picker.selected.rfind(k)
+		picker.selected.remove_at(index)
+	else: return
 	draft[k]+=n
 	minimum[k]=draft[k]
 	profile=-1
@@ -257,34 +226,24 @@ func sidebar():
 	var side=game.sides[team]
 	var groups=game.mine(team)
 	box(Hud.X,0,Hud.WIDTH,900,INK,0)
-	label(1116,178,"RESERVA",16,GOLD)
-	if side.quarry: label(1220,178,"Pedra +10%",15,DIM)
+	label(1116,36,"COMBATE",21,TEAM[team])
+	label(1346,36,["Sul","Norte"][team],17,DIM)
+	draw_line(Vector2(1116,54),Vector2(1414,54),Color("8e774e"))
+	label(1116,82,"RESERVA",16,GOLD)
 	if not linked:
-		label(1350,178,"+ %ds" % ceil(side.countdown),16,GOLD)
-		box(1116,183,298*(1-side.countdown/4),3,GOLD,1)
-	var total=draft.reduce(func(a,b): return a+b,0)
+		label(1350,82,"+ %ds" % ceil(side.countdown),16,GOLD)
+		box(1116,88,298*(1-side.countdown/4),3,GOLD,1)
+	var available=groups.size()<side.limit()
+	if draft:
+		picker.draw(self,side.stock,available)
+		return
 	for k in T.COUNT:
-		var y=ROW_START+k*33
+		var y=ROW_START+k*ROW_HEIGHT
 		soldier_icon(k,Vector2(1125,y+16),46)
 		label(1147,y+21,troop_names[k],12 if troop_names[k].length()>15 else 14)
 		label(1264,y+21,"×%d" % side.stock[k],14,DIM)
-		if draft:
-			button(1298,y,32,32,"−",change.bind(k,-1),false,draft[k]>0)
-			sync_quantity(k)
-			button(1375,y,32,32,"+",change.bind(k,1),false,total<Game.CAPACITY and draft[k]<side.stock[k])
-	var available=groups.size()<side.limit()
-	if draft:
-		button(1116,525,193,45,"Formar  %d / %d" % [total,Game.CAPACITY],create_group,true,total>0 and available)
-		button(1318,525,94,45,"Cancelar",close)
-		label(1116,606,"FORMAÇÃO",16,GOLD)
-		for i in Formation.NAMES.size():
-			button(1116+i*100,620,96,34,Formation.NAMES[i],compose.bind(i),profile==i)
-		button(1116,662,189,34,"Repetir último",repeat_group,false,not previous[team].is_empty())
-		button(1312,662,100,34,"Limpar",clear_draft)
-		return
-	else:
-		if observer: label(1116,545,"Somente observação",17,GOLD)
-		else: button(1116,525,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
+	if observer: label(1116,545,"Somente observação",17,GOLD)
+	else: button(1116,525,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
 	label(1116,599,"BATALHÕES    %d / %d" % [groups.size(),side.limit()],16)
 	if side.extra>0: label(1350,599,"%ds" % ceil(side.extra),16,GOLD)
 	for i in groups.size():

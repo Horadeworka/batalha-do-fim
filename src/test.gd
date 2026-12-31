@@ -3,10 +3,30 @@ const Game=preload("match.gd")
 func _initialize():
 	call_deferred("run")
 
+func click(view,cell,mouse:=MOUSE_BUTTON_LEFT):
+	var event=InputEventMouseButton.new()
+	event.pressed=true
+	event.position=cell.get_center()
+	event.button_index=mouse
+	view._input(event)
+
 func game_input_test(view):
 	view.game.sides[0].receive([32,32,0,0,0,0,0,0,0,0])
-	view.inputs[0].text_changed.emit("30")
-	view.inputs[1].text_changed.emit("8")
+	var grid=view.picker
+	click(view,grid.reserve_cell(6))
+	assert(grid.selected.is_empty())
+	click(view,grid.reserve_cell(0))
+	click(view,grid.reserve_cell(1))
+	click(view,grid.reserve_cell(0))
+	assert(grid.selected==[0,1,0])
+	click(view,grid.member_cell(0))
+	assert(grid.selected==[1,0])
+	click(view,grid.reserve_cell(1),MOUSE_BUTTON_RIGHT)
+	click(view,grid.reserve_cell(1),MOUSE_BUTTON_RIGHT)
+	assert(grid.selected==[0] and view.draft[1]==0)
+	for i in 29: click(view,grid.reserve_cell(0))
+	for i in 8: click(view,grid.reserve_cell(1))
+	assert(grid.selected.size()==32 and grid.member_cell(31).end.y<666)
 	assert(view.draft[0]==30 and view.draft[1]==2)
 	assert(not view.game.form(0,[33,0,0,0,0,0,0,0,0,0]))
 
@@ -53,9 +73,9 @@ func run():
 	var saved=game.sides[0].stock.duplicate()
 	for i in 3:
 		view.compose(i)
-		assert(view.draft==view.Formation.WEIGHTS[i])
+		assert(view.draft==view.Formation.WEIGHTS[i] and view.picker.selected.size()==32)
 	view.clear_draft()
-	view.typed("15",1)
+	for i in 15: view.change(1,1)
 	view.change(6,1)
 	view.compose(1)
 	view.compose(2)
@@ -127,6 +147,3 @@ func run():
 		if count==32: assert(siege.winner==1)
 	print("PASS")
 	quit()
-
-
-

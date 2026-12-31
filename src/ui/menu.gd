@@ -218,7 +218,6 @@ func _process(delta: float) -> void:
 	if combat_test:
 		combat_test.advance(delta)
 		feudo_test.rewards(combat_test.benefits(0))
-		combat_test.show_resources(feudo_test.view.resource_totals())
 
 func close_feudo_test() -> void:
 	remove_child(combat_test.view)

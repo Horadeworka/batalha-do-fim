@@ -3,6 +3,14 @@ extends SceneTree
 func _initialize():
 	run.call_deferred()
 
+func click_cell(cell: Rect2, mouse:=MOUSE_BUTTON_LEFT):
+	for pressed in [true,false]:
+		var event=InputEventMouseButton.new()
+		event.button_index=mouse
+		event.position=cell.get_center()
+		event.pressed=pressed
+		root.push_input(event,true)
+
 func run():
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
@@ -39,13 +47,21 @@ func run():
 		var battle=ui.combat_test.view
 		await process_frame
 		await process_frame
-		assert(battle.hud.position==header.position)
-		assert(battle.hud.amounts()==header.amounts())
-		assert(battle.hud.values.capacity==estate.capacity())
+		assert(not header.is_visible_in_tree())
 		battle.clear_draft()
-		battle.change(ui.combat_test.TROOPS.spearman,1)
+		var kind=ui.combat_test.TROOPS.spearman
+		var cell=battle.picker.reserve_cell(kind)
+		click_cell(cell)
+		click_cell(cell)
+		assert(battle.draft[kind]==1)
+		click_cell(cell,MOUSE_BUTTON_RIGHT)
+		assert(battle.picker.selected.is_empty())
+		click_cell(cell)
+		click_cell(battle.picker.member_cell(0))
+		assert(battle.draft[kind]==0)
+		click_cell(cell)
 		battle.create_group()
-		assert(battle.chosen and battle.draft.is_empty())
+		assert(battle.chosen and battle.draft.is_empty() and battle.picker.selected.is_empty())
 		battle.visit(2)
 		assert(ui.combat_test.model.groups[0].dest==2)
 		ui.test_back.pressed.emit()

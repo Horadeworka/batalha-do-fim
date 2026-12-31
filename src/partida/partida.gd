@@ -60,7 +60,7 @@ func _toggle():
 func _present():
 	overlay.visible=started
 	stage.visible=started
-	battle.present(started and not at_home,running and not overlay.summary.visible)
+	battle.present(started and not at_home,running)
 	if estate: estate.present(started and at_home,running)
 	overlay.layout(team,manager,at_home,me==1)
 
@@ -132,7 +132,7 @@ func consume(packet: Dictionary):
 	if me!=1: battle.display(packet.frame)
 	if packet.has("formed"): battle.formed(packet.formed,packet.counts)
 	if packet.has("summary"): overlay.summary.text=packet.summary
-	if packet.has("resources"): battle.show_resources(packet.resources)
+	if packet.has("resources"): overlay.show_resources(packet.resources)
 	if estate:
 		if packet.has("restore") and not restored:
 			estate.restore(packet.restore)

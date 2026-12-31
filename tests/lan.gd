@@ -115,7 +115,10 @@ func run():
 				assert(match_view.battle.view.observer)
 			else:
 				click(ui,"Ver feudo aliado")
+				await process_frame
+				assert(match_view.battle.view.can_process() and match_view.overlay.inventory.is_visible_in_tree())
 				click(ui,"Fechar relatório")
+				assert(not match_view.overlay.inventory.is_visible_in_tree())
 			while match_view.battle.model.sides[match_view.team].stock[2]<1 and match_view.battle.model.mine(match_view.team).is_empty():
 				if Time.get_ticks_msec()-started>42000:
 					push_error("Expedição não recebida")

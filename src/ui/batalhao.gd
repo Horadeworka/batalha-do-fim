@@ -1,0 +1,81 @@
+extends RefCounted
+
+const Hud = preload("hud.gd")
+const LEFT = Hud.X+18
+const WIDTH = 314
+var selected: Array[int] = []
+var gray := {}
+
+# Perfis e repetição entregam totais por classe. Cliques manuais preservam a ordem.
+func rebuild(counts: Array):
+	selected.clear()
+	for kind in counts.size():
+		for i in counts[kind]: selected.append(kind)
+
+func reserve_cell(i: int) -> Rect2:
+	return Rect2(LEFT+i%5*64,101+i/5*82,58,76)
+
+func member_cell(i: int) -> Rect2:
+	return Rect2(LEFT+i%6*53,341+i/6*52,49,48)
+
+func click(view, pos: Vector2, mouse: int) -> bool:
+	if mouse not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]: return false
+	for k in view.draft.size():
+		if reserve_cell(k).has_point(pos):
+			view.change(k,1 if mouse==MOUSE_BUTTON_LEFT else -1)
+			return true
+	for i in selected.size():
+		if member_cell(i).has_point(pos):
+			view.change(selected[i],-1,i)
+			return true
+	return false
+
+func grayscale(texture: Texture2D) -> Texture2D:
+	if not gray.has(texture):
+		var image=texture.get_image()
+		if image.is_compressed(): image.decompress()
+		image.convert(Image.FORMAT_LA8)
+		gray[texture]=ImageTexture.create_from_image(image)
+	return gray[texture]
+
+func draw(view, stock: Array, available: bool):
+	var pointer=view.get_local_mouse_position()
+	var total=selected.size()
+	var capacity=view.Game.CAPACITY
+	var hint="Esquerdo adiciona   ·   Direito remove"
+	for k in view.draft.size():
+		var cell=reserve_cell(k)
+		var left=maxi(stock[k]-view.draft[k],0)
+		var hover=cell.has_point(pointer)
+		var icon=view.troop_icons[k]
+		if hover: hint=view.troop_names[k]+"   ·   "+str(left)+" na reserva"
+		view.box(cell.position.x,cell.position.y,58,76,Hud.BUTTON if hover else Hud.PANEL,5)
+		var center=cell.get_center()+Vector2(0,6)
+		var sprite=Rect2(center-Vector2(35,35),Vector2(70,70))
+		if left>0:
+			view.draw_texture_rect(icon,sprite,false)
+		else:
+			view.draw_texture_rect(grayscale(icon),sprite,false,Color(1,1,1,0.58))
+		var badge=cell.position+Vector2(2,2)
+		var width=maxi(22,str(left).length()*10+6)
+		view.box(badge.x,badge.y,width,19,Hud.BG,4)
+		view.label(badge.x,badge.y+15,left,15,Hud.GOLD if left else Hud.DIM,width)
+	view.label(LEFT,324,"BATALHÃO",16,Hud.GOLD)
+	view.label(LEFT+234,324,"%d / %d" % [total,capacity],17,Hud.TEXT,80)
+	if total==0:
+		view.label(LEFT,388,"Escolha tropas na reserva",17,Hud.DIM,WIDTH)
+	for i in total:
+		var cell=member_cell(i)
+		var hover=cell.has_point(pointer)
+		if hover: hint="Remover   ·   "+view.troop_names[selected[i]]
+		view.box(cell.position.x,cell.position.y,49,48,Color("754138") if hover else Hud.PANEL,4)
+		view.soldier_icon(selected[i],cell.get_center(),55)
+	view.label(LEFT,285,hint,15,Hud.DIM,WIDTH)
+	view.draw_line(Vector2(LEFT,666),Vector2(LEFT+WIDTH,666),Hud.BUTTON)
+	view.label(LEFT,691,"FORMAÇÃO",16,Hud.GOLD)
+	for i in view.Formation.NAMES.size():
+		view.button(LEFT+i*106,703,102,37,view.Formation.NAMES[i],view.compose.bind(i),view.profile==i)
+	view.button(LEFT,748,208,37,"Repetir último",view.repeat_group,false,not view.previous[view.team].is_empty())
+	view.button(LEFT+212,748,102,37,"Limpar",view.clear_draft,false,total>0)
+	view.button(LEFT,825,208,50,"Formar batalhão" if available else "Limite atingido",view.create_group,true,total>0 and available)
+	view.button(LEFT+212,825,102,50,"Cancelar",view.close)

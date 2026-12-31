@@ -8,6 +8,7 @@ var toggle := Button.new()
 var exit_button := Button.new()
 var banner := Label.new()
 var summary := Label.new()
+var inventory := Style.Hud.new()
 var result := Label.new()
 var manager := false
 
@@ -21,7 +22,17 @@ func _ready():
 		item.add_theme_color_override("font_color",Color("f3dfb6"))
 		if item is Label: item.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	summary.position=Vector2(26,78)
-	summary.add_theme_constant_override("line_spacing",8)
+	var background=Style.box("091824c9","95754acc",16)
+	background.content_margin_top=166
+	summary.add_theme_stylebox_override("normal",background)
+	summary.custom_minimum_size.x=Style.Hud.WIDTH
+	summary.add_theme_constant_override("line_spacing",6)
+	summary.add_theme_color_override("font_color",Style.Hud.TEXT)
+	summary.add_theme_color_override("font_shadow_color",Color.BLACK)
+	summary.add_theme_font_size_override("font_size",16)
+	inventory.embedded=true
+	summary.add_child(inventory)
+	show_resources({})
 	summary.hide()
 	result.position=Vector2(140,356)
 	result.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -33,6 +44,9 @@ func _ready():
 	result.hide()
 	toggle.pressed.connect(toggle_requested.emit)
 	exit_button.pressed.connect(exit_requested.emit)
+
+func show_resources(data: Dictionary):
+	inventory.update_data("FEUDO ALIADO","Estoque",data)
 
 func layout(team: int, manage: bool, at_home: bool, host: bool):
 	manager=manage
