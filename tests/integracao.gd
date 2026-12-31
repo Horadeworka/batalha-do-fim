@@ -52,7 +52,7 @@ func run():
 	f.dispatch()
 	for i in 90: f._process(0.1)
 	assert(f.dispatched==1 and f.stock[1]>75)
-	assert(f.castle_queue.enqueue("worker")=="")
+	assert(f.worker_queue.enqueue("worker")=="")
 	var saved=bytes_to_var(var_to_bytes(game.estate.save()))
 	var action={op="estate",data=saved}
 	assert(game.receive(1,game.token,game.epoch,action))
@@ -60,7 +60,7 @@ func run():
 	assert(battle.sides[0].stock[2]==1 and battle.sides[1].stock[2]==0)
 	f._process(5)
 	game.estate.restore(saved)
-	assert(f.castle_queue.reserved==1 and f.castle_queue.orders.size()==1 and f.dispatched==1)
+	assert(f.worker_queue.reserved==1 and f.worker_queue.orders.size()==1 and f.dispatched==1)
 	assert(not game.receive(3,"local/0",game.epoch,formation))
 	assert(not game.receive(3,game.token,game.epoch-1,formation))
 	assert(game.receive(3,game.token,game.epoch,formation))

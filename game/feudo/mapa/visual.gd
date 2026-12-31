@@ -4,16 +4,19 @@ const Settings = preload("res://game/feudo/configuracao.gd")
 const March = preload("res://src/movimento/marcha.gd")
 
 const Landscape = preload("res://game/feudo/mapa/paisagem.gd")
-const KEEP_ART = preload("res://recursos_oficiais/wesnoth/feudo/keep-tile.png")
-const ACADEMY_ART = preload("res://recursos_oficiais/wesnoth/feudo/human-city.png")
-const HOUSE_ART = preload("res://recursos_oficiais/wesnoth/feudo/human.png")
-const BARRACKS_ART = preload("res://recursos_oficiais/wesnoth/feudo/camp.png")
-const MARKET_ART = preload("res://recursos_oficiais/wesnoth/feudo/tent-shop-weapons.png")
-const OAK_ART = preload("res://recursos_oficiais/wesnoth/feudo/oak-leaning.png")
-const STONE_ART = preload("res://recursos_oficiais/wesnoth/terreno/montanha-granito.png")
-const MINE_ART = preload("res://recursos_oficiais/wesnoth/feudo/mine-abandoned.png")
-const CROPS_ART = preload("res://recursos_oficiais/wesnoth/terreno/cultivo-primavera.png")
-const PASTURE_ART = preload("res://recursos_oficiais/wesnoth/terreno/dry.png")
+const KEEP_ART = preload("res://recursos_oficiais/feudo/construcoes/castelo-fortificado.png")
+const ACADEMY_ART = preload("res://recursos_oficiais/feudo/construcoes/academia.png")
+const WORK_POST_ART = preload("res://recursos_oficiais/feudo/construcoes/posto-de-trabalho.png")
+const HOUSE_ART = preload("res://recursos_oficiais/feudo/construcoes/casa.png")
+const BARRACKS_ART = preload("res://recursos_oficiais/feudo/construcoes/quartel.png")
+const MARKET_ART = preload("res://recursos_oficiais/feudo/construcoes/mercado.png")
+const SOURCE_ART = {
+	"Madeira": preload("res://recursos_oficiais/feudo/pontos-de-coleta/madeira.png"),
+	"Pedra": preload("res://recursos_oficiais/feudo/pontos-de-coleta/pedra.png"),
+	"Ferro": preload("res://recursos_oficiais/feudo/pontos-de-coleta/ferro.png"),
+	"Plantação": preload("res://recursos_oficiais/feudo/pontos-de-coleta/plantacao.png"),
+	"Pecuária": preload("res://recursos_oficiais/feudo/pontos-de-coleta/pecuaria.png")
+}
 
 var feudo: Node
 var badge_styles := {}
@@ -33,10 +36,11 @@ func _draw() -> void:
 	draw_grid()
 	for source_id in range(feudo.sources.size()):
 		draw_source(feudo.sources[source_id], feudo.workers_at_source(source_id))
-	draw_site(Settings.KEEP, KEEP_ART, 120, "Castelo")
+	draw_site(Settings.KEEP, KEEP_ART, 178, "Castelo")
 	draw_site(Settings.BUILDINGS["Academia"], ACADEMY_ART, 84, "Academia")
 	draw_site(Settings.BUILDINGS["Mercado"], MARKET_ART, 88, "Mercado")
 	draw_site(Settings.BUILDINGS["Quartel"], BARRACKS_ART, 96, "Quartel")
+	draw_site(Settings.WORK_POST, WORK_POST_ART, 96, "Posto de Trabalho")
 	for house in feudo.houses:
 		draw_site(house, HOUSE_ART, 58, "")
 	var exit := Settings.EXIT_ZONE
@@ -67,40 +71,20 @@ func draw_grid():
 
 func draw_source(source: Dictionary, count: int) -> void:
 	var pos: Vector2 = source.pos
-	match source.label:
-		"Madeira":
-			draw_landscape_sprite(pos + Vector2(-19, -9), OAK_ART, 75)
-			draw_landscape_sprite(pos + Vector2(19, 0), OAK_ART, 65)
-		"Pedra":
-			draw_landscape_sprite(pos, STONE_ART, 87)
-		"Ferro":
-			draw_landscape_sprite(pos, MINE_ART, 84)
-		"Plantação":
-			for offset in [Vector2(-15, -10), Vector2(12, -10), Vector2(-15, 10), Vector2(12, 10)]:
-				var plot := Rect2(pos + offset - Vector2(13, 9), Vector2(26, 18))
-				draw_rect(plot, Color("#75573c"))
-				draw_texture_rect(CROPS_ART, plot, false)
-		"Pecuária":
-			draw_landscape_sprite(pos, PASTURE_ART, 76)
-			var fence := Rect2(pos - Vector2(29, 20), Vector2(58, 40))
-			draw_rect(fence, Color("#503822"), false, 5)
-			draw_rect(fence.grow(2), Color("#c19b61"), false, 2)
-			for offset in [Vector2(-12, -6), Vector2(12, 7), Vector2(13, -11)]:
-				draw_circle(pos + offset, 5, Color("#e8e0cd"))
-				draw_circle(pos + offset + Vector2(5, 2), 2.5, Color("#59483f"))
+	var sprite: Texture2D = SOURCE_ART[source.label]
+	draw_site(pos, sprite, 80, "")
 	draw_badge(pos + Vector2(0, 36), "%s  ·  %d" % [source.label, count], Settings.COLORS[source.kind])
 
 func draw_site(pos: Vector2, sprite: Texture2D, width: float, title: String) -> void:
 	draw_set_transform(pos + Vector2(0, 9), 0.0, Vector2(1.0, 0.38))
 	draw_circle(Vector2.ZERO, width * 0.4, Color("#252b2380"))
 	draw_set_transform(Vector2.ZERO)
-	draw_landscape_sprite(pos + Vector2(0, -7), sprite, width)
+	var dimensions := sprite.get_size()
+	var sprite_size := dimensions * minf(width / dimensions.x, (width * 0.88) / dimensions.y)
+	var footprint := pos + Vector2(0, 18)
+	draw_texture_rect(sprite, Rect2(footprint - Vector2(sprite_size.x * 0.5, sprite_size.y), sprite_size), false)
 	if title != "":
 		draw_badge(pos + Vector2(0, 37), title, Color("#dec191"))
-
-func draw_landscape_sprite(pos: Vector2, sprite: Texture2D, width: float) -> void:
-	var size := sprite.get_size() * (width / sprite.get_width())
-	draw_texture_rect(sprite, Rect2(pos - size * 0.5, size), false)
 
 func draw_badge(pos: Vector2, title: String, accent: Color) -> void:
 	var font := ThemeDB.fallback_font

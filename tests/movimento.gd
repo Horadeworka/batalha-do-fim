@@ -49,7 +49,7 @@ func run():
 	f.selected.assign([3])
 	f.command(Vector2(85,380))
 	assert(u.goal.x<before.x)
-	for i in 500:
+	for i in 800:
 		var prior: Vector2=u.pos
 		f.advance(0.016)
 		assert(u.pos.distance_to(prior)<=u.definition.speed*0.016+0.001)
@@ -71,6 +71,15 @@ func run():
 	f.dispatch()
 	for i in 110: f.advance(0.1)
 	assert(f.dispatched==1 and f.grid.occupied.size()==1)
+	var houses_before: int = f.houses.size()
+	var wood_before: float = f.stock[1]
+	f.simulation_only = true
+	f.build_house(f.Settings.EXIT_ZONE.get_center())
+	assert(f.houses.size() == houses_before and f.stock[1] == wood_before)
+	var eastern_plot: Vector2 = f.grid.center(f.grid.nearest(Vector2(812, 520)))
+	f.build_house(eastern_plot)
+	assert(f.houses.size() == houses_before + 1 and eastern_plot in f.houses)
+	assert(f.stock[1] == wood_before - f.Settings.HOUSE[1])
 	f.free()
 	print("FEUDO OK")
 

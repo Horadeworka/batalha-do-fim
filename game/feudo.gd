@@ -34,7 +34,7 @@ var sources: Array[Dictionary]:
 
 var units: Array[Dictionary] = []
 var next_unit_id := 1
-var castle_queue: Production
+var worker_queue: Production
 var barracks_queue: Production
 var studies: Studies
 var selected: Array[int] = []
@@ -67,15 +67,15 @@ func _ready() -> void:
 		"Pecuária": pen_config
 	})
 	studies = Studies.new(catalog, economy)
-	castle_queue = Production.new(catalog, studies, free_slots, false)
+	worker_queue = Production.new(catalog, studies, free_slots, false)
 	barracks_queue = Production.new(catalog, studies, free_slots, true)
-	castle_queue.trained.connect(spawn_trained)
+	worker_queue.trained.connect(spawn_trained)
 	barracks_queue.trained.connect(spawn_trained)
-	houses.append(Vector2(190, 405))
+	houses.append(Settings.STARTER_HOUSE)
 	grid.rebuild(houses,units)
 	for i in range(3):
-		add_unit(castle_queue.definitions.worker, Settings.KEEP + Vector2(55, (i - 1) * 27))
-	add_unit(barracks_queue.definitions.spearman, Settings.KEEP + Vector2(90, 42))
+		add_unit(worker_queue.definitions.worker, Settings.WORK_POST + Vector2(45, (i - 1) * 30))
+	add_unit(barracks_queue.definitions.spearman, Settings.BUILDINGS["Quartel"] + Vector2(46, 24))
 	if simulation_only: return
 	map.feudo = self
 	hud.feudo = self
@@ -96,7 +96,7 @@ func resource_totals() -> Dictionary:
 	return {stock=stock, gold=economy.gold, population=population(), capacity=capacity()}
 
 func population() -> int:
-	var count := castle_queue.reserved
+	var count := worker_queue.reserved
 	for unit in units:
 		if unit.hp > 0.0 and not unit.soldier:
 			count += unit.definition.slots
@@ -125,8 +125,11 @@ func start_house() -> void:
 func build_house(pos: Vector2) -> void:
 	var cell := grid.nearest(pos)
 	pos=grid.center(cell)
-	if pos.x > 550 or not Settings.FIELD.grow(-24).has_point(pos) or pos.distance_to(Settings.KEEP) < 69:
-		action_error("FEUDO-103","Escolha um terreno livre na metade do mapa do seu feudo.")
+	if not Settings.FIELD.grow(-24).has_point(pos) or Settings.EXIT_ZONE.grow(24).has_point(pos):
+		action_error("FEUDO-103","Escolha um terreno dentro do feudo e fora da estrada de saída.")
+		return
+	if Settings.KEEP_HITBOX.grow(24).has_point(pos):
+		action_error("FEUDO-104","Escolha um terreno afastado do castelo.")
 		return
 	for center in Settings.BUILDINGS.values():
 		if pos.distance_to(center) < 55:
@@ -197,8 +200,11 @@ func select_units(pos: Vector2, append: bool) -> void:
 	if pos.distance_to(drag_start) <= 9 and pos.distance_to(Settings.BUILDINGS["Academia"]) < 45:
 		open_window(hud.academy)
 		return
-	if pos.distance_to(drag_start) <= 9 and pos.distance_to(Settings.KEEP) < 42:
-		open_window(hud.castle)
+	if pos.distance_to(drag_start) <= 9 and pos.distance_to(Settings.WORK_POST) < 42:
+		open_window(hud.work_post)
+		return
+	if pos.distance_to(drag_start) <= 9 and Settings.KEEP_HITBOX.has_point(pos):
+		message = "Castelo · sede do feudo. Recrute aldeões no Posto de Trabalho."
 		return
 	if not append:
 		selected.clear()
@@ -261,7 +267,7 @@ func _process(delta: float) -> void:
 
 func advance(delta: float) -> void:
 	clock_time += delta
-	castle_queue.advance(delta)
+	worker_queue.advance(delta)
 	barracks_queue.advance(delta)
 	var finished := studies.advance(delta)
 	if finished != "":
@@ -274,7 +280,7 @@ func advance(delta: float) -> void:
 			remove_troop(i)
 
 func spawn_trained(definition: Catalog.Unit) -> void:
-	var origin: Vector2 = Settings.BUILDINGS["Quartel"] if definition.military else Settings.KEEP
+	var origin: Vector2 = Settings.BUILDINGS["Quartel"] if definition.military else Settings.WORK_POST
 	add_unit(definition, origin + Vector2(38, 18 + (units.size() % 4) * 14))
 
 func update_unit(unit: Dictionary, delta: float) -> void:

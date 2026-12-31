@@ -9,7 +9,7 @@ const Gathering = preload("res://game/feudo/interface/coleta.gd")
 const TrainingWindow = preload("res://game/feudo/interface/treinamento.gd")
 var academy: Academy
 var barracks: TrainingWindow
-var castle: TrainingWindow
+var work_post: TrainingWindow
 var market_window: MarketWindow
 var gathering: Gathering
 var status: Label
@@ -25,7 +25,7 @@ var assignment_menu: OptionButton
 func build_ui() -> void:
 	academy=Academy.new()
 	barracks=TrainingWindow.new()
-	castle=TrainingWindow.new()
+	work_post=TrainingWindow.new()
 	market_window=MarketWindow.new()
 	gathering=Gathering.new()
 	background(Vector2(Hud.X,0),Vector2(Hud.WIDTH,900))
@@ -57,7 +57,7 @@ func build_ui() -> void:
 		assignment_menu.add_item(source.label)
 	assignment_menu.item_selected.connect(on_assignment_selected)
 	heading("CONSTRUÇÕES",319)
-	make_button("Castelo",354,feudo.open_window.bind(castle))
+	make_button("Posto de Trabalho",354,feudo.open_window.bind(work_post))
 	make_button("Quartel",402,feudo.open_window.bind(barracks))
 	make_button("Academia do Feudo",450,feudo.open_window.bind(academy))
 	make_button("Mercado",498,feudo.open_window.bind(market_window))
@@ -70,8 +70,8 @@ func build_ui() -> void:
 	academy.setup(feudo.studies)
 	add_child(barracks)
 	barracks.setup(feudo.barracks_queue, "Quartel")
-	add_child(castle)
-	castle.setup(feudo.castle_queue, "Castelo")
+	add_child(work_post)
+	work_post.setup(feudo.worker_queue, "Posto de Trabalho")
 	add_child(gathering)
 	gathering.setup(feudo)
 	add_child(market_window)
@@ -121,13 +121,13 @@ func update_ui() -> void:
 	idle_label.text="Ociosos   %d" % idle
 	for i in counts.size(): workers[i].text=str(counts[i])
 	var research="livre" if feudo.studies.active=="" else "Pesquisa %.1f s" % feudo.studies.remaining
-	details.text="Castelo   ·   %s\nQuartel   ·   %s\nAcademia   ·   %s\n\nExpedição   ·   %d" % [
-		queue_status(feudo.castle_queue),queue_status(feudo.barracks_queue),research,feudo.dispatched]
+	details.text="Posto de Trabalho   ·   %s\nQuartel   ·   %s\nAcademia   ·   %s\n\nExpedição   ·   %d" % [
+		queue_status(feudo.worker_queue),queue_status(feudo.barracks_queue),research,feudo.dispatched]
 	status.text = feudo.message
 	var in_window=has_open_window()
 	status.visible=not in_window or feudo.message!=feudo.DEFAULT_MESSAGE
 	help.text="Esc para fechar   •   Use o painel à direita para trocar de construção" if in_window else "Clique esquerdo para selecionar   •   Clique direito para mover ou coletar"
-	for window in [castle, barracks, academy, gathering, market_window]:
+	for window in [work_post, barracks, academy, gathering, market_window]:
 		if window.visible:
 			window.refresh()
 
@@ -137,10 +137,10 @@ func queue_status(model: TrainingWindow.Production) -> String:
 	return "%d (%.1fs)" % [model.orders.size(), model.orders[0].left]
 
 func has_open_window() -> bool:
-	return castle.visible or barracks.visible or academy.visible or gathering.visible or market_window.visible
+	return work_post.visible or barracks.visible or academy.visible or gathering.visible or market_window.visible
 
 func close_windows() -> void:
-	for window in [castle, barracks, academy, gathering, market_window]:
+	for window in [work_post, barracks, academy, gathering, market_window]:
 		window.hide()
 
 func show_window(window: Control) -> void:

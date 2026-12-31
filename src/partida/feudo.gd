@@ -59,8 +59,8 @@ func manage_for_bot():
 	view.dispatch()
 	if view.barracks_queue.orders.is_empty():
 		view.barracks_queue.enqueue("spearman")
-	if assigned<priorities.size() and view.castle_queue.orders.is_empty():
-		view.castle_queue.enqueue("worker")
+	if assigned<priorities.size() and view.worker_queue.orders.is_empty():
+		view.worker_queue.enqueue("worker")
 	if view.houses.size()==1 and view.economy.missing_resource(view.Settings.HOUSE)<0:
 		view.build_house(Vector2(290,460))
 	if view.studies.active=="":
@@ -75,7 +75,7 @@ func rewards(benefits: Dictionary):
 		view.economy.gold+=benefits.gold-paid
 		paid=benefits.gold
 	while workers < benefits.villagers:
-		view.spawn_trained(view.castle_queue.definitions.worker)
+		view.spawn_trained(view.worker_queue.definitions.worker)
 		workers+=1
 
 func _queue(queue) -> Array:
@@ -96,9 +96,10 @@ func _restore_queue(queue, orders: Array):
 			queue.reserved+=unit.slots
 
 func save() -> Dictionary:
+	# A chave castle preserva a fila civil nos estados de partidas anteriores.
 	var data := {houses=view.houses,clock=view.clock_time,
 		next=view.next_unit_id,units=[],research={},buildings=[],bonuses=view.worksites.placement_bonuses,
-		castle=_queue(view.castle_queue),barracks=_queue(view.barracks_queue),sent=shipments,
+		castle=_queue(view.worker_queue),barracks=_queue(view.barracks_queue),sent=shipments,
 		paid=paid,workers=workers,summary=summary()}
 	data.merge(view.resource_totals())
 	for key in RESEARCH:
@@ -135,7 +136,7 @@ func restore(data: Dictionary):
 	view.units.clear()
 	for item in data.units:
 		var u=item.duplicate()
-		var queue=view.barracks_queue if u.soldier else view.castle_queue
+		var queue=view.barracks_queue if u.soldier else view.worker_queue
 		u.definition=queue.definitions[u.definition]
 		view.units.append(u)
 	view.grid.rebuild(view.houses,view.units)
@@ -144,7 +145,7 @@ func restore(data: Dictionary):
 			view.studies.get(key).assign(data.research[key])
 		else:
 			view.studies.set(key,data.research[key])
-	_restore_queue(view.castle_queue,data.castle)
+	_restore_queue(view.worker_queue,data.castle)
 	_restore_queue(view.barracks_queue,data.barracks)
 	view.worksites.buildings.clear()
 	for row in data.buildings:
@@ -160,7 +161,7 @@ func summary() -> String:
 		var sites=view.worksites.sites(i).size()
 		lines.append("%s    %d %s    •    %d %s" % [view.sources[i].label,workers,
 			"aldeão" if workers==1 else "aldeões",sites,"construção" if sites==1 else "construções"])
-	lines.append("Filas    Castelo %d    •    Quartel %d" % [view.castle_queue.orders.size(),view.barracks_queue.orders.size()])
+	lines.append("Filas    Posto de Trabalho %d    •    Quartel %d" % [view.worker_queue.orders.size(),view.barracks_queue.orders.size()])
 	lines.append("Pesquisas concluídas   %d     •     Tropas enviadas   %d" % [view.studies.completed.size(),view.dispatched])
 	if view.studies.active!="": lines.append("Pesquisa atual   %s   •   %.1f s" % [view.studies.technologies[view.studies.active].title,view.studies.remaining])
 	return "\n".join(lines)
