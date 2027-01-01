@@ -6,9 +6,11 @@ signal closed(reason: String)
 signal problem(error_id: String, subject: String, reason: String, log_text: String)
 const Sala = preload("sala.gd")
 const MatchState = preload("../partida/partida.gd")
-const PORT = 38427
+var port := 38427
 const Catalog = preload("res://src/balanceamento/catalogo.tres")
-var balance_version := Catalog.signature()
+# Posições, destinos e eventos de combate agora usam pixels contínuos.
+const PROTOCOL_VERSION = "2"
+var balance_version := PROTOCOL_VERSION + "/" + Catalog.signature()
 const SILENCE_MS = 3000
 const TIMEOUT_MS = 10000
 var lan := preload("lan.gd").new()
@@ -40,9 +42,9 @@ var awaiting_reply := false
 func _diagnostic(step: String, err := OK, discovery := false) -> String:
 	var lines := PackedStringArray(["Etapa: "+step,"IP local: "+(lan.ip if lan.ip else "indisponível")])
 	if discovery:
-		lines.append("Descoberta LAN • UDP %d" % lan.PORT)
+		lines.append("Descoberta LAN • UDP %d" % lan.port)
 	else:
-		lines.append("Servidor ENet: %s  •  UDP %d" % [remote_ip if remote_ip else lan.ip,PORT])
+		lines.append("Servidor ENet: %s  •  UDP %d" % [remote_ip if remote_ip else lan.ip,port])
 		if code!="": lines.append("ID da sala: "+code)
 		if joining: lines.append("Tempo da tentativa: %d ms" % (Time.get_ticks_msec()-attempt_started))
 	if err!=OK: lines.append("Godot: %s (%d)" % [error_string(err),err])
@@ -102,7 +104,7 @@ func create(name_input: String):
 		bound=true
 	if bound:
 		peer.set_bind_ip(lan.ip)
-	var err := peer.create_server(PORT,16) if bound else lan.last_error
+	var err := peer.create_server(port,16) if bound else lan.last_error
 	if err != OK:
 		var log_text := _diagnostic("Abrir servidor" if bound else "Abrir descoberta",err,not bound)
 		stop()
@@ -144,7 +146,7 @@ func connect_room(key: String):
 	deadline = attempt_started + 5000
 	peer = ENetMultiplayerPeer.new()
 	peer.set_bind_ip(lan.ip)
-	var err := peer.create_client(remote_ip, PORT)
+	var err := peer.create_client(remote_ip, port)
 	if err != OK:
 		_connection_error("LAN-201","O cliente de rede não pôde ser iniciado. Verifique a conexão local.","Criar cliente ENet",err)
 		return

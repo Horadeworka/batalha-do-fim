@@ -206,3 +206,25 @@ O mapa usa `src/Combate/interface/reino.gd` e as composições de `art/reino`, g
 A captura normal leva 10 segundos. Vencer a última tropa inimiga continua garantindo captura imediata. Após eliminar a guarnição, cada invasor se aproxima dentro do alcance da própria arma. O curandeiro prioriza aliados feridos ao alcance. A muralha compartilha os 1.000 PV do castelo e só recebe dano nos golpes. Para manter a taxa nominal anterior por atacante ativo, cada golpe vale duas vezes o intervalo lógico de ataque. O alvo zero identifica a muralha no histórico de combate. As duas torres continuam disparando de forma independente.
 
 Execute `godot --windowed --resolution 1440x900 -s tests/cerco.gd` para verificar alcances, ataques nos dois lados, efeitos e saída do campo. As capturas ficam em `.godot/reino.png`, `.godot/cerco.png` e `.godot/invasao.png`.
+
+## Ordens e batalhões
+Objetivo e aceite — carregar o catálogo sem erros, manter uma montagem, reunir aliados na chegada, dividir por classe sem perder soldados, enviar pelo minimapa e responder no próximo passo sem grade visível. Dependências — sprites locais de Wesnoth, modelo e interface de Combate, adaptador de Partida e projeção. Verificar com Godot 4.8, entrada principal e testes de combate, visual e integração.
+
+O catálogo dependia de duas texturas sob assets/.gdignore. As cópias importáveis ficam em recursos_oficiais/wesnoth/tropas. A lista de campos usa a arte já importada do reino. O painel de inventário só é instanciado em feudos com interface.
+
+O anfitrião valida split por equipe, local, grupo, vaga e IDs vivos. Uma nova chegada aliada reúne os grupos, também na base. Ctrl + direito propõe metade se não houve ajuste manual. Recusa local mantém o painel editável e explica o limite. A recusa remota usa COMB-106 no aviso da partida, que pode ser fechado para repetir. A grade permanece interna e as ordens respeitam a recarga e o passo em curso.
+
+Godot 4.8 no Windows — importação e abertura normal aprovadas. Executados com --headless --script tests/<nome>.gd os testes modulos, combate, movimento, visual, cerco, integracao, projecao, menu, regras, audio, erros, bots, local e bots_lan. Todos atingiram os marcadores de sucesso. Regras provoca um aviso de catálogo inválido de propósito. Repetidos os testes de bot e áudio após corrigir objetos de HUD sem pai e o encerramento durante o clique. Sala mista validada sem limite artificial de quadros. Rede testada em processos locais com reconexão, sem computadores distintos. Cerco conferido em janela 1440×900, com rota inimiga e painel de divisão em .godot/cerco.png.
+
+## Seleção permanente e movimento livre
+Aceite — a reserva fica visível antes e depois de cada envio, a divisão fica à esquerda e a marcha segue o ponto clicado sem passos hexagonais. Alterar interface, arena, projeção de Partida e testes de trajetória e controles. Preservar a navegação do feudo.
+
+A reserva substitui a tela intermediária. A divisão é recolhível à esquerda. A arena deixou de usar a grade hexagonal e agora recebe destinos em pixels e alvos por ID. A versão 2 do protocolo distingue os novos quadros na entrada da sala. Todos os participantes precisam desta versão. A navegação do feudo permanece intacta.
+
+Validação em Godot 4.8 com --headless -s tests/<nome>.gd. Movimento, combate, projeção, integração, módulos, áudio, cerco, visual, bots, local e bots_lan passaram. O teste de movimento cobre segmentos horizontais e diagonais, destino fracionário, velocidade e projeção. A entrada principal abriu e o teste de cerco em janela 1440×900 gerou .godot/cerco.png. Uma instância do jogo ocupava as portas padrão. Os testes de rede passaram em processos locais com portas dedicadas, incluindo reentrada. Não testado em máquinas distintas.
+
+## Montagem sem troca de campo
+Manter a arena visível ao editar e confirmar um batalhão. Ajustar o controlador de combate, a reserva e os destinos pelo minimapa e Tab. Validar o campo ativo e a ordem enviada em tests/combate.gd.
+Godot 4.8 --headless -s tests/combate.gd passou, incluindo confirmação por Tab, envio pelo minimapa, repetição e recusa sem sair do campo. git diff --check passou.
+Arte dos mapas — substituir as montagens repetidas por muralhas contínuas, castelos e locais redesenhados com base nos sprites locais. Validar os dois times, terreno e leitura das unidades nas cenas de reino e combate. Manter a lógica da arena.
+Godot 4.8 em 1440×900 — importação e entrada principal sem erros. Testes cerco e visual em janela, projecao e combate em modo headless aprovados. Conferidas as capturas em .godot. Ajustado o marco do santuário para evitar sobreposição com o minimapa. No teste gráfico, 64 unidades ficaram em 17,2 ms por quadro e a carga de 320 em 41,0 ms por quadro. Sem alteração de simulação ou rede nesta etapa.

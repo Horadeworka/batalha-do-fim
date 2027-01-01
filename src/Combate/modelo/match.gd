@@ -89,7 +89,7 @@ func form(team, counts, destination = null):
 			u.net_id = u.get_instance_id()
 			g.units.append(u)
 	groups.append(g)
-	if g.at == team: sites[team].arena.enter(g.units)
+	if g.at == team: return arrive(g)
 	return g
 
 func find_group(team,id):
@@ -153,17 +153,36 @@ func dispatch(team,origin,id,ids):
 	convoy.units=moving
 	return send(convoy,id)
 
+# A divisão só muda a associação. Vida, posição e ordens pertencem às unidades.
+func split(team: int, group_id: int, site: int, ids: Array) -> bool:
+	var g=find_group(team,group_id)
+	if not g or not valid_destination(site) or g.at!=site: return false
+	if ids.is_empty() or ids.size()>=g.units.size() or mine(team).size()>=sides[team].limit(): return false
+	var moving=[]
+	var staying=[]
+	for u in g.units:
+		if u.hp<=0: continue
+		if u.net_id in ids: moving.append(u)
+		else: staying.append(u)
+	if moving.size()!=ids.size() or staying.is_empty(): return false
+	serial+=1
+	g.units=staying
+	groups.append({id=serial,slot=free_slot(team),team=team,pos=g.pos,at=site,dest=site,units=moving,follow=0})
+	return true
+
 func arrive(g):
 	g.at=g.dest
 	sites[g.at].arena.enter(g.units)
-	for other in mine(g.team):
-		if other==g or other.at!=g.at: continue
-		if other.follow==g.id:
-			combine(other,g)
-		elif g.at>=2 or g.follow==other.id:
-			combine(g,other)
-			return
-	if not find_group(g.team,g.follow): g.follow=0
+	# Só uma chegada reúne os destacamentos. Preserve o identificador do residente.
+	var local=mine(g.team).filter(func(other): return other.at==g.at and other!=g)
+	var target=g
+	for other in local:
+		if target==g or other.id==g.follow: target=other
+	for other in local:
+		if other!=target: combine(other,target)
+	if target!=g: combine(g,target)
+	if not find_group(target.team,target.follow): target.follow=0
+	return target
 
 func reward(id,team,local):
 	var side = sides[team]

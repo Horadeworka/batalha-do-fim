@@ -44,6 +44,8 @@ class Unit:
 	var goal=null
 	var target=null
 	var delay=randf()
+	var location := Vector2.ZERO
+	var reload_left := 0.0
 	var boost := 1.0
 
 	func _init(troop: Definition, side: int):

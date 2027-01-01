@@ -19,6 +19,8 @@ func run():
 	await scene_changed
 	var ui = current_scene
 	var s = ui.session
+	s.lan.port=39426
+	s.port=39427
 	s.changed.connect(func():
 		if s.room.phase=="paused": saw_pause=true)
 	var name_input = OS.get_cmdline_user_args()[0]

@@ -152,19 +152,24 @@ func run():
 	var b=remote.units[0]
 	var origin: Vector2=a.pos
 	a.delay=0
-	arena.order([a],Vector2i(8,10))
-	arena.tick(0.025,false)
-	client.display(host.snapshot(false))
-	assert(a.cell==b.cell and a.pos==origin and b.pos==origin)
-	for i in 20:
-		arena.animate(0.01)
-		remote.animate(0.01)
-		assert(a.pos==b.pos and a.marching)
-		if i%5==0: client.display(host.snapshot(false))
-	assert(a.pos!=origin and a.pos!=arena.grid.center(a.cell))
-	assert(client.view.under_cursor(remote,b.pos)==b)
-	for i in 30: remote.animate(0.01)
-	assert(b.pos==remote.grid.center(b.cell) and not b.marching)
+	for destination in [Vector2(675.25,origin.y),Vector2(901.75,198.25),Vector2(181.125,752.625)]:
+		var segment_origin=a.location
+		var direction=(destination-segment_origin).normalized()
+		arena.order([a],destination)
+		for i in 600:
+			var last_location=a.location
+			arena.tick(0.025,false)
+			client.display(host.snapshot(false))
+			assert(a.location==b.location and a.pos==b.pos)
+			assert(absf((a.location-segment_origin).cross(direction))<0.02)
+			assert(a.location.distance_to(last_location)<=a.definition.movement_speed(arena.Motion.SCALE)*0.025+0.001)
+			for j in 3:
+				arena.animate(0.025/3)
+				remote.animate(0.025/3)
+				assert(a.pos==b.pos)
+			if a.goal==null: break
+		assert(a.location.distance_to(destination)<0.01 and a.pos.distance_to(destination)<0.01)
+		assert(client.view.under_cursor(remote,b.pos)==b)
 	host.view.free()
 	client.view.free()
 	print("MOVIMENTO OK")

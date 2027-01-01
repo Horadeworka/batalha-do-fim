@@ -27,7 +27,7 @@ Troque o último argumento pelo script desejado. Confira o marcador final de suc
 
 - Comece com uma entrada válida e confira o efeito observável. Adicione um caso limite e uma recusa sem efeitos parciais. Para uma regressão, reproduza a falha antes de corrigir.
 - Use IDs e campos nomeados nas asserções de domínio. Reserve verificações de posições numéricas para testes específicos de compatibilidade. Não altere o recurso compartilhado durante o teste.
-- Execute testes que usam as mesmas portas em sequência. Registre falhas de ambiente separadamente. Em rede confira solicitação duplicada, simultânea, atrasada e reconexão quando aplicáveis.
+- As salas dos testes local, bots e bots_lan usam respectivamente os pares UDP 39426–39427, 39428–39429 e 39430–39431 para evitar conflitos com o jogo aberto. Registre falhas de ambiente separadamente. Em rede confira solicitação duplicada, simultânea, atrasada e reconexão quando aplicáveis.
 - Complete com F5 pelo menu. Para cada erro afetado registre tela, código, texto, possibilidade de copiar, fechar e tentar novamente. Informe comandos, resultados e pendências em [DESENVOLVIMENTO.md](../DESENVOLVIMENTO.md). Diferencie processos locais de computadores distintos.
 
 **Decisão relacionada** — [Cenários de regressão por tipo de alteração](../padroes/ANTIPADROES.md).

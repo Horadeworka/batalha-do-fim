@@ -10,26 +10,6 @@ const DIM = Hud.DIM
 const GOLD = Hud.GOLD
 const TEAM = [Color("46dfdf"),Color("ff796d")]
 var buttons = []
-var markers = {}
-const EMBLEMS = {
-	Game.Place.MINE: "items/gold-coins-large",
-	Game.Place.QUARRY: "attacks/pick-axe",
-	Game.Place.FORTRESS: "icons/shield_tower",
-	Game.Place.SHRINE: "items/sword-holy",
-	Game.Place.VILLAGE: "terrain/village/human-city-tile",
-	Game.Place.BARRACKS: "icons/helmet_crested"
-}
-
-func field_icon(kind):
-	if not markers.has(kind): markers[kind]=art_icon(EMBLEMS[kind])
-	return markers[kind]
-
-func art_icon(path):
-	var file = "res://assets/data/core/images/"+path+".png"
-	if ResourceLoader.exists(file): return load(file)
-	var image = Image.new()
-	image.load_png_from_buffer(FileAccess.get_file_as_bytes(file))
-	return ImageTexture.create_from_image(image)
 
 func soldier_icon(k, pos, size, flash=false):
 	var extent = Vector2.ONE*size

@@ -17,6 +17,8 @@ func run():
 	await scene_changed
 	var ui=current_scene
 	var s=ui.session
+	s.lan.port=39428
+	s.port=39429
 	for manager in [false,true]:
 		ui.field.text="Host"
 		ui.field.text_changed.emit("Host")
@@ -57,5 +59,7 @@ func run():
 		print("HOST ",s.room.players[1].role," OK")
 		game.overlay.exit_button.pressed.emit()
 		while ui.page!="menu": await process_frame
+	var click_player=root.get_node("AudioUI").player
+	if click_player.playing: await click_player.finished
 	print("BOTS OK")
 	quit()

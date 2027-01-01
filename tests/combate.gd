@@ -70,15 +70,19 @@ func test_orders():
 	var counts=Game.T.empty_counts()
 	counts[2]=2
 	for i in 3: assert(battle.execute(0,{op="form",counts=counts}))
+	assert(game.groups.size()==1 and game.groups[0].units.size()==6)
+	for i in 2:
+		var ids=game.groups[0].units.slice(0,2).map(func(u): return u.net_id)
+		assert(battle.execute(0,{op="split",group=game.groups[0].id,site=0,ids=ids}))
 	await process_frame
 	await process_frame
-	click(view,Rect2(1116,608,296,40))
+	key(view,KEY_1)
 	assert(view.chosen==game.groups[0])
 	await process_frame
-	click(view,Rect2(1116,653,296,40),MOUSE_BUTTON_LEFT,true)
+	key(view,KEY_2)
 	assert(view.chosen==game.groups[1] and game.groups.size()==3)
 	await process_frame
-	click(view,Rect2(1116,608,296,40),MOUSE_BUTTON_RIGHT)
+	click(view,Rect2(Game.POS[0]+Vector2(-105,-9),Vector2.ONE),MOUSE_BUTTON_RIGHT)
 	assert(game.groups.size()==2 and game.groups[0].units.size()==4)
 	for group in game.groups: game.send(group,2)
 	for i in 150: game.tick(0.05)
@@ -88,7 +92,7 @@ func test_orders():
 	view.selection=[u]
 	await process_frame
 	await process_frame
-	click(view,Rect2(1116,525,296,45))
+	click(view,Rect2(1116,837,296,42))
 	assert(view.origin==2)
 	await process_frame
 	click(view,Rect2(Game.POS[3],Vector2.ONE),MOUSE_BUTTON_RIGHT)
@@ -130,6 +134,9 @@ func test_shortcuts():
 	var counts=Game.T.empty_counts()
 	counts[2]=1
 	for i in 5: assert(battle.execute(1,{op="form",counts=counts}))
+	assert(game.groups.size()==1)
+	for i in 4:
+		assert(game.split(1,game.groups[0].id,1,[game.groups[0].units.front().net_id]))
 	key(v,KEY_1)
 	for code in [KEY_2,KEY_3,KEY_4]: key(v,code,true)
 	assert(game.groups.size()==2 and v.chosen.slot==1 and v.chosen.units.size()==4)
@@ -159,7 +166,7 @@ func test_shortcuts():
 	key(v,KEY_1)
 	await process_frame
 	await process_frame
-	click(v,Rect2(1116,837,296,42))
+	click(v,Rect2(1116,69,296,15))
 	assert(v.chosen and v.chosen.dest==1)
 	click(v,Rect2(Game.POS[6],Vector2.ONE))
 	assert(v.field==6 and game.groups[0].dest==1 and not v.chosen)
@@ -171,7 +178,7 @@ func test_shortcuts():
 	key(v,KEY_5)
 	await process_frame
 	await process_frame
-	click(v,Rect2(1116,608,296,40),MOUSE_BUTTON_RIGHT)
+	v.rally(game.groups[0])
 	for i in 200: game.tick(0.05)
 	assert(game.groups.size()==1 and game.groups[0].slot==1 and game.groups[0].units.size()==5)
 	v.queue_free()
@@ -272,38 +279,127 @@ func test_map_input():
 	await process_frame
 	actions.clear()
 	var arena=game.sites[0].arena
-	var wall=arena.grid.center(arena.towers[0].cell)
+	var wall=arena.motion.center(arena.towers[0].cell)
 	click(v,Rect2(wall,Vector2.ONE),MOUSE_BUTTON_RIGHT)
 	assert(actions.is_empty() and v.visuals.order==null)
-	click(v,Rect2(arena.grid.center(Vector2i(4,6)),Vector2.ONE),MOUSE_BUTTON_RIGHT)
-	assert(actions.size()==1 and actions[0].cell==Vector2i(4,6))
+	click(v,Rect2(arena.motion.center(Vector2i(4,6)),Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	assert(actions.size()==1 and actions[0].point==arena.motion.center(Vector2i(4,6))+Vector2(0.5,0.5))
 	v.selection=[]
 	await process_frame
 	await process_frame
-	click(v,Rect2(1116,525,296,45))
-	assert(v.field==-1 and not v.draft.is_empty())
+	click(v,v.picker.reserve_cell(k))
+	assert(v.field==0 and v.draft[k]==1)
 	game.sites[2].locked=10
-	v.change(k,1)
 	key(v,KEY_TAB)
 	click(v,v.Fields.gate(0),MOUSE_BUTTON_RIGHT)
 	assert(actions.size()==2 and actions[1].op=="form" and actions[1].site==2)
 	assert(battle.execute(0,actions[1]))
 	battle.formed(battle.last_group,actions[1].counts)
-	assert(game.groups[1].dest==2 and game.sides[0].stock[k]==1)
+	assert(v.field==0 and game.groups[1].dest==2 and game.sides[0].stock[k]==1)
 	key(v,KEY_TAB,false,false)
+	v.watch(3)
+	v.repeat_group()
+	assert(v.field==3 and v.draft[k]==1)
 	v.clear_draft()
-	v.change(k,1)
-	v.send_to(2)
+	assert(v.field==3 and not v.draft)
+	click(v,v.picker.reserve_cell(k))
+	assert(v.field==3 and v.draft[k]==1)
+	click(v,Rect2(v.mini_map.point(Game.POS[2]),Vector2.ONE))
+	assert(v.field==3 and actions.size()==3 and actions.back().op=="form" and actions.back().site==2)
 	game.sides[0].stock[k]=0
 	assert(not battle.execute(0,actions.back()))
 	battle.cancel_pending_formation()
-	assert(v.draft[k]==1 and not v.forming and game.groups.size()==2)
+	assert(v.field==3 and v.draft[k]==1 and not v.forming and game.groups.size()==2)
 	v.close()
 	assert(v.draft.is_empty())
 	v.queue_free()
 	print("DESTINO E MURALHA OK")
 
+func test_division():
+	var battle=preload("res://src/partida/combate.gd").new()
+	var client=preload("res://src/partida/combate.gd").new()
+	var game=battle.model
+	var v=battle.view
+	root.add_child(v)
+	v.attach(game,0,false)
+	v.intent.connect(func(cmd): assert(battle.execute(0,cmd)))
+	var counts=[4,2,2,2,2,2,2,2,2,2]
+	game.sides[0].receive(counts)
+	var g=game.form(0,counts,2)
+	g.pos=Game.POS[2]
+	game.tick(0.05)
+	v.watch(2)
+	v.toggle(g)
+	await process_frame
+	await process_frame
+	var u=g.units[0]
+	var cell=u.cell
+	var hp=u.hp
+	var panel=v.division
+	click(v,Rect2(110,520,1,1),MOUSE_BUTTON_WHEEL_DOWN)
+	assert(panel.scroll==1)
+	click(v,Rect2(110,520,1,1),MOUSE_BUTTON_WHEEL_UP)
+	click(v,Rect2(126,530,1,1))
+	assert(panel.amounts[0]==1)
+	var release=InputEventMouseButton.new()
+	release.button_index=MOUSE_BUTTON_LEFT
+	v._input(release)
+	var ids=panel.picked(g)
+	assert(ids.size()==10)
+	assert(not game.split(0,g.id,2,[u.net_id,u.net_id]))
+	assert(not game.split(1,g.id,2,ids))
+	assert(not game.split(0,g.id,3,ids))
+	click(v,Rect2(292,450,34,28))
+	assert(panel.folded)
+	await process_frame
+	await process_frame
+	click(v,Rect2(u.pos,Vector2.ONE),MOUSE_BUTTON_RIGHT,true)
+	assert(game.groups.size()==2 and game.groups[1].units.size()==10 and g.units.size()==12)
+	assert(u.hp==hp and u.cell==cell and game.sites[2].arena.occupied[cell]==u)
+	assert(not game.split(0,g.id,2,ids))
+	game.tick(0.05)
+	assert(game.groups.size()==2)
+	client.display(battle.snapshot(true))
+	assert(client.model.groups[1].units.size()==10)
+	var other=game.groups[1]
+	v.toggle(other)
+	click(v,Rect2(v.mini_map.point(Game.POS[3]),Vector2.ONE))
+	assert(other.at==-1 and other.dest==3 and v.field==2)
+	v.toggle(other)
+	assert(v.field==2 and v.chosen==other and v.selection.is_empty())
+	click(v,Rect2(v.mini_map.point(Game.POS[2]),Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	assert(other.dest==2)
+	assert(game.split(0,g.id,2,[g.units[0].net_id]))
+	game.tick(0.05)
+	assert(game.groups.size()==1 and g.units.size()==22 and game.sites[2].arena.units.size()==22)
+	v.queue_free()
+	client.view.free()
+	print("DIVISÃO E MINIMAPA OK")
+
+func test_immediate():
+	var a=Game.Arena.new()
+	var u=Game.T.create(0,0)
+	var enemy=Game.T.create(0,1)
+	a.enter([u,enemy])
+	var start=u.location
+	u.delay=1
+	a.order([u],Vector2(515.375,start.y))
+	a.tick(0.025)
+	assert(u.location!=start and u.location.y==start.y)
+	a.place(enemy,u.cell+Vector2i.RIGHT)
+	a.order([u],enemy.location,enemy)
+	a.tick(0.025)
+	assert(enemy.hp<enemy.definition.health)
+	var hp=enemy.hp
+	a.order([u],enemy.location,enemy)
+	a.tick(0.025)
+	assert(enemy.hp==hp)
+	a.leave([u,enemy])
+	print("ORDENS IMEDIATAS OK")
+
 func run():
+	test_immediate()
+	await test_division()
 	test_partial_dispatch()
 	test_renewal()
 	await test_map_input()
@@ -352,14 +448,14 @@ func run():
 	await process_frame
 	view.toggle(game.groups[1])
 	var arena=game.sites[2].arena
-	arena.order(view.selection,Vector2i(15,9))
+	arena.order(view.selection,Vector2(625,485))
 	for i in 30: game.tick(0.05)
-	arena.order(view.selection,game.groups[0].units[0].cell)
+	arena.order(view.selection,game.groups[0].units[0].location,game.groups[0].units[0])
 	await process_frame
 	view.close()
 	for i in 4000:
 		game.tick(0.05)
-		assert(arena.units.size()==arena.occupied.size())
+		assert(arena.units.all(func(u): return arena.motion.valid(u.location)))
 	assert(game.groups.size()==1)
 	assert(game.sides[game.groups[0].team].gold>400)
 	await process_frame
@@ -376,10 +472,8 @@ func run():
 	# Evita que uma nova fortaleza aleatória renove a quinta vaga.
 	for i in 4: sim.send(sim.groups[i],0)
 	for i in 1800: sim.tick(0.05)
-	assert(sim.groups.size()==4 and sim.sides[0].worker>0)
+	assert(sim.groups.size()==1 and sim.sides[0].worker>0 and sim.groups[0].units.size()==41)
 	sim.send(sim.groups[0],1)
-	sim.send(sim.groups[1],1)
-	sim.send(sim.groups[2],1)
 	for i in 1800: sim.tick(0.05)
 	assert(sim.winner==0)
 	view.watch(0)

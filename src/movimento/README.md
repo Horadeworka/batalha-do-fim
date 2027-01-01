@@ -1,4 +1,4 @@
-# Movimento hexagonal compartilhado
+# Movimento hexagonal do feudo
 
 [Combate](../../INSTRUÇÕES_COMBATE.md) · [Gerenciamento](../../INSTRUÇÕES_GERENCIAMENTO.md)
 
@@ -11,7 +11,7 @@
 | `place`, `release` | Mantenha `unit.cell` e `occupied` coerentes, inclusive na morte, coleta e saída do mapa. |
 | `glide` | Aproxime `pos` do centro pelo orçamento de pixels. Atualize direção, marcha e fase pela distância efetiva. |
 
-A [arena](../Combate/modelo/arena.gd) decide quando avançar ou atacar. A [navegação do feudo](../Gerenciamento/mapa/navegacao.gd) decide obstáculos e saídas. Use `movement_speed(grid.height)` da definição para converter o tempo base por hexágono. Evite copiar o algoritmo de rota ou definir outra velocidade base na interface.
+A batalha usa [movimento contínuo](../Combate/modelo/movimento.gd) em pixels. A [navegação do feudo](../Gerenciamento/mapa/navegacao.gd) decide obstáculos e saídas. Use `movement_speed(grid.height)` da definição para converter o tempo base por hexágono. Evite copiar o algoritmo de rota ou definir outra velocidade base na interface.
 
 Rode [movimento.gd](../../tests/movimento.gd). Verifique seleção em trânsito, desvio, dois destinos disputados, falta de caminho, mudança de direção e recebimento de uma atualização sem salto visual.
 

@@ -15,3 +15,9 @@
 **Verifique** em [combate](../../../tests/combate.gd) que uma formação inválida preserva estoque e grupos. Em [cerco](../../../tests/cerco.gd), exercite os dois lados. Em [módulos](../../../tests/modulos.gd), cubra cura no limite, defesa reordenada e bônus contra montaria.
 
 **Decisão relacionada** — [Ordem das ações e teste de duelo letal](../../../padroes/SEQUENCIAMENTO.md).
+
+### Chegada e divisão
+
+Em [match.gd](match.gd), `arrive` reúne todos os batalhões aliados presentes, inclusive ao criar defensores na base. Uma divisão manual persiste até uma nova chegada ou união explícita. O adaptador de partida envia `split` com o ID do grupo, o índice do local e os IDs dos soldados. O anfitrião rejeita a ordem com COMB-106 se a vaga ou a seleção já não forem válidas. O jogador pode ajustar o grupo e tentar novamente. Confira [test_division](../../../tests/combate.gd).
+
+Em [arena.gd](arena.gd), a ordem cancela a espera ociosa. A recarga do golpe continua valendo. [movimento.gd](movimento.gd) calcula o avanço em pixels, separa vizinhos e distribui destinos de grupo. A simulação usa a posição contínua e a apresentação interpola o deslocamento. O índice retangular serve para consultar o terreno e posicionar reforços. Os ataques usam distância euclidiana. [O teste de movimento](../../../tests/movimento.gd) confere trajetos retos e o ponto final fracionário no cliente e no anfitrião.

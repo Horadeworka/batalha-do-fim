@@ -1,7 +1,7 @@
 [gd_resource type="Resource" format=3]
 
 [ext_resource type="Script" path="res://src/balanceamento/catalogo/unidade.gd" id="script"]
-[ext_resource type="Texture2D" path="res://assets/data/core/images/units/human-magi/white-mage.png" id="healer"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/white-mage.png" id="healer"]
 [ext_resource type="Script" path="res://src/balanceamento/catalogo/defesa.gd" id="def"]
 [ext_resource type="Script" path="res://src/balanceamento/catalogo/combate.gd" id="combat"]
 [ext_resource type="Resource" path="res://src/balanceamento/terrenos/pradaria.tres" id="pradaria"]

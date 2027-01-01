@@ -43,7 +43,11 @@ func run():
 	assert(game.send(group,1))
 	group.pos=Game.POS[1]
 	game.tick(0.05)
+	# A captura também mostra a rota de uma coluna inimiga em marcha.
+	game.sides[1].receive(counts)
+	assert(game.form(1,counts,Game.Place.FORTRESS))
 	view.watch(1)
+	view.toggle(group)
 	var arena=game.sites[1].arena
 	for i in arena.units.size():
 		var u=arena.units[i]
@@ -59,7 +63,7 @@ func run():
 		if i==68: await capture("cerco")
 		await process_frame
 	assert(saw_strike and game.health[1]<1000 and game.health[0]==1000)
-	view.field=-1
+	view.close()
 	view._process(0.016)
 	assert(view.visuals.strikes.is_empty())
 	await capture("invasao")

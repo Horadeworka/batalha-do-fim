@@ -53,10 +53,10 @@ func marker(view,g,center):
 	view.box(p.x+2,p.y+2,74,34,view.Hud.BUTTON if hot else view.INK,6)
 	portrait(view,info,p,tint)
 	if g.team==view.team and view.origin<0 and not view.observer and not view.draft:
-		view.buttons.append([rect,view.toggle.bind(g),view.rally.bind(g)])
+		view.buttons.append([rect,view.toggle.bind(g),view.rally.bind(g),g])
 
 func map_groups(view):
-	# No Castelo, cada batalhão conserva seu próprio retrato.
+	# Os destacamentos separados na mesma posição precisam de retratos distintos.
 	var positions={}
 	for g in view.game.groups:
 		if g.at<0: continue
@@ -64,7 +64,11 @@ func map_groups(view):
 		var index=positions.get(key,0)
 		positions[key]=index+1
 		var offset=(105 if g.at<2 else 91)+index*86
-		marker(view,g,g.pos+Vector2(-offset if g.team==0 else offset,-9))
+		var dx=-offset if g.team==0 else offset
+		if g.pos.x+dx<40 or g.pos.x+dx>1050:
+			marker(view,g,g.pos+Vector2(-91 if g.team==0 else 91,-9+44*index))
+		else:
+			marker(view,g,g.pos+Vector2(dx,-9))
 	for g in view.game.groups:
 		if g.at>=0: continue
 		var center=g.pos
@@ -79,22 +83,6 @@ func map_groups(view):
 			break
 		if center!=g.pos: view.draw_line(g.pos,center,view.TEAM[g.team],1)
 		marker(view,g,center)
-
-func row(view,g):
-	var info=composition(g)
-	if not info.total: return
-	var rect=Rect2(1116,608+(g.slot-1)*45,296,40)
-	var p=rect.position
-	var hot=track(view,g,rect)
-	var active=view.chosen==g
-	var bg=view.GOLD if active else view.Hud.BUTTON
-	var fg=view.INK if active else view.TEXT
-	view.box(p.x,p.y,296,40,bg.lightened(0.12) if hot else bg,6)
-	portrait(view,info,p+Vector2(2,1),fg)
-	view.draw_line(p+Vector2(83,8),p+Vector2(83,32),Color(fg,0.25))
-	var destination=view.game.site_name(g.dest)
-	view.label(p.x+96,p.y+26,("→  " if g.at<0 else "")+destination,16,fg)
-	if view.origin<0: view.buttons.append([rect,view.toggle.bind(g),view.rally.bind(g)])
 
 func tooltip(view):
 	if not hover: return

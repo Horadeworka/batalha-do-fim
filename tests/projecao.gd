@@ -27,7 +27,7 @@ func run():
 	var site=client.model.sites[2]
 	v.update(site,0.01)
 	var a=model.sites[2].arena
-	a.order([a.units[0]],a.units[2].cell)
+	a.order([a.units[0]],a.units[2].location,a.units[2])
 	a.tick(0.025)
 	var data=host.snapshot(false)
 	client.display(data)
@@ -41,12 +41,12 @@ func run():
 	v.update(site,0.01)
 	assert(v.shots.is_empty())
 	var u=site.arena.units[0]
-	u.cell+=Vector2i.RIGHT
+	u.location+=Vector2(37.25,1.75)
 	var pos=u.pos
 	for i in 30: v.update(client.model.sites[3],0.016)
 	assert(u.pos==pos)
 	v.update(site,0.016)
-	assert(u.pos==site.arena.grid.center(u.cell))
+	assert(u.pos==u.location)
 	site.kind=7
 	for i in 100:
 		v.update(site,0.016)

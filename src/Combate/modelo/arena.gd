@@ -3,16 +3,17 @@ static var Balance = preload("res://src/balanceamento/catalogo.tres").cerco
 const T = preload("res://src/Combate/modelo/troops.gd")
 const W = 27
 const H = 18
-const Grid = preload("res://src/movimento/grade.gd")
-var grid := Grid.new(Vector2(54,99),25.0)
-var terrain = grid.cells
-var occupied = grid.occupied
+const Motion = preload("movimento.gd")
+var motion := Motion.new()
+var terrain = {}
+var occupied = {}
 # Histórico curto de golpes autoritativos para projeções a cada 100 ms.
 enum Event { SERIAL, TIME, SOURCE, TARGET, ORIGIN, DESTINATION, HEAL }
 var events = []
 var battle_time=0.0
 var serial=0
 var units = []
+var tracking = {}
 var gate_team = -1
 var towers = []
 var wall_damage:=0.0
@@ -22,6 +23,7 @@ static var RELOAD = Balance.RELOAD
 
 func _init(owner=-1):
 	gate_team=owner
+	motion.configure(owner)
 	if owner>=0:
 		for y in [5,12]:
 			towers.append({cell=Vector2i(0 if owner==0 else W-1,y),cooldown=0.0})
@@ -34,7 +36,7 @@ func _init(owner=-1):
 func depth(p):
 	return p.x if gate_team==0 else W-1-p.x
 
-func record(source: int, origin: Vector2i, target: int, destination: Vector2i, heal: bool):
+func record(source: int, origin: Vector2, target: int, destination: Vector2, heal: bool):
 	serial += 1
 	var event := []
 	event.resize(Event.size())
@@ -52,46 +54,36 @@ func fire_towers(dt):
 		tower.cooldown-=dt
 		if tower.cooldown>0: continue
 		var victim=null
-		var best=RANGE_TOWER+1
+		var best=(RANGE_TOWER+0.5)*Motion.SCALE
 		for u in units:
 			if u.team==gate_team or u.hp<=0: continue
-			var d=Grid.distance(tower.cell,u.cell)
+			var d=motion.center(tower.cell).distance_to(u.location)
 			if d<best:
 				best=d
 				victim=u
 		if victim:
 			tower.cooldown=RELOAD
 			victim.receive_damage(TOWER_DAMAGE, terrain[victim.cell])
-			record(0, tower.cell, victim.net_id, victim.cell, false)
+			record(0, motion.center(tower.cell), victim.net_id, victim.location, false)
 
 # A muralha ocupa a coluna não transitável. O alvo zero é reservado ao castelo.
-func siege(u):
-	var reach=u.stats.reach
-	var wall=Vector2i(towers[0].cell.x,u.cell.y)
-	if depth(u.cell)>reach:
-		var next=u.cell+Vector2i.LEFT if gate_team==0 else u.cell+Vector2i.RIGHT
-		if grid.is_free(next):
-			place(u,next)
-			return
-		# Encontra uma abertura em outra fileira sem atravessar a linha de frente.
-		var best=INF
-		var dest=null
-		for row in H:
-			var p=Vector2i(reach if gate_team==0 else W-1-reach,row)
-			if not grid.is_free(p): continue
-			var distance=Grid.distance(p,u.cell)
-			if distance<best:
-				best=distance
-				dest=p
-		if dest!=null: grid.step(u,dest)
+func siege(u,dt):
+	var wall=Vector2(motion.center(towers[0].cell).x,u.location.y)
+	var reach=u.stats.reach*Motion.SPACING.x
+	if absf(wall.x-u.location.x)>reach+0.01:
+		motion.advance(u,wall,dt,reach)
 		return
-	u.delay=u.stats.attack_delay
-	# Conserva a taxa média anterior de dois PV por segundo de combate.
-	wall_damage+=Balance.WALL_DAMAGE*u.delay
-	record(u.net_id, u.cell, 0, wall, false)
+	if u.reload_left>0: return
+	u.reload_left=u.stats.attack_delay
+	wall_damage+=Balance.WALL_DAMAGE*u.reload_left
+	record(u.net_id,u.location,0,wall,false)
 
 func place(u,p):
-	grid.place(u,p)
+	if u.cell!=null: occupied.erase(u.cell)
+	u.cell=p
+	u.location=motion.center(p)
+	u.pos=u.location
+	occupied[p]=u
 
 func enter(group):
 	for u in group:
@@ -105,44 +97,56 @@ func enter(group):
 				break
 
 func leave(group):
+	tracking.clear()
 	for other in units:
 		if other.target and other.target in group: other.target=null
 	for u in group:
-		grid.release(u)
+		occupied.erase(u.cell)
+		u.cell=null
+		u.marching=false
 		units.erase(u)
 		u.goal = null
 		u.target = null
 
-func order(selection,p):
-	if not terrain.has(p): return
-	var enemy = occupied.get(p)
-	var free = grid.destinations(p,selection)
+func order(selection: Array,p: Vector2,enemy=null):
+	if selection.is_empty(): return
+	if not motion.valid(p): return
+	if enemy and enemy.team==selection.front().team: enemy=null
+	var goals={} if enemy else motion.formation(selection,p)
 	for u in selection:
 		if u not in units: continue
-		u.target = enemy if enemy and enemy.team!=u.team else null
-		u.goal = null if u.target else free.pop_front()
+		tracking.erase(u)
+		u.delay=0.0
+		u.target=enemy
+		u.goal=null if enemy else goals[u]
 
-func nearest(u,heal):
+func nearest(u:T.Unit,heal:bool):
 	var best = null
 	var score = INF
-	for v in units:
+	for v:T.Unit in units:
 		if (v.team==u.team)!=heal or v==u or v.hp<=0: continue
 		if heal and v.hp>=v.definition.health: continue
-		var d = Grid.distance(u.cell,v.cell)
+		var d = u.location.distance_squared_to(v.location)
 		if d<score:
 			score = d
 			best = v
 	return best
 
+# Refaz a busca automática em intervalos curtos. Ordens explícitas têm prioridade.
+func automatic_target(u:T.Unit,contested:bool):
+	var cached=tracking.get(u)
+	if cached and cached.until>battle_time and cached.contested==contested:
+		var other=cached.unit
+		if other and other.hp>0 and (other.team!=u.team or other.hp<other.definition.health):
+			return other
+		if not other and not contested: return null
+	var v=nearest(u,true) if u.stats.can_heal else null
+	if not v and contested: v=nearest(u,false)
+	tracking[u]={unit=v,until=battle_time+0.14+0.012*(u.net_id%7),contested=contested}
+	return v
+
 func animate(delta: float):
-	for u:T.Unit in units:
-		# Absorve atrasos de rede sem saltar para a nova posição.
-		var gap := u.pos.distance_to(grid.center(u.cell))
-		if gap==0.0:
-			u.marching=false
-			continue
-		var speed: float = u.definition.movement_speed(grid.height)
-		grid.glide(u,delta*speed*maxf(1.0,gap/grid.height))
+	for u in units: motion.interpolate(u,delta)
 
 func tick(dt,contested=true):
 	wall_damage=0.0
@@ -150,30 +154,36 @@ func tick(dt,contested=true):
 	while events and battle_time-events[0][Event.TIME]>0.12: events.pop_front()
 	fire_towers(dt)
 	for u in units:
+		if u.hp<=0: continue
+		u.reload_left=maxf(0,u.reload_left-dt)
 		u.delay-=dt
-		if u.hp<=0 or u.delay>0: continue
-		u.delay = u.definition.step_seconds
+		if u.delay>0: continue
 		if u.goal!=null:
-			if u.cell!=u.goal and not occupied.has(u.goal):
-				if not grid.step(u,u.goal): u.goal=null
-				continue
-			u.goal=null
-		if u.target and u.target not in units: u.target=null
-		if not contested and gate_team>=0 and u.team!=gate_team:
-			var ally=nearest(u,true) if u.stats.can_heal else null
-			if not ally or Grid.distance(u.cell,ally.cell)>u.stats.reach:
-				siege(u)
-				continue
-		if not contested and not u.stats.can_heal: continue
-		var v = u.target
-		if not v and u.stats.can_heal: v=nearest(u,true)
-		if not v and contested: v=nearest(u,false)
-		if not v: continue
-		if Grid.distance(u.cell,v.cell)>u.stats.reach:
-			grid.step(u,v.cell,u.stats.reach)
+			motion.advance(u,u.goal,dt)
+			if u.location.is_equal_approx(u.goal):
+				u.location=u.goal
+				u.goal=null
 			continue
-		u.delay = u.stats.attack_delay
-		u.apply_attack(v, terrain[v.cell])
-		record(u.net_id, u.cell, v.net_id, v.cell, u.team == v.team)
+		if u.target and (u.target.hp<=0 or u.target not in units): u.target=null
+		var v=u.target
+		var reach=u.stats.reach*Motion.SCALE
+		if not v and (contested or u.stats.can_heal): v=automatic_target(u,contested)
+		if not contested and gate_team>=0 and u.team!=gate_team:
+			if not v or u.location.distance_to(v.location)>reach:
+				siege(u,dt)
+				continue
+		if not v: continue
+		if u.location.distance_to(v.location)>reach+0.01:
+			motion.advance(u,v.location,dt,reach)
+			continue
+		if u.reload_left>0: continue
+		u.reload_left=u.stats.attack_delay
+		u.apply_attack(v,terrain[motion.sample(v.location)])
+		record(u.net_id,u.location,v.net_id,v.location,u.team==v.team)
 	for u in units.duplicate():
 		if u.hp<=0: leave([u])
+	motion.separate(units)
+	occupied.clear()
+	for u in units:
+		u.cell=motion.sample(u.location)
+		occupied[u.cell]=u

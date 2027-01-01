@@ -14,7 +14,7 @@ var market_window: MarketWindow
 var gathering: Gathering
 var status: Label
 const Hud = preload("res://src/ui/hud.gd")
-var inventory := Hud.new()
+var inventory: Hud
 var workers := []
 var idle_label: Label
 var timer: Label
@@ -31,6 +31,7 @@ func build_ui() -> void:
 	background(Vector2(Hud.X,0),Vector2(Hud.WIDTH,900))
 	background(Vector2.ZERO,Vector2(Hud.X,60))
 	background(Vector2(0,834),Vector2(Hud.X,66))
+	inventory=Hud.new()
 	add_child(inventory)
 	make_label(Vector2(24,16),22).text="O Feudo"
 	timer=make_label(Vector2(234,18),19,Hud.GOLD)

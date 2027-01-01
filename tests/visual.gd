@@ -32,6 +32,9 @@ func run():
 	view=load("res://src/Combate/combate.tscn").instantiate()
 	root.add_child(view)
 	view.start()
+	for rect in view.Kingdom.WALLS+view.Kingdom.CASTLES:
+		assert(Rect2(Vector2.ZERO,view.Kingdom.FORTS.get_size()).encloses(rect))
+	assert(view.Kingdom.SITES.get_size()==Vector2(1536,1024))
 	view.set_process(false)
 	var v=view.visuals
 	for id in [2,5,6,0,4,3,7]: populate(view.game.sites[id].arena,32)
@@ -58,6 +61,9 @@ func run():
 			v.update(view.game.sites[id],0.016)
 			view.queue_redraw()
 			await process_frame
+		assert(v.ground.theme==id and v.ground.mesh)
+		if id>=2:
+			assert(not view.mini_map.AREA.intersects(v.ground.landmark))
 		await capture("tema"+str(id))
 	var big=view.game.sites[1]
 	populate(big.arena,160)

@@ -67,12 +67,15 @@ func run():
 	await process_frame
 	await process_frame
 	mixer.player.stop()
-	click(Rect2(1116,525,296,45))
+	battle.game.sides[battle.team].stock[0]=1
+	click(battle.picker.reserve_cell(0))
 	assert(not battle.draft.is_empty() and mixer.player.playing)
 	mixer.player.stop()
 	click(Rect2(15,125,5,5))
 	assert(not mixer.player.playing)
 	menu.close_feudo_test()
 	assert(controls.visible)
+	# Deixe o servidor de áudio liberar as vozes interrompidas antes de sair.
+	await create_timer(0.2).timeout
 	print("ÁUDIO OK")
 	quit()

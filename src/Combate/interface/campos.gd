@@ -27,7 +27,7 @@ static func click(view,pos) -> bool:
 		if not gate(i).has_point(pos): continue
 		var id=destination(view,i)
 		if available(view,id):
-			if not view.chosen and view.field>=0: view.choose_destination()
+			if not view.draft and view.field>=0 and view.selection: view.choose_destination()
 			view.send_to(id)
 			return true
 		return false
@@ -74,11 +74,11 @@ static func draw(view):
 		var tint=Color("95d9ad")
 		if id<2:
 			tint=view.TEAM[id]
-			view.draw_texture_rect(view.Kingdom.PLACES[id],Rect2(p+Vector2(48,11),Vector2(54,34)),false)
+			view.Kingdom.building(view,id,Rect2(p+Vector2(50,6),Vector2(49,46)))
 			detail="Aliado" if id==view.team else "Inimigo"
 			state="%d PV" % ceili(game.health[id])
 		else:
-			view.draw_texture_rect(view.field_icon(site.kind),Rect2(p+Vector2(52,7),Vector2(44,44)),false,Color("ffffff66") if locked else Color.WHITE)
+			view.Kingdom.building(view,site.kind,Rect2(p+Vector2(50,5),Vector2(50,48)),Color("ffffff66") if locked else Color.WHITE)
 			if locked:
 				detail="Tropas aguardam aqui"
 				state="%d s" % ceili(site.locked)

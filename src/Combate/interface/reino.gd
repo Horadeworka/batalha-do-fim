@@ -1,12 +1,20 @@
 extends RefCounted
 
-const VALLEY=preload("res://art/reino/vale.png")
-const PLACES=[
-	preload("res://art/reino/castelo0.png"),preload("res://art/reino/castelo1.png"),
-	preload("res://art/reino/local2.png"),preload("res://art/reino/local3.png"),
-	preload("res://art/reino/local4.png"),preload("res://art/reino/local5.png"),
-	preload("res://art/reino/local6.png"),preload("res://art/reino/local7.png")
-]
+const VALLEY=preload("res://art/reino/vale_pintado.png")
+const FORTS=preload("res://art/reino/fortificacoes.png")
+const SITES=preload("res://art/reino/locais.png")
+const WALLS=[Rect2(54,25,202,1200),Rect2(998,25,202,1200)]
+const CASTLES=[Rect2(310,0,640,600),Rect2(310,616,640,612)]
+
+static func building(canvas,kind:int,area:Rect2,color:=Color.WHITE):
+	var source: Rect2
+	if kind<2:
+		source=CASTLES[kind]
+	else:
+		var index=kind-2
+		source=Rect2(index%3*512,index/3*512,512,512)
+	canvas.draw_texture_rect_region(FORTS if kind<2 else SITES,area,source,color)
+
 const BRASS=Color("ba9356")
 const DARK=Color("101b20f5")
 const EDGE=Color("352614")
@@ -23,10 +31,10 @@ static func place(v,id):
 	var sending=v.chosen!=null or v.origin>=0 or not v.draft.is_empty()
 	var age=v.visual_time-site.spawned if site.spawned>=0 else 1.0
 	var lift=clampf(1-age/0.45,0,1)
-	var size=Vector2(164,98) if castle else Vector2(138,92)
+	var size=Vector2(122,103) if castle else Vector2(128,116)
 	var center=p-Vector2(0,size.y/2-26+lift*lift*46)
 	var color=Color("969998") if locked else (Color(1.18,1.18,1.12) if hot else Color.WHITE)
-	v.draw_texture_rect(PLACES[site.kind],Rect2(center-size*0.5,size),false,color)
+	building(v,site.kind,Rect2(center-size*0.5,size),color)
 	var key="D" if castle else game.FIELD_KEYS[id-2]
 	var x=p.x-96
 	var y=p.y+26

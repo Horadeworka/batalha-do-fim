@@ -75,9 +75,15 @@ func run():
 	assert(not game.receive(3,game.token,game.epoch-1,formation))
 	assert(game.receive(3,game.token,game.epoch,formation))
 	var g=battle.groups[0]
-	var move={op="order",site=0,ids=[g.units[0].net_id],cell=Vector2i(3,4)}
+	var move={op="order",site=0,ids=[g.units[0].net_id],point=Vector2(168.5,274.25)}
 	assert(not game.receive(2,game.token,game.epoch,move))
 	assert(game.receive(3,game.token,game.epoch,move))
+	assert(g.units[0].goal==move.point)
+	for invalid in [Vector2(-1,0),Vector2(NAN,10),Vector2(INF,0)]:
+		var rejected=move.duplicate()
+		rejected.point=invalid
+		assert(not game.receive(3,game.token,game.epoch,rejected))
+		assert(g.units[0].goal==move.point)
 	var send={op="send",site=2,group=g.id}
 	assert(not game.receive(2,game.token,game.epoch,send))
 	assert(game.receive(3,game.token,game.epoch,send))

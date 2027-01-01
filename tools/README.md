@@ -14,3 +14,5 @@ Ao adicionar uma classe, confira ID, pasta do sprite, duração de cada quadro, 
 Para uma refatoração sem mudança artística, gere em cópia isolada e compare dimensões, pixels e sequências com a versão de referência. Para uma alteração visual intencional, inspecione os arquivos modificados, reimporte e rode [visual.gd](../tests/visual.gd). Confira os dois times em F5.
 
 **Decisão relacionada** — [Compatibilidade entre classe, capacidade e animação](../padroes/COMPORTAMENTO.md).
+
+O gerador reino.py reproduz as composições antigas de referência. O jogo carrega as pinturas independentes vale_pintado.png, fortificacoes.png e locais.png de art/reino, além de pradaria.png e serra.png de art/batalha. Os geradores antigos não sobrescrevem essas pinturas. Veja a [composição dos cenários](../src/Combate/visual/README.md).

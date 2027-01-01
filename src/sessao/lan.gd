@@ -1,6 +1,6 @@
 extends RefCounted
 
-const PORT = 38426
+var port := 38426
 const QUERY = "BDF1?"
 var socket := PacketPeerUDP.new()
 var rooms := {}
@@ -21,7 +21,7 @@ static func address() -> String:
 func open(host: bool) -> bool:
 	close()
 	ip = address()
-	last_error = ERR_UNAVAILABLE if ip=="" else socket.bind(PORT if host else 0, "*" if host else ip)
+	last_error = ERR_UNAVAILABLE if ip=="" else socket.bind(port if host else 0, "*" if host else ip)
 	if last_error != OK:
 		return false
 	socket.set_broadcast_enabled(true)
@@ -32,8 +32,8 @@ func close():
 	rooms.clear()
 	next = 0
 
-func send_to(target: String, port: int, message: String) -> Error:
-	var err := socket.set_dest_address(target, port)
+func send_to(target: String, destination_port: int, message: String) -> Error:
+	var err := socket.set_dest_address(target, destination_port)
 	return socket.put_packet(message.to_utf8_buffer()) if err == OK else err
 
 func poll(now: int, host: bool, advert: Dictionary) -> int:
@@ -43,8 +43,8 @@ func poll(now: int, host: bool, advert: Dictionary) -> int:
 	var changed := 0
 	if not host and now >= next:
 		next = now + 1500
-		send_to(ip, PORT, QUERY)
-		last_error=send_to("255.255.255.255", PORT, QUERY)
+		send_to(ip, port, QUERY)
+		last_error=send_to("255.255.255.255", port, QUERY)
 		if last_error != OK:
 			return -1
 		for key in rooms.keys():

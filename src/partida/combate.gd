@@ -8,10 +8,10 @@ const Game = preload("res://src/Combate/modelo/match.gd")
 enum SideField { STOCK, EXTRA, GOLD, WORKER, QUARRY }
 enum SiteField { KIND, PROGRESS, CLAIM, LOCKED, CONTESTED, TOWERS, EVENTS, SPAWNED, TERRAIN }
 enum GroupField { ID, TEAM, POS, DEST, AT, UNITS, SLOT }
-enum SoldierField { NET_ID, KIND, HP, CELL, GOAL, TARGET }
+enum SoldierField { NET_ID, KIND, HP, POSITION, GOAL, TARGET }
 
 static var TROOPS = Game.T.TROOPS
-const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103","dispatch":"COMB-104","merge":"COMB-105"}
+const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103","dispatch":"COMB-104","merge":"COMB-105","split":"COMB-106"}
 const REJECTED = "Ordem recusada. Confira o batalhão e a reserva."
 
 static func error_id(command: Dictionary) -> String:
@@ -74,19 +74,29 @@ func execute(team: int, cmd: Dictionary) -> bool:
 		return model.join_groups(team,cmd.group,cmd.target)
 	var site = cmd.get("site")
 	if not model.valid_destination(site): return false
+	if cmd.get("op")=="split" and cmd.get("group") is int and cmd.get("ids") is Array:
+		return model.split(team,cmd.group,site,cmd.ids)
 	if cmd.get("op")=="dispatch" and cmd.get("origin") is int and cmd.get("ids") is Array:
 		return model.dispatch(team,cmd.origin,site,cmd.ids)
 	if cmd.get("op") == "send" and cmd.get("group") is int:
 		for g in model.mine(team):
 			if g.id == cmd.group:
 				return model.send(g,site)
-	if cmd.get("op") == "order" and cmd.get("cell") is Vector2i and cmd.get("ids") is Array:
+	if cmd.get("op") == "order" and cmd.get("ids") is Array:
 		if model.sites[site].locked > 0: return false
 		var arena = model.sites[site].arena
-		if cmd.ids.size()>Game.MAX_UNITS or not arena.terrain.has(cmd.cell): return false
+		if cmd.ids.size()>Game.MAX_UNITS: return false
+		var point=cmd.get("point")
+		if not point is Vector2 or not arena.motion.valid(point): return false
+		var target=null
+		if cmd.get("target",0)!=0:
+			if not cmd.target is int: return false
+			for u in arena.units:
+				if u.net_id==cmd.target and u.team!=team and u.hp>0: target=u
+			if not target: return false
 		var selected = arena.units.filter(func(u): return u.team==team and u.net_id in cmd.ids)
 		if selected.is_empty() or selected.size()!=cmd.ids.size(): return false
-		arena.order(selected,cmd.cell)
+		arena.order(selected,point,target)
 		return true
 	return false
 
@@ -124,7 +134,7 @@ func snapshot(full: bool) -> Dictionary:
 			item[SoldierField.NET_ID] = u.net_id
 			item[SoldierField.KIND] = u.kind
 			item[SoldierField.HP] = u.hp
-			item[SoldierField.CELL] = u.cell
+			item[SoldierField.POSITION] = u.location if g.at>=0 else null
 			item[SoldierField.GOAL] = u.goal
 			if u.target: item.append(u.target.net_id)
 			soldiers.append(item)
@@ -193,10 +203,14 @@ func display(data: Dictionary):
 			if not u: u=Game.T.create(item[SoldierField.KIND],g.team)
 			u.net_id=item[SoldierField.NET_ID]
 			u.hp=item[SoldierField.HP]
-			if item[SoldierField.CELL]!=null and u.cell==null and g.at>=0:
-				u.pos=model.sites[g.at].arena.grid.center(item[SoldierField.CELL])
-				u.facing_left=g.team==1
-			u.cell=item[SoldierField.CELL]
+			var point=item[SoldierField.POSITION]
+			if point!=null and g.at>=0:
+				if u.cell==null:
+					u.pos=point
+					u.facing_left=g.team==1
+				u.location=point
+				u.cell=model.sites[g.at].arena.motion.sample(point)
+			else: u.cell=null
 			u.goal=item[SoldierField.GOAL]
 			u.target=null
 			if item.size()>SoldierField.TARGET: targets[u]=item[SoldierField.TARGET]

@@ -1,125 +1,76 @@
 extends RefCounted
 const C = preload("res://src/Combate/visual/catalogo.gd")
-const WALLS=[preload("res://art/reino/muralha0.png"),preload("res://art/reino/muralha1.png")]
-const Place = preload("res://src/Combate/modelo/match.gd").Place
-const CASTLE = ["keep-tile","castle-convex-l","castle-convex-r","armor"]
+const Kingdom=preload("../interface/reino.gd")
+const MEADOW=preload("res://art/batalha/pradaria.png")
+const HILLS=preload("res://art/batalha/serra.png")
+const Place = preload("../modelo/match.gd").Place
+# A estrada encontra o portão nas duas orientações. O relevo é apenas visual.
 const THEMES = {
-	Place.SOUTH: {tint=Color("d3dfcf"), layout=CASTLE},
-	Place.NORTH: {tint=Color("d3dfcf"), layout=CASTLE},
-	Place.MINE: {tint=Color("ffebbc"), layout=["mine-abandoned","rails-n-s","rock2","gold-coins-large"]},
-	Place.QUARRY: {tint=Color("e2dfd0"), layout=["rock1","slab1","hammer","anvil"]},
-	Place.FORTRESS: {tint=Color("e3ecd7"), layout=CASTLE},
-	Place.SHRINE: {tint=Color("cadce9"), layout=["temple-cracked1","castle-ruins","ball-blue","castle-ruins"]},
-	Place.VILLAGE: {tint=Color("fff5cf"), layout=["human-city","farm-veg-spring","human","fence-ne","straw-bale1"]},
-	Place.BARRACKS: {tint=Color("f6e6ce"), layout=["tent-fancy-red","tent-shop-weapons","dummy","box","armor"]}
+	Place.SOUTH: {land=MEADOW,tint=Color("e7f6ff"),flip=true},
+	Place.NORTH: {land=MEADOW,tint=Color("fff1e4"),flip=false},
+	Place.MINE: {land=HILLS,tint=Color("fff5df"),flip=false},
+	Place.QUARRY: {land=HILLS,tint=Color("d5e7ff"),flip=true},
+	Place.FORTRESS: {land=HILLS,tint=Color("efffea"),flip=false},
+	Place.SHRINE: {land=MEADOW,tint=Color("cce1ff"),flip=true},
+	Place.VILLAGE: {land=MEADOW,tint=Color("fff5dc"),flip=false},
+	Place.BARRACKS: {land=MEADOW,tint=Color("ffebdc"),flip=true}
 }
 var shadow=rect("shadow")
 var ring=rect("ring")
 var atlas
 var mesh
-var plants=[]
-var flags=[]
-var shrines=[]
-var surface
 var theme=-1
-var landmarks=[]
-var tint=Color.WHITE
+var details=[]
+var landmark:Rect2
 
 func rect(key):
 	var r=C.ART[key]
 	return Rect2(r[0],r[1],r[2],r[3])
 
-func stamp(key,p,w,c=Color.WHITE):
-	var r=rect(key)
-	var size=r.size*w/r.size.x
-	var start=p-size*0.5
-	surface.set_color(c)
-	for i in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
-		surface.set_uv((r.position+i*r.size)/atlas.get_size())
-		surface.add_vertex(Vector3(start.x+i.x*size.x,start.y+i.y*size.y,0))
+# Os vértices misturam o relevo local com a pintura sem revelar os limites das áreas.
+const SOIL=[Color.WHITE,Color("c5e3ce"),Color("e3e3e8"),Color("ffebc7")]
+const TRIANGLES=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.ZERO,Vector2i.ONE,Vector2i.DOWN]
+
+func landscape(a,style):
+	var surface=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for col in a.W:
+		for row in a.H:
+			for corner in TRIANGLES:
+				var index=Vector2i(col,row)+corner
+				var x=float(index.x)/a.W
+				var y=float(index.y)/a.H
+				var u=1.0-x if style.flip else x
+				# A trilha lateral termina na construção, fora do minimapa.
+				if style.flip and theme>=2:
+					u+=0.075*sin(PI*u)*(1.0-smoothstep(0.23,0.58,y))
+				var gate=smoothstep(0.67,1.0,u) if theme<2 else 0.0
+				var v=lerpf(0.065,0.86,y)-0.092*gate*sin(PI*y)
+				var color=SOIL[a.terrain.get(index,0)]
+				surface.set_color(style.tint*color)
+				surface.set_uv(Vector2(u,v))
+				surface.add_vertex(Vector3(x*1090,60+y*807,0))
+	return surface.commit()
 
 func build(a,kind,texture):
 	atlas=texture
 	theme=kind
-	flags.clear()
-	shrines.clear()
-	plants.clear()
-	surface=SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var style=THEMES[kind]
+	mesh=landscape(a,style)
 	var rng=RandomNumberGenerator.new()
 	rng.seed=3421+kind
-	tint=THEMES[kind].tint
-	for x in range(-1,29):
-		for y in range(-1,20):
-			var cell=Vector2i(x,y)
-			var p=a.grid.center(cell)
-			stamp("green"+str(rng.randi()%4),p,79,tint*Color(0.81,0.84,0.78))
+	details.clear()
+	if kind>=2:
+		var x=325 if style.flip else 839
+		landmark=Rect2(x-88,81,176,166)
 	for cell in a.terrain:
-		var p=a.grid.center(cell)
+		var p=a.motion.center(cell)
 		var k=a.terrain[cell]
-		var v=str(rng.randi()%4)
-		var key=["green","green","hill","dry"][k]
-		if k==0 and rng.randf()<0.15: key="soil"
-		stamp(key+v,p,58,tint if k!=1 else Color("9eb593"))
-		if k==1:
-			plants.append([p+Vector2(rng.randf_range(-6,6),-3),"pine"+v,rng.randf_range(30,46),cell])
-		elif rng.randf()<0.46:
-			stamp(("flowers" if k==0 else "stones")+v,p+Vector2(rng.randf_range(-7,7),0),rng.randf_range(15,34),Color(1,1,1,0.74))
-		elif k==3:
-			stamp("desert-plant-small",p,9)
-	# A vegetação mais alta fica fora das casas jogáveis.
-	for side in 2:
-		if side==kind: continue
-		for j in 23:
-			var p=Vector2(7 if side==0 else 1081,75+36*j)
-			var v=str(rng.randi()%4)
-			stamp("pine"+v,p,rng.randf_range(52,77),Color("9bb198"))
-	var anchors=[Vector2i(4,2),Vector2i(22,14),Vector2i(20,3),Vector2i(6,15)]
-	if kind<2:
-		anchors=[Vector2i(2 if kind==Place.SOUTH else 24,2),Vector2i(2 if kind==Place.SOUTH else 24,15)]
-	for n in anchors.size():
-		var p=a.grid.center(anchors[n])
-		var layout=THEMES[kind].layout
-		var offsets=[Vector2.ZERO,Vector2(0,38),Vector2(-41,20),Vector2(38,13),Vector2(22,41)]
-		var widths=[73,34,32,25,22]
-		if kind in [Place.SOUTH, Place.NORTH, Place.FORTRESS]:
-			offsets=[Vector2.ZERO,Vector2(-32,9),Vector2(32,9),Vector2(15,32)]
-			widths=[66,35,35,18]
-		if kind==Place.QUARRY and n==1: layout=["rock3","rock2","slab1","hammer"]
-		if kind==Place.SHRINE: widths=[62,40,14,30]
-		if kind==Place.VILLAGE: widths=[65,48,45,32,22]
-		if n==1 and kind>=2 and kind!=Place.FORTRESS:
-			offsets[2].x=45
-			offsets[3].x=-32
-		if n>=2:
-			layout=layout.slice(2)
-			widths=[31,25,19]
-			offsets=[Vector2.ZERO,Vector2(24,12),Vector2(-15,16)]
-		if kind==Place.MINE and n==1: layout=["rock1","rock2","rock4","gold-coins-large"]
-		landmarks.append(p)
-		for j in layout.size():
-			stamp("soil"+str(j%4),p+offsets[j],75,Color(1,1,1,0.8))
-		for j in range(layout.size()-1,-1,-1):
-			var q=p+offsets[j]
-			stamp("shadow",q+Vector2(0,widths[j]*0.27),widths[j])
-			stamp(layout[j],q,widths[j])
-		if n<2 and kind in [Place.SOUTH, Place.NORTH, Place.FORTRESS, Place.BARRACKS]: flags.append(p+Vector2(5,-38))
-		if kind==Place.SHRINE: shrines.append(p+offsets[2 if n<2 else 0])
-	for item in plants:
-		for p in landmarks:
-			if p.distance_squared_to(item[0])<3600:
-				# Mantém um sinal da mata mesmo perto dos marcos.
-				item[2]=17
-				item[0]+=Vector2(-15,10)
-				break
-	if kind<2:
-		for t in a.towers:
-			flags.append(a.grid.center(t.cell)+Vector2(5,-58))
-	for cell in a.terrain:
-		stamp("grid",a.grid.center(cell),50,Color("15221246"))
-	mesh=surface.commit()
-	surface=null
-	landmarks.clear()
+		if k==0 or p.x<105 or p.x>985 or landmark.grow(16).has_point(p): continue
+		if rng.randf()>0.33: continue
+		var key="stones" if k==2 else "flowers"
+		p+=Vector2(rng.randf_range(-14,14),rng.randf_range(-10,10))
+		details.append([p,key+str(rng.randi()%4),rng.randf_range(14,29),cell])
 
 func sprite(canvas,key,p,w,color=Color.WHITE,rotation=0.0):
 	var r=rect(key)
@@ -131,25 +82,24 @@ func sprite(canvas,key,p,w,color=Color.WHITE,rotation=0.0):
 	canvas.draw_texture_rect_region(atlas,Rect2(-size/2,size),r,color)
 	canvas.draw_set_transform(Vector2.ZERO)
 
-func draw(canvas,a,time,hover):
-	canvas.draw_mesh(mesh,atlas)
-	for item in plants:
+func draw(canvas,a,time,_hover):
+	canvas.draw_mesh(mesh,THEMES[theme].land)
+	for item in details:
 		var p=item[0]
-		var fade=0.34 if a.occupied.has(item[3]) else 0.9
-		sprite(canvas,item[1],p,item[2],Color(1,1,1,fade),0.022*sin(time*1.8+p.x+p.y))
+		var fade=0.18 if a.occupied.has(item[3]) else 0.68
+		sprite(canvas,item[1],p,item[2],Color(1,1,1,fade),0.016*sin(time*1.8+p.x+p.y))
 	if theme<2:
-		var x=a.grid.center(a.towers[0].cell).x
-		canvas.draw_texture(WALLS[theme],Vector2(x-45,73))
-	for p in flags:
-		sprite(canvas,"flag-"+str(1+int(time*7+p.x)%4),p,16)
-	for p in shrines:
-		sprite(canvas,"halo"+str(1+int(time*7)%6),p,44+5*sin(time*3),Color(0.65,0.7,1,0.75))
+		var x=a.motion.center(a.towers[0].cell).x
+		var wall=Rect2(x-(49 if theme==0 else 60),60,109,807)
+		canvas.draw_texture_rect_region(Kingdom.FORTS,Rect2(wall.position+Vector2(5,3),wall.size),Kingdom.WALLS[theme],Color("11162260"))
+		canvas.draw_texture_rect_region(Kingdom.FORTS,wall,Kingdom.WALLS[theme])
+	else:
+		var center=landmark.get_center()
+		sprite(canvas,"shadow",center+Vector2(4,52),174,Color(1,1,1,0.75))
+		Kingdom.building(canvas,theme,landmark)
+		if theme==Place.SHRINE:
+			sprite(canvas,"halo"+str(1+int(time*7)%6),center+Vector2(-1,11),48+5*sin(time*3),Color(0.6,0.88,1,0.8))
 	for t in a.towers:
-		var pos=a.grid.center(t.cell)+Vector2(-20,23)
+		var pos=a.motion.center(t.cell)+Vector2(-38 if theme==0 else 0,23)
 		canvas.draw_rect(Rect2(pos,Vector2(40,4)),canvas.INK)
 		canvas.draw_rect(Rect2(pos,Vector2(40*(1-clampf(t.cooldown/a.RELOAD,0,1)),3)),canvas.GOLD)
-	if hover!=null:
-		canvas.draw_set_transform(a.grid.center(hover))
-		canvas.draw_colored_polygon(a.grid.polygon,Color("fff3b337"))
-		canvas.draw_polyline(a.grid.outline,canvas.GOLD,1.5)
-		canvas.draw_set_transform(Vector2.ZERO)

@@ -3,8 +3,8 @@ const Fields = preload("res://src/Combate/interface/campos.gd")
 var show_fields=false
 var badges=preload("res://src/Combate/interface/marcadores.gd").new()
 const Formation = preload("res://src/Combate/modelo/formation.gd")
-const ROW_START = 96
-const ROW_HEIGHT = 41
+var division=preload("interface/divisao.gd").new()
+var mini_map=preload("interface/minimapa.gd").new()
 var previous=[[],[]]
 var minimum=T.empty_counts()
 var profile=-1
@@ -27,7 +27,7 @@ signal intent(action: Dictionary)
 signal ui_clicked
 
 func attach(model, side: int, read_only: bool):
-	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	linked = true
 	game = model
 	team = side
@@ -39,7 +39,7 @@ var visual_time=0.0
 
 func start():
 	visuals.fields.clear()
-	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	show_fields=false
 	previous=[[],[]]
 	game=Game.new()
@@ -51,6 +51,7 @@ func start():
 	reset_ui()
 
 func reset_ui():
+	division.reset()
 	forming=false
 	origin=-1
 	chosen=null
@@ -73,6 +74,8 @@ func _process(dt):
 		if source>=0:
 			selection=selection.filter(func(u): return u.hp>0 and u in game.sites[source].arena.units)
 			if origin>=0 and selection.is_empty(): origin=-1
+		if chosen and field>=0:
+			selection=selection.filter(func(u): return u in chosen.units)
 		if field>=0 and is_visible_in_tree():
 			visuals.update(game.sites[field],dt*speed)
 		elif visuals.arena: visuals.clear()
@@ -96,7 +99,10 @@ func close():
 	else: chosen=null
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT: show_fields=false
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		show_fields=false
+		division.held=-1
+		drag=null
 
 func select_slot(slot,merge):
 	if observer or origin>=0: return
@@ -146,13 +152,21 @@ func _input(event):
 	if event is InputEventKey and game and game.winner<0 and shortcut(event):
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventMouse and chosen and not observer and not show_fields and game and game.winner<0 and division.handle(event,chosen):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton:
 		if show_fields and game and game.winner<0:
 			if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 				if Fields.click(self,event.position): ui_clicked.emit()
 			get_viewport().set_input_as_handled()
 			return
-		if event.pressed and draft and game and game.winner<0 and not observer:
+		if game and game.winner<0 and field>=0 and mini_map.click(self,event):
+			ui_clicked.emit()
+			drag=null
+			get_viewport().set_input_as_handled()
+			return
+		if event.pressed and game and game.winner<0 and not observer:
 			if picker.click(self,event.position,event.button_index):
 				ui_clicked.emit()
 				get_viewport().set_input_as_handled()
@@ -163,6 +177,9 @@ func _input(event):
 				if not item[0].has_point(event.position): continue
 				# As ações de seleção e de marcha são independentes.
 				var action=1 if event.button_index==MOUSE_BUTTON_LEFT else 2
+				if action==2 and event.ctrl_pressed and item.size()>3:
+					divide(item[3])
+					return
 				if action<item.size() and item[action].is_valid():
 					ui_clicked.emit()
 					item[action].call()
@@ -171,17 +188,56 @@ func _input(event):
 		if field>=0 and game and game.winner<0 and (event.position.x<1090 or not event.pressed):
 			var arena = game.sites[field].arena
 			if event.button_index == MOUSE_BUTTON_RIGHT:
-				if not event.pressed or observer or not selection or game.sites[field].locked > 0: return
-				var cell = order_cell(arena, event.position)
-				if cell == null: return
-				visuals.feedback(cell)
+				if not event.pressed or observer: return
+				if event.ctrl_pressed:
+					var unit=under_cursor(arena,event.position)
+					var group=group_for(unit)
+					if group: divide(group)
+					return
+				if not selection or game.sites[field].locked > 0: return
+				var target=under_cursor(arena,event.position)
+				if target and target.team==team: target=null
+				var point=target.location if target else event.position
+				if not arena.motion.valid(point): return
+				visuals.feedback(point)
 				if linked:
 					var ids = selection.map(func(u): return u.net_id)
-					intent.emit({op="order", site=field, ids=ids, cell=cell})
+					intent.emit({op="order",site=field,ids=ids,point=point,target=target.net_id if target else 0})
 				else:
-					arena.order(selection, cell)
+					arena.order(selection,point,target)
 			else:
+				var was_selecting=drag!=null
 				command(event,arena,team)
+				if not event.pressed and event.button_index==MOUSE_BUTTON_LEFT and was_selecting:
+					chosen=group_for(selection.front()) if selection else null
+					if chosen and not selection.all(func(u): return u in chosen.units): chosen=null
+
+func group_for(unit):
+	if not unit or observer: return null
+	for g in game.mine(team):
+		if g.at==field and unit in g.units: return g
+	return null
+
+func divide(g):
+	if observer or g not in game.groups or g.team!=team or g.at<0: return
+	chosen=g
+	selection=g.units.duplicate() if field==g.at else []
+	var ids=division.picked(g)
+	if ids.is_empty() or ids.size()>=g.units.size() or game.mine(team).size()>=game.sides[team].limit(): return
+	if linked: intent.emit({op="split",site=g.at,group=g.id,ids=ids})
+	else: game.split(team,g.id,g.at,ids)
+	division.reset()
+	if field==g.at: selection=g.units.duplicate()
+
+func transfer(source,id,ids):
+	if linked: intent.emit({op="dispatch",origin=source,site=id,ids=ids})
+	elif not game.dispatch(team,source,id,ids):
+		game.news="Sem vaga para dividir o batalhão. Junte dois batalhões primeiro."
+		return
+	if origin>=0: reset_ui()
+	else:
+		chosen=null
+		selection=[]
 
 func menu():
 	draw_texture_rect(preload("res://art/sala.png"),Rect2(0,0,1440,900),false)
@@ -220,11 +276,7 @@ func send_to(id):
 			watch(id)
 			return
 		var ids=selection.map(func(u): return u.net_id)
-		if linked: intent.emit({op="dispatch",origin=origin,site=id,ids=ids})
-		elif not game.dispatch(team,origin,id,ids):
-			game.news="Sem vaga para dividir o batalhão. Junte dois batalhões primeiro."
-			return
-		reset_ui()
+		transfer(origin,id,ids)
 	elif chosen:
 		if linked: intent.emit({op="send",group=chosen.id,site=id})
 		else: game.send(chosen,id)
@@ -233,7 +285,7 @@ func send_to(id):
 const Kingdom=preload("res://src/Combate/interface/reino.gd")
 
 func world():
-	draw_texture(Kingdom.VALLEY,Vector2.ZERO)
+	draw_texture_rect(Kingdom.VALLEY,Rect2(0,0,1090,900),false)
 	for g in game.groups:
 		if g.at>=0: continue
 		draw_dashed_line(g.pos,Game.POS[g.dest],TEAM[g.team],2,7)
@@ -275,13 +327,18 @@ func toggle(g):
 		if g.at >= 0: watch(g.at)
 		return
 	if field>=0 and g.at==field:
+		chosen=g
 		selection=g.units.duplicate()
 	else:
-		field=-1
+		selection=[]
 		chosen=null if chosen==g else g
 
 func change(k,n,index:=-1):
-	if not draft or observer: return
+	if observer: return
+	if not draft:
+		if n!=1 or game.sides[team].stock[k]<=0 or formation_capacity()<=0: return
+		clear_draft()
+		draft=minimum.duplicate()
 	if n==1:
 		if picker.selected.size()>=formation_capacity() or draft[k]>=game.sides[team].stock[k]: return
 		picker.selected.append(k)
@@ -293,23 +350,25 @@ func change(k,n,index:=-1):
 	draft[k]+=n
 	minimum[k]=draft[k]
 	profile=-1
+	if picker.selected.is_empty(): draft=[]
 
 func clear_draft():
-	field = -1
 	origin = -1
 	chosen = null
 	selection.clear()
 	drag = null
 	profile=-1
 	minimum.fill(0)
-	draft=minimum.duplicate()
+	draft=[]
 
 func formation_capacity():
 	return mini(Game.CAPACITY,Game.MAX_UNITS-game.strength(team))
 
 func compose(index):
+	if not draft: clear_draft()
 	profile=index
 	draft=Formation.fill(index,minimum,game.sides[team].stock,formation_capacity())
+	if picker.selected.is_empty(): draft=[]
 
 func repeat_group():
 	clear_draft()
@@ -319,6 +378,7 @@ func repeat_group():
 		counts[k]=mini(counts[k],space)
 		space-=counts[k]
 	draft=counts
+	if picker.selected.is_empty(): draft=[]
 
 func formation_available(group_count: int) -> bool:
 	return group_count < game.sides[team].limit() and formation_capacity() > 0
@@ -328,41 +388,19 @@ func can_form() -> bool:
 
 func confirm_formation(counts: Array):
 	previous[team] = counts.duplicate()
-	reset_ui()
+	forming=false
+	clear_draft()
 
 func sidebar():
 	var side=game.sides[team]
-	var groups=game.mine(team)
-	groups.sort_custom(func(a,b): return a.slot<b.slot)
 	box(Hud.X,0,Hud.WIDTH,900,INK,0)
 	label(1116,36,"COMBATE",21,TEAM[team])
 	label(1346,36,["Sul","Norte"][team],17,DIM)
 	draw_line(Vector2(1116,54),Vector2(1414,54),Color("8e774e"))
 	label(1116,82,"RESERVA",16,GOLD)
-	if not linked:
-		label(1350,82,"+ %ds" % ceil(side.countdown),16,GOLD)
-		box(1116,88,298*(1-side.countdown/Game.Economy.Sim.INTERVAL),3,GOLD,1)
-	var available=formation_available(groups.size())
-	if draft:
-		picker.draw(self,side.stock,available)
-		return
-	for k in T.COUNT:
-		var y=ROW_START+k*ROW_HEIGHT
-		soldier_icon(k,Vector2(1125,y+16),46)
-		label(1147,y+21,T.definition(k).title,12 if T.definition(k).title.length()>15 else 14)
-		label(1264,y+21,"×%d" % side.stock[k],14,DIM)
-	if observer: label(1116,545,"Somente observação",17,GOLD)
-	elif origin>=0: label(1116,545,"Clique direito no destino",17,GOLD)
-	elif field>=0 and selection:
-		button(1116,525,296,45,"Enviar seleção (%d) →" % selection.size(),choose_destination,true)
-	else: button(1116,525,296,45,"+   Novo batalhão" if available else "Limite atingido",clear_draft,true,available)
-	label(1116,599,"BATALHÕES    %d / %d" % [groups.size(),side.limit()],16)
-	if side.extra>0: label(1350,599,"%ds" % ceil(side.extra),16,GOLD)
-	for g in groups: badges.row(self,g)
-	if chosen:
-		button(1116,837,296,42,"Defender Castelo · clique direito",Callable(),false,true,send_to.bind(team))
-	elif origin>=0: button(1116,837,296,42,"Cancelar envio   ·   Esc",close,true)
-	elif field>=0: button(1116,837,296,42,"Voltar ao mapa   ·   Esc",close,true)
+	if not linked: label(1350,82,"+ %ds" % ceil(side.countdown),16,GOLD)
+	picker.draw(self,side.stock,formation_available(game.mine(team).size()))
+	if chosen and not observer: division.draw(self,chosen)
 
 func _draw():
 	badges.begin()
@@ -374,6 +412,7 @@ func _draw():
 	else:
 		draw_rect(Rect2(0,0,1440,900),INK)
 		tactics(game.sites[field].arena,team)
+		mini_map.draw(self)
 		if field<2:
 			box(367,63,348,28,INK,5)
 			label(374,82,"Muralha",15,GOLD)

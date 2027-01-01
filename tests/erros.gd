@@ -69,5 +69,7 @@ func run():
 	assert("[FEUDO-103]" in popup.report_text and "build_house" in popup.report_text)
 	popup.dismiss()
 	estate.free()
+	var click_player=root.get_node("AudioUI").player
+	if click_player.playing: await click_player.finished
 	print("ERROS OK")
 	quit()

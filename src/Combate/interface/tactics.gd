@@ -10,21 +10,17 @@ func _exit_tree():
 	visuals.pending.clear()
 
 func cell_at(arena,pos):
-	return arena.grid.cell_at(pos)
+	return arena.motion.sample(pos) if arena.motion.valid(pos) else null
 
 func under_cursor(arena,pos):
 	var nearest=null
-	var best=arena.grid.height*0.5
+	var best=arena.Motion.SCALE*0.5
 	for u in arena.units:
 		var d=u.pos.distance_to(pos)
 		if d<best:
 			nearest=u
 			best=d
 	return nearest
-
-func order_cell(arena,pos):
-	var unit=under_cursor(arena,pos)
-	return unit.cell if unit else cell_at(arena,pos)
 
 func command(event,arena,team):
 	if event.button_index==MOUSE_BUTTON_LEFT:

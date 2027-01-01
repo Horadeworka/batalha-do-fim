@@ -11,3 +11,9 @@
 Rode [visual.gd](../../../tests/visual.gd). Confira também em F5 animação de marcha, ataque, cura, morte e troca de campo. Uma execução sem janela não permite julgar sobreposição ou legibilidade.
 
 **Decisão relacionada** — [Medição de custo e reutilização de efeitos](../../../padroes/OTIMIZACAO.md).
+
+### Cenários do reino e da batalha
+
+[reino.gd](../interface/reino.gd) recorta os dois castelos, as muralhas e os seis locais. A mesma arte aparece no mapa, no minimapa e na lista. [campo.gd](campo.gd) combina pradaria ou serra com os tons de defesa da arena e posiciona a estrada conforme o lado do portão. O cenário não altera alcance, passagem ou posição das tropas.
+
+Use mipmaps nas texturas do mapa para preservar a leitura nas miniaturas. Ao trocar uma folha de sprites, ajuste os retângulos de origem e rode [visual.gd](../../../tests/visual.gd) e [cerco.gd](../../../tests/cerco.gd). Verifique as duas muralhas e se o minimapa deixa o marco visível.

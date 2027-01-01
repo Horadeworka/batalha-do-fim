@@ -68,9 +68,9 @@ func request(key):
 	var path="res://art/batalha/%s.png"%key
 	if ResourceLoader.load_threaded_request(path)==OK: pending[key]=path
 
-func feedback(cell):
-	order=cell
-	until=clock+0.65
+func feedback(point: Vector2):
+	order=point
+	until=clock+0.18
 
 func update(site,dt:float):
 	var a=site.arena
@@ -96,7 +96,7 @@ func update(site,dt:float):
 	for u:T.Unit in a.units:
 		if not actors.has(u):
 			request(u.kind)
-			u.pos=a.grid.center(u.cell)
+			u.pos=u.location
 			var actor:=Actor.new(u,rng.randf()*10)
 			active.append(actor)
 			actors[u]=actor
@@ -109,10 +109,10 @@ func update(site,dt:float):
 		var source=by_id.get(e[Event.SOURCE])
 		var target=by_id.get(e[Event.TARGET]) if e[Event.TARGET]!=0 else null
 		var animation = C.CLASSES[source.unit.definition.id if source else "bowman"]
-		var start=source.pos if source else a.grid.center(e[Event.ORIGIN])
-		var end=target.pos if target else a.grid.center(e[Event.DESTINATION])
+		var start=source.pos if source else e[Event.ORIGIN]
+		var end=target.pos if target else e[Event.DESTINATION]
 		var action=State.ATTACK_MELEE
-		if animation.style=="bow" or (animation.style=="spear" and a.Grid.distance(e[Event.ORIGIN],e[Event.DESTINATION])>1): action=State.ATTACK_RANGED
+		if animation.style=="bow" or (animation.style=="spear" and start.distance_to(end)>a.Motion.SCALE): action=State.ATTACK_RANGED
 		if animation.style=="magic": action=State.HEAL if e[Event.HEAL] else State.CAST
 		var travel=clampf(start.distance_to(end)/420.0,0.18,0.57)
 		var duration=animation.duration
@@ -165,6 +165,7 @@ func update(site,dt:float):
 		if clock>=s.impact: s.hp=lerpf(s.hp,s.life,1-exp(-dt*13))
 		if s.died>=0 and clock>=s.died: s.state=State.DEATH
 		elif not s.heal and clock>=s.impact and clock-s.impact<0.14: s.state=State.HIT
+		elif s.unit.marching and clock-s.attack>0.1: s.state=State.MOVE
 		elif clock-s.attack<s.duration: s.state=s.action
 		elif not s.heal and clock>=s.impact and clock-s.impact<0.32: s.state=State.DEFEND
 		else: s.state=State.MOVE if s.unit.marching else State.IDLE
@@ -242,9 +243,9 @@ func draw(c,hover):
 			if u in c.selection or mouse==u:
 				ellipse(c,feet,21,c.GOLD if u in c.selection else Color.WHITE)
 			if u in c.selection and u.goal!=null:
-				ellipse(c,arena.grid.center(u.goal),13,c.GOLD)
+				ellipse(c,u.goal,13,c.GOLD)
 			if u in c.selection and u.target: ellipse(c,u.target.pos,22,Color.ORANGE_RED)
-	for s in active: soldier(c,s)
+	for s in active: soldier(c,s,mouse)
 	for shot in shots: projectile(c,shot)
 	for hit in strikes:
 		var t=(clock-hit.time)/0.36
@@ -254,16 +255,19 @@ func draw(c,hover):
 			var offset=Vector2.from_angle(j*2.4)*t*26+Vector2(0,22*t*t)
 			c.draw_rect(Rect2(hit.point+offset,Vector2(3,3)),Color(1,0.8,0.38,1-t))
 	if order!=null and clock<until:
-		ellipse(c,arena.grid.center(order),12+20*(until-clock),Color(c.GOLD,(until-clock)/0.65))
+		var center=order
+		for i in 4:
+			var dir=Vector2.from_angle(PI*0.5*i+PI*0.25)
+			c.draw_line(center+dir*5,center+dir*14,Color(c.GOLD,(until-clock)/0.18),2,true)
 
-func soldier(c:CanvasItem,s:Actor):
+func soldier(c:CanvasItem,s:Actor,mouse):
 	var u:=s.unit
 	var p:=s.pos+s.advance
 	var elapsed:=clock-s.attack
 	var t:=elapsed/s.duration
 	var flip=-1 if u.facing_left else 1
 	var rotation=0.0
-	var color=Color.WHITE
+	var color=Color("fff4df") if u.team==1 else Color("e6faff")
 	var dead=s.state==State.DEATH
 	if s.state==State.IDLE:
 		p.y+=sin(clock*3+s.phase)*0.75
@@ -271,7 +275,7 @@ func soldier(c:CanvasItem,s:Actor):
 		for i in (1 if active.size()>140 else 3):
 			var f=fmod(u.stride/TAU+i/3.0,1.0)
 			c.draw_circle(p+Vector2(i*4-4,15)-s.move.normalized()*f*12,1+f*2,Color(0.84,0.73,0.5,(1-f)*0.43))
-	if t<1 and not dead:
+	if t<1 and not dead and s.state!=State.MOVE:
 		if abs(s.dir.x)>1: flip=sign(s.dir.x)
 		if s.action in [State.CAST,State.HEAL] and t<0.6:
 			var glow=Color.GREEN_YELLOW if s.action==State.HEAL else Color.ORANGE
@@ -286,7 +290,7 @@ func soldier(c:CanvasItem,s:Actor):
 	if not s.heal and impact>=0 and impact<0.18:
 		p+=s.from_dir*5*sin(impact*PI/0.18)
 		color=Color(1.8,1.45,1.35)
-	var anchor:=p.round()
+	var anchor:=p
 	if rotation!=0:
 		c.draw_set_transform(anchor,rotation)
 		anchor=Vector2.ZERO
@@ -303,7 +307,7 @@ func soldier(c:CanvasItem,s:Actor):
 		for j in (4 if active.size()>140 else 7):
 			var point=p+Vector2.from_angle(j*2.4)*f*21-Vector2(0,24*f if s.heal else 12*f*(1-f))
 			c.draw_circle(point,1.6,Color(Color.GREEN_YELLOW if s.heal else Color.GOLD,1-f))
-	if not dead:
+	if not dead and (u in c.selection or s.hp<u.definition.health or u==mouse):
 		var bar=(s.pos+s.advance).round()-Vector2(13,23)
 		c.draw_rect(Rect2(bar,Vector2(26,5)),Color("191817"))
 		c.draw_rect(Rect2(bar+Vector2.ONE,Vector2(24*s.hp/u.definition.health,3)),c.TEAM[u.team])

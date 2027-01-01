@@ -9,6 +9,8 @@ func run():
 	await scene_changed
 	var ui=current_scene
 	var s=ui.session
+	s.lan.port=39430
+	s.port=39431
 	s.changed.connect(func(): print(s.room.phase," ",s.room.players.size()," ",s.notice))
 	if "client" in OS.get_cmdline_user_args():
 		s.problem.connect(func(_error_id, subject, _reason, details):

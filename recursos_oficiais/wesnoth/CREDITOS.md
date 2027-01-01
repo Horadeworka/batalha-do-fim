@@ -46,3 +46,14 @@ Tiles de The Battle for Wesnoth sob GNU GPL v2 ou posterior. Os caminhos de orig
 - feudo/oak-leaning.png — unknown, GNU GPL v2+. Origem em assets/data/core/images/scenery/oak-leaning.png.
 - feudo/flowers-mixed.png — J.W. Bjerk(Eleazar), GNU GPL v2+. Origem em assets/data/core/images/terrain/embellishments/flowers-mixed.png.
 - feudo/pine-tile.png — Richard Kettering(Jetrel), GNU GPL v2+. Origem em assets/data/core/images/terrain/forest/pine-tile.png.
+
+## Curandeiro e guardião
+
+Originais de The Battle for Wesnoth sob GNU GPL v2 ou posterior, conforme `assets/copyrights.csv`.
+
+- `tropas/white-mage.png` — Richard Kettering (Jetrel) e doofus-01. Origem em `assets/data/core/images/units/human-magi/white-mage.png`.
+- `tropas/shocktrooper.png` — Marcus Rosén (sleepwalker) e doofus-01. Origem em `assets/data/core/images/units/human-loyalists/shocktrooper.png`.
+
+## Referências visuais dos mapas
+
+As pinturas de art/reino (vale_pintado.png, fortificacoes.png, locais.png) e art/batalha (pradaria.png, serra.png) foram produzidas com geração de imagem a partir do acervo local. As referências incluem as composições de tools/reino.py, a grama terrain/grass/green.png e a floresta terrain/forest/mixed-summer.png de The Battle for Wesnoth. As origens dos sprites usados no gerador constam de assets/copyrights.csv.

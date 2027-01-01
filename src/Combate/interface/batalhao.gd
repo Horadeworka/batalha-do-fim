@@ -20,7 +20,7 @@ func member_cell(i: int) -> Rect2:
 
 func click(view, pos: Vector2, mouse: int) -> bool:
 	if mouse not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]: return false
-	for k in view.draft.size():
+	for k in view.T.COUNT:
 		if reserve_cell(k).has_point(pos):
 			view.change(k,1 if mouse==MOUSE_BUTTON_LEFT else -1)
 			return true
@@ -43,9 +43,9 @@ func draw(view, stock: Array, available: bool):
 	var total=selected.size()
 	var capacity=view.formation_capacity()
 	var hint="Esquerdo adiciona   ·   Direito remove"
-	for k in view.draft.size():
+	for k in view.T.COUNT:
 		var cell=reserve_cell(k)
-		var left=maxi(stock[k]-view.draft[k],0)
+		var left=maxi(stock[k]-(view.draft[k] if view.draft else 0),0)
 		var hover=cell.has_point(pointer)
 		var icon=view.T.definition(k).sprite
 		if hover: hint=view.T.definition(k).title+"   ·   "+str(left)+" na reserva"
@@ -72,13 +72,26 @@ func draw(view, stock: Array, available: bool):
 		view.soldier_icon(selected[i],cell.get_center(),55)
 	view.label(LEFT,285,hint,15,Hud.DIM,WIDTH)
 	view.draw_line(Vector2(LEFT,666),Vector2(LEFT+WIDTH,666),Hud.BUTTON)
-	view.label(LEFT,691,"FORMAÇÃO",16,Hud.GOLD)
+	if view.observer:
+		view.label(LEFT,819,"Somente observação",16,Hud.GOLD,WIDTH)
+		view.button(LEFT,837,WIDTH,42,"Voltar ao mapa   ·   Esc",view.close,false,view.field>=0)
+		return
+	view.label(LEFT,691,"PREENCHIMENTO RÁPIDO",16,Hud.GOLD)
 	for i in view.Formation.Catalog.formations.size():
-		view.button(LEFT+i*106,703,102,37,view.Formation.Catalog.formations[i].title,view.compose.bind(i),view.profile==i)
+		view.button(LEFT+i*106,703,102,37,view.Formation.Catalog.formations[i].title,view.compose.bind(i),view.draft.size()>0 and view.profile==i)
 	view.button(LEFT,748,208,37,"Repetir último",view.repeat_group,false,not view.previous[view.team].is_empty())
 	view.button(LEFT+212,748,102,37,"Limpar",view.clear_draft,false,total>0)
 	var status = "Clique direito no destino" if total else "Escolha suas tropas"
 	if not available: status = "Limite atingido"
+	if view.origin>=0 or view.chosen: status="Clique direito no destino"
+	if view.field>=0 and (view.selection or (total and available)): status="Clique no minimapa para enviar"
 	if view.forming: status = "Aguardando confirmação…"
 	view.label(LEFT,819,status,16,Hud.GOLD,WIDTH)
-	view.button(LEFT,837,WIDTH,42,"Cancelar   ·   Esc",view.close,false,not view.forming)
+	if total:
+		view.button(LEFT,837,WIDTH,42,"Cancelar   ·   Esc",view.close,false,not view.forming)
+	elif view.field>=0 and view.selection:
+		view.button(LEFT,837,WIDTH,42,"Enviar seleção (%d) →"%view.selection.size(),view.choose_destination)
+	elif view.field>=0:
+		view.button(LEFT,837,WIDTH,42,"Voltar ao mapa   ·   Esc",view.close)
+	else:
+		view.button(LEFT,837,WIDTH,42,"Cancelar   ·   Esc",view.close,false,not view.forming and (total>0 or view.origin>=0 or view.chosen!=null))
