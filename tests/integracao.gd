@@ -58,6 +58,8 @@ func run():
 	assert(not game.receive(4,game.token,game.epoch,formation))
 	assert(f.barracks_queue.enqueue("spearman")=="")
 	f.barracks_queue.advance(1.0)
+	assert(f.wood.set_manual(f.worksites,Vector2i(2,2)))
+	assert(f.wood.set_manual(f.worksites,Vector2i(6,3)))
 	f.assign_idle(0,3)
 	f.dispatch()
 	for i in 180: f._process(0.1)

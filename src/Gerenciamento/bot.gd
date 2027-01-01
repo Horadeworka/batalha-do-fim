@@ -3,6 +3,8 @@ static var Rules = preload("res://src/balanceamento/catalogo.tres").bots
 
 static func manage(view):
 	# Prioriza comida e ferro para sustentar a produção de lanceiros.
+	if view.wood.manual_cut == view.wood.NONE: view.wood.set_manual(view.worksites,Vector2i(2,2))
+	if view.wood.manual_saw == view.wood.NONE: view.wood.set_manual(view.worksites,Vector2i(6,3))
 	var priorities=Rules.WORKER_PRIORITIES
 	var assigned := 0
 	for unit in view.units:

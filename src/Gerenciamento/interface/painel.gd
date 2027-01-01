@@ -67,6 +67,12 @@ func build_ui() -> void:
 	details=make_label(Vector2(Hud.LEFT,652),17)
 	details.add_theme_constant_override("line_spacing",10)
 	make_button("Enviar",837,feudo.dispatch,true)
+	var main_panel := Control.new()
+	main_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var main_controls := get_children()
+	add_child(main_panel)
+	for control in main_controls: control.reparent(main_panel, false)
+	gathering.visibility_changed.connect(func(): main_panel.visible = not gathering.visible)
 	add_child(academy)
 	academy.setup(feudo.studies)
 	add_child(barracks)
@@ -131,7 +137,7 @@ func update_ui() -> void:
 	status.visible=not in_window or feudo.message!=feudo.DEFAULT_MESSAGE
 	help.text="Esc para fechar   •   Use o painel à direita para trocar de construção" if in_window else "Clique esquerdo para selecionar   •   Clique direito para mover ou coletar"
 	for window in [work_post, barracks, academy, gathering, market_window]:
-		if window.visible:
+		if window.is_visible_in_tree():
 			window.refresh()
 
 func queue_status(model: TrainingWindow.Production) -> String:

@@ -102,7 +102,7 @@ func validate() -> String:
 	for building in buildings:
 		if sites.get(building.partner_id)!=building.source: return "Parceiro inválido em "+building.id
 	for source in SOURCES:
-		if feudo.RATES.get(source,-1)<0 or sites.values().count(source)!=5:
+		if feudo.RATES.get(source,-1)<0 or sites.values().count(source)<5:
 			return "Taxa ou construções inválidas em "+source
 	return validate_dependencies()
 

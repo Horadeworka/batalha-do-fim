@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/madeira/refilamento.png" id="icon"]
+
+[resource]
+resource_name = "Refilamento e destopamento"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "refilamento"
+source = "Madeira"
+titulo = "Refilamento e destopamento"
+especialidade = "Serrador"
+terrain = "G"
+bonus = 0.35
+partner_id = "serra-longitudinal"
+bonus_por_aldeao = 1.0
+bonus_especializacao = 1.0
+vagas = 2
+madeira = 32
+ferro = 6
+pedra = 8
+comida = 0

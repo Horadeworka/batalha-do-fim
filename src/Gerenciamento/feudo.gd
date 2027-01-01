@@ -251,8 +251,8 @@ func command(pos: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
-	hud.update_ui()
-	map.queue_redraw()
+	if hud.visible and not simulation_only: hud.update_ui()
+	if not simulation_only and not hud.gathering.visible: map.queue_redraw()
 
 func advance(delta: float) -> void:
 	clock_time += delta
@@ -278,7 +278,9 @@ func update_unit(unit: Dictionary, delta: float) -> void:
 	var speed: float = unit.definition.movement_speed(grid.height)
 	if unit.soldier:
 		speed *= studies.march_factor
+	var entering: bool = unit.cell != null and unit.source >= 0
 	grid.walk(unit,speed*delta)
+	if entering and unit.cell == null: unit.collection_arrival = clock_time
 	if unit.source < 0 or unit.cell!=null:
 		return
 	if sources[unit.source].kind == Settings.ResourceKind.WOOD:
@@ -386,8 +388,8 @@ func assign_worksite(source_id: int, tile: Vector2i) -> void:
 			if sources[source_id].kind == Settings.ResourceKind.WOOD:
 				var index := worksites.options(source_id).find(worksites.definition_at(source_id, tile))
 				if index == wood.POST: unit.wood_role = 0
-				elif index == wood.MILL: unit.wood_role = 2
-				elif index == 1: unit.wood_role = 1
+				elif wood.is_mill(worksites.definition_at(source_id,tile)): unit.wood_role = 2
+				elif worksites.definition_at(source_id,tile).id == "esteira": unit.wood_role = 1
 			unit.specialized = false
 			unit.gathered = 0
 			unit.carry = 0.0
