@@ -9,18 +9,18 @@ fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-if ! branch=$(git symbolic-ref --quiet --short HEAD); then
-  printf 'Selecione uma branch antes de executar o script.\n' >&2
-  exit 1
-fi
+source tools/git-sync.sh
+iniciar
 
 git add --all
-
-alteracoes=$(git diff --cached --name-only)
-if [[ -z $alteracoes ]]; then
-  printf 'Sem alterações para commit. Enviando a branch %s.\n' "$branch"
+git diff --cached --check || falhar "Revise os marcadores de conflito ou espaços indicados antes do commit."
+if git diff --cached --quiet; then
+  printf 'Sem alterações para commit. Verificando a branch %s.\n' "$branch"
 else
   git commit -m "$mensagem"
 fi
 
-git push --set-upstream origin "refs/heads/$branch:refs/heads/$branch"
+sincronizar push
+validar_projeto
+exigir_limpo
+git push --set-upstream origin "$ref:$ref"

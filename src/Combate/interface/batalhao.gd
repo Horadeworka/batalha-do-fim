@@ -77,5 +77,8 @@ func draw(view, stock: Array, available: bool):
 		view.button(LEFT+i*106,703,102,37,view.Formation.Catalog.formations[i].title,view.compose.bind(i),view.profile==i)
 	view.button(LEFT,748,208,37,"Repetir último",view.repeat_group,false,not view.previous[view.team].is_empty())
 	view.button(LEFT+212,748,102,37,"Limpar",view.clear_draft,false,total>0)
-	view.button(LEFT,825,208,50,"Formar batalhão" if available else "Limite atingido",view.create_group,true,total>0 and available)
-	view.button(LEFT+212,825,102,50,"Cancelar",view.close)
+	var status = "Clique direito no destino" if total else "Escolha suas tropas"
+	if not available: status = "Limite atingido"
+	if view.forming: status = "Aguardando confirmação…"
+	view.label(LEFT,819,status,16,Hud.GOLD,WIDTH)
+	view.button(LEFT,837,WIDTH,42,"Cancelar   ·   Esc",view.close,false,not view.forming)

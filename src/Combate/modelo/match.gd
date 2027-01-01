@@ -64,7 +64,12 @@ func strength(team):
 	for g in mine(team): n+=g.units.size()
 	return n
 
-func form(team,counts):
+func valid_destination(id) -> bool:
+	return id is int and id >= 0 and id < sites.size()
+
+func form(team, counts, destination = null):
+	if destination == null: destination = team
+	if not valid_destination(destination): return
 	var side = sides[team]
 	if mine(team).size()>=side.limit() or counts.size()!=T.COUNT: return
 	var total = 0
@@ -73,7 +78,10 @@ func form(team,counts):
 		total+=counts[k]
 	if total<1 or total>CAPACITY or strength(team)+total>MAX_UNITS: return
 	serial+=1
-	var g = {id=serial,slot=free_slot(team),team=team,units=[],pos=POS[team],dest=team,at=team,follow=0}
+	var g = {
+		id=serial, slot=free_slot(team), team=team, units=[], pos=POS[team],
+		dest=destination, at=team if destination==team else -1, follow=0
+	}
 	for k in T.COUNT:
 		side.stock[k]-=counts[k]
 		for n in counts[k]:
@@ -81,7 +89,7 @@ func form(team,counts):
 			u.net_id = u.get_instance_id()
 			g.units.append(u)
 	groups.append(g)
-	sites[team].arena.enter(g.units)
+	if g.at == team: sites[team].arena.enter(g.units)
 	return g
 
 func find_group(team,id):
@@ -90,7 +98,7 @@ func find_group(team,id):
 	return null
 
 func send(g,id):
-	if id<0 or id>=sites.size() or sites[id].locked>0: return false
+	if not valid_destination(id): return false
 	g.follow=0
 	if g.dest==id: return true
 	if g.at>=0: sites[g.at].arena.leave(g.units)
@@ -119,7 +127,7 @@ func join_groups(team,source_id,target_id):
 
 # Valida toda a seleção antes de retirar qualquer unidade da arena.
 func dispatch(team,origin,id,ids):
-	if origin<0 or origin>=sites.size() or origin==id or id<0 or id>=sites.size() or sites[id].locked>0: return false
+	if not valid_destination(origin) or origin==id or not valid_destination(id): return false
 	if ids.is_empty() or ids.size()>MAX_UNITS: return false
 	var here=mine(team).filter(func(g): return g.at==origin)
 	var moving=[]
@@ -175,7 +183,6 @@ func reward(id,team,local):
 func resolve(id,dt):
 	var site = sites[id]
 	if site.locked>0:
-		if not site.arena.units.is_empty(): site.arena.tick(dt*COMBAT_RATE,false)
 		site.locked-=dt
 		if site.locked<=0.00001:
 			site.locked=0.0
@@ -219,8 +226,10 @@ func resolve(id,dt):
 		site.progress=0
 		site.locked=RESET_SECONDS
 		reward(id,team,local)
-		for g in groups:
-			if g.at<0 and g.dest==id: send(g,g.team)
+		# As marchas continuam. Só as ações dentro da arena param até o próximo evento.
+		for unit in site.arena.units:
+			unit.goal = null
+			unit.target = null
 
 func tick(dt):
 	if winner>=0: return

@@ -14,6 +14,7 @@ var chosen=null
 var origin=-1
 var field=-1
 var picker=preload("res://src/Combate/interface/batalhao.gd").new()
+var forming := false
 var draft=[]:
 	set(value):
 		draft=value
@@ -23,6 +24,7 @@ var speed=1
 var linked := false
 var observer := false
 signal intent(action: Dictionary)
+signal ui_clicked
 
 func attach(model, side: int, read_only: bool):
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -49,6 +51,7 @@ func start():
 	reset_ui()
 
 func reset_ui():
+	forming=false
 	origin=-1
 	chosen=null
 	field=-1
@@ -135,6 +138,10 @@ func shortcut(event):
 	return true
 
 func _input(event):
+	if forming:
+		if event is InputEventKey and event.keycode == KEY_TAB and not event.pressed:
+			show_fields = false
+		return
 	if linked and (not visible or game.winner >= 0): return
 	if event is InputEventKey and game and game.winner<0 and shortcut(event):
 		get_viewport().set_input_as_handled()
@@ -142,11 +149,12 @@ func _input(event):
 	if event is InputEventMouseButton:
 		if show_fields and game and game.winner<0:
 			if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
-				Fields.click(self,event.position)
+				if Fields.click(self,event.position): ui_clicked.emit()
 			get_viewport().set_input_as_handled()
 			return
 		if event.pressed and draft and game and game.winner<0 and not observer:
 			if picker.click(self,event.position,event.button_index):
+				ui_clicked.emit()
 				get_viewport().set_input_as_handled()
 				return
 		if event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
@@ -156,17 +164,22 @@ func _input(event):
 				# As ações de seleção e de marcha são independentes.
 				var action=1 if event.button_index==MOUSE_BUTTON_LEFT else 2
 				if action<item.size() and item[action].is_valid():
+					ui_clicked.emit()
 					item[action].call()
 					buttons.clear()
 				return
 		if field>=0 and game and game.winner<0 and (event.position.x<1090 or not event.pressed):
 			var arena = game.sites[field].arena
-			if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT and selection and not observer:
-				visuals.feedback(order_cell(arena,event.position))
-			if linked and event.button_index == MOUSE_BUTTON_RIGHT:
-				if event.pressed and not observer and selection:
+			if event.button_index == MOUSE_BUTTON_RIGHT:
+				if not event.pressed or observer or not selection or game.sites[field].locked > 0: return
+				var cell = order_cell(arena, event.position)
+				if cell == null: return
+				visuals.feedback(cell)
+				if linked:
 					var ids = selection.map(func(u): return u.net_id)
-					intent.emit({op="order",site=field,ids=ids,cell=order_cell(arena,event.position)})
+					intent.emit({op="order", site=field, ids=ids, cell=cell})
+				else:
+					arena.order(selection, cell)
 			else:
 				command(event,arena,team)
 
@@ -193,30 +206,29 @@ func choose_destination():
 	drag=null
 
 func send_to(id):
-	if observer or draft or not game or game.winner>=0: return
-	if not chosen and origin<0: return
-	visit(id)
-
-func visit(id):
-	if origin>=0 and not observer:
+	if observer or forming or not game or game.winner>=0 or not game.valid_destination(id): return
+	if draft:
+		if not can_form(): return
+		if linked:
+			forming = true
+			intent.emit({op="form", counts=draft.duplicate(), site=id})
+		elif game.form(team, draft, id):
+			confirm_formation(draft)
+		return
+	if origin>=0:
 		if id==origin:
 			watch(id)
 			return
-		if game.sites[id].locked>0: return
 		var ids=selection.map(func(u): return u.net_id)
 		if linked: intent.emit({op="dispatch",origin=origin,site=id,ids=ids})
 		elif not game.dispatch(team,origin,id,ids):
 			game.news="Sem vaga para dividir o batalhão. Junte dois batalhões primeiro."
 			return
 		reset_ui()
-	elif chosen and not observer:
-		if game.sites[id].locked>0: return
+	elif chosen:
 		if linked: intent.emit({op="send",group=chosen.id,site=id})
 		else: game.send(chosen,id)
 		chosen=null
-	else:
-		field=id
-		selection=[]
 
 const Kingdom=preload("res://src/Combate/interface/reino.gd")
 
@@ -237,11 +249,13 @@ func world():
 	box(0,834,1090,66,INK,0)
 	label(25,861,game.news,18,GOLD)
 	var hint="1–5  Selecionar batalhão    ·    Tab  Campos    ·    Q W E R A S  Observar    ·    D  Castelo inimigo"
-	if origin>=0: hint="Clique direito no destino para enviar %d unidades. Esc para cancelar." % selection.size()
+	if draft: hint="Clique direito no destino para formar e enviar. Escolha seu castelo para defender. Esc cancela."
+	elif origin>=0: hint="Clique direito no destino para enviar %d unidades. Esc para cancelar." % selection.size()
 	elif chosen: hint="%d unidades  •  Esquerdo para observar    ·    Direito para enviar ao campo ou reunir com outro batalhão" % badges.composition(chosen).total
 	label(25,886,hint,16,DIM)
 
 func watch(id):
+	if draft: return
 	drag=null
 	origin=-1
 	chosen=null
@@ -256,7 +270,7 @@ func rally(g):
 	chosen=g
 
 func toggle(g):
-	if origin>=0 or g not in game.groups: return
+	if draft or origin>=0 or g not in game.groups: return
 	if observer:
 		if g.at >= 0: watch(g.at)
 		return
@@ -281,6 +295,11 @@ func change(k,n,index:=-1):
 	profile=-1
 
 func clear_draft():
+	field = -1
+	origin = -1
+	chosen = null
+	selection.clear()
+	drag = null
 	profile=-1
 	minimum.fill(0)
 	draft=minimum.duplicate()
@@ -301,15 +320,15 @@ func repeat_group():
 		space-=counts[k]
 	draft=counts
 
-func create_group():
-	if linked:
-		if not observer: intent.emit({op="form",counts=draft.duplicate()})
-		return
-	chosen=game.form(team,draft)
-	if not chosen: return
-	previous[team]=draft.duplicate()
-	draft=[]
-	field=-1
+func formation_available(group_count: int) -> bool:
+	return group_count < game.sides[team].limit() and formation_capacity() > 0
+
+func can_form() -> bool:
+	return not forming and not picker.selected.is_empty() and formation_available(game.mine(team).size())
+
+func confirm_formation(counts: Array):
+	previous[team] = counts.duplicate()
+	reset_ui()
 
 func sidebar():
 	var side=game.sides[team]
@@ -323,7 +342,7 @@ func sidebar():
 	if not linked:
 		label(1350,82,"+ %ds" % ceil(side.countdown),16,GOLD)
 		box(1116,88,298*(1-side.countdown/Game.Economy.Sim.INTERVAL),3,GOLD,1)
-	var available=groups.size()<side.limit() and game.strength(team)<Game.MAX_UNITS
+	var available=formation_available(groups.size())
 	if draft:
 		picker.draw(self,side.stock,available)
 		return

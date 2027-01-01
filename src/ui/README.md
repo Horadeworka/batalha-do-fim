@@ -14,6 +14,8 @@
 
 [estilo.gd](estilo.gd) concentra a aparência e [hud.gd](hud.gd) apresenta o inventário comum. [partida.gd](partida.gd) nesta pasta desenha o relatório e emite intenções de alternância e saída. A [coordenação da partida](../partida/partida.gd) decide visibilidade, controle e pausa. O relatório aliado deve manter a batalha visível e em andamento.
 
+Veja [áudio da interface](AUDIO.md) para controles de volume e cliques de botões nativos ou desenhados.
+
 **Teste** em [menu.gd](../../tests/menu.gd) e F5. Repita ida e volta entre páginas. Verifique foco, sinais duplicados, rolagem, nick longo, atalhos e se o relatório oculto também oculta o inventário.
 
 **Decisão relacionada** — [Fases, observadores e sinais](../../padroes/DESIGN.md).

@@ -11,6 +11,10 @@
 | Combatente → host | `intent` → `_submit` → `receive` → `execute` | O host obtém a equipe do participante. A interface aguarda a confirmação. |
 | Host → cliente | `broadcast` → `consume` → `display` | O quadro de combate é separado do resumo econômico da equipe. |
 
+### Formação com destino
+
+A interface envia `form` com `counts` e `site` na mesma solicitação. O modelo valida o destino antes de criar o grupo ou descontar a reserva. O comando sem `site` continua formando no castelo aliado para os consumidores existentes. A confirmação atualiza a composição anterior e encerra a prévia. Uma recusa mantém a seleção para correção.
+
 ### Exemplo de repetição
 
 Se o host conhece três lanceiros enviados e chega um total de cinco, ele credita dois. A repetição de cinco credita zero. Um total menor deve ser rejeitado antes de qualquer crédito. Valide o conjunto completo antes de aplicar a primeira mudança.

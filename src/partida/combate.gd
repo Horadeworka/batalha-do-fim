@@ -65,13 +65,15 @@ func execute(team: int, cmd: Dictionary) -> bool:
 		if not counts is Array or counts.size()!=Game.T.COUNT: return false
 		for n in counts:
 			if not n is int or n<0 or n>Game.CAPACITY: return false
-		var group = model.form(team,counts)
+		var destination = cmd.get("site", team)
+		if not destination is int: return false
+		var group = model.form(team, counts, destination)
 		if not group: return false
 		return true
 	if cmd.get("op")=="merge" and cmd.get("group") is int and cmd.get("target") is int:
 		return model.join_groups(team,cmd.group,cmd.target)
 	var site = cmd.get("site")
-	if not site is int or site<0 or site>=model.sites.size(): return false
+	if not model.valid_destination(site): return false
 	if cmd.get("op")=="dispatch" and cmd.get("origin") is int and cmd.get("ids") is Array:
 		return model.dispatch(team,cmd.origin,site,cmd.ids)
 	if cmd.get("op") == "send" and cmd.get("group") is int:
@@ -79,6 +81,7 @@ func execute(team: int, cmd: Dictionary) -> bool:
 			if g.id == cmd.group:
 				return model.send(g,site)
 	if cmd.get("op") == "order" and cmd.get("cell") is Vector2i and cmd.get("ids") is Array:
+		if model.sites[site].locked > 0: return false
 		var arena = model.sites[site].arena
 		if cmd.ids.size()>Game.MAX_UNITS or not arena.terrain.has(cmd.cell): return false
 		var selected = arena.units.filter(func(u): return u.team==team and u.net_id in cmd.ids)
@@ -206,9 +209,8 @@ func display(data: Dictionary):
 	for u in targets: u.target=keep.get(targets[u])
 	units=keep
 
-func formed(id: int, counts: Array):
-	view.previous[view.team]=counts.duplicate()
-	view.draft=[]
-	view.field=-1
-	for g in model.mine(view.team):
-		if g.id==id: view.chosen=g
+func formed(_id: int, counts: Array):
+	view.confirm_formation(counts)
+
+func cancel_pending_formation():
+	view.forming = false

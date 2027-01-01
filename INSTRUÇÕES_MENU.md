@@ -9,6 +9,7 @@
 | Entrada, ajuda, pesquisa de salas e carregamento | [Páginas e componentes](src/ui/README.md) | Preserve navegação, foco e retorno. |
 | Textos, retratos e recursos da ajuda | [Catálogo](src/balanceamento/catalogo/README.md) | Reutilize as definições do jogo. |
 | Slots, bots, troca de time, conexão | [Sessão e sala](src/sessao/README.md) | Mostre a ação autorizada e espere confirmação. |
+| Volume, mudo e som de clique | [Áudio da interface](src/ui/AUDIO.md) | Encaminhe a trilha ao canal Music e mantenha os efeitos independentes. |
 | Falhas, códigos e relatórios | [Avisos de erro](src/ui/ERROS.md) | Mantenha a mensagem disponível até o fechamento. |
 | HUD, detalhes do aliado e alternância | [Partida](INSTRUÇÕES_PARTIDA.md), [HUD de combate](src/Combate/interface/README.md) e [painel do feudo](src/Gerenciamento/interface/README.md) | Componentes comuns cuidam da aparência. Cada motor fornece os próprios dados. |
 

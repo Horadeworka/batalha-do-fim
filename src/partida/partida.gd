@@ -66,6 +66,7 @@ func _present():
 
 func state(players: Dictionary, revision: int, paused: bool, reason: String):
 	roster=players.duplicate(true)
+	if epoch != revision: battle.cancel_pending_formation()
 	epoch=revision
 	started=true
 	running=not paused and battle.winner<0
@@ -127,6 +128,7 @@ func broadcast():
 
 func consume(packet: Dictionary):
 	if packet.has("error"):
+		if packet.get("error_id") == Battle.ORDER_ERRORS.form: battle.cancel_pending_formation()
 		overlay.warn(packet.get("error_id","COMB-100"),packet.error)
 		return
 	if me!=1: battle.display(packet.frame)

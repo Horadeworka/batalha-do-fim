@@ -20,7 +20,7 @@ static func place(v,id):
 	var tint=v.TEAM[id] if castle else (v.DIM if locked else v.GOLD)
 	var rect=Rect2(p-Vector2(96,76),Vector2(192,160))
 	var hot=rect.has_point(v.get_local_mouse_position()) and not v.show_fields
-	var sending=(v.chosen!=null or v.origin>=0) and not locked
+	var sending=v.chosen!=null or v.origin>=0 or not v.draft.is_empty()
 	var age=v.visual_time-site.spawned if site.spawned>=0 else 1.0
 	var lift=clampf(1-age/0.45,0,1)
 	var size=Vector2(164,98) if castle else Vector2(138,92)
@@ -59,4 +59,4 @@ static func place(v,id):
 		v.diamond(eye,15,10,v.TEXT)
 		v.draw_circle(eye,7,Color.ORANGE_RED if site.contested else v.DIM)
 		v.draw_circle(eye,4,v.INK)
-		v.buttons.append([Rect2(eye-Vector2.ONE*22,Vector2.ONE*44),v.watch.bind(id)])
+		v.buttons.append([Rect2(eye-Vector2.ONE*22,Vector2.ONE*44),v.watch.bind(id),v.send_to.bind(id)])

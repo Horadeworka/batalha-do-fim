@@ -8,6 +8,7 @@ const COMBAT = "src/partida/combate.gd"
 const ESTATE = "src/Gerenciamento/feudo.gd"
 const UI = "src/Gerenciamento/interface/"
 const ORIGINS = {
+	"AUDIO-101": "src/ui/audio.gd • save_preferences / salvar preferências de volume",
 	"LAN-101": SESSION+" • create / abrir descoberta UDP",
 	"LAN-102": SESSION+" • create / iniciar servidor ENet",
 	"LAN-103": SESSION+" • search / iniciar busca",

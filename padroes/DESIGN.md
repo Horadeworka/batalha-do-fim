@@ -11,12 +11,12 @@
 Exemplo de envio no controlador de combate integrado, com a composição já preparada.
 
 ```gdscript
-func solicitar_formacao(composicao: Array) -> void:
-    if linked and not observer:
-        intent.emit({op = "form", counts = composicao.duplicate()})
+func solicitar_formacao(destino: int) -> void:
+    if linked and not observer and draft:
+        send_to(destino)
 ```
 
-O remetente conserva o rascunho até a confirmação. A cópia separa a intenção da próxima edição. O host obtém a equipe do participante e valida tipo, tamanho, estoque e limites. Centralize a recusa no [adaptador](../src/partida/combate.gd). Uma classe por comando só se justifica se houver comportamento próprio, como histórico ou reversão.
+O método `send_to` reúne o destino `site` e a cópia de `counts` no mesmo comando `form`. O remetente conserva o rascunho até a confirmação. A cópia separa a intenção da próxima edição. O host obtém a equipe do participante e valida tipo, tamanho, estoque e limites. Centralize a recusa no [adaptador](../src/partida/combate.gd). Uma classe por comando só se justifica se houver comportamento próprio, como histórico ou reversão.
 
 Conecte sinais na montagem do consumidor. Em componentes reutilizados, remova a ligação antiga ao trocar de origem. Finalize a mutação antes de emitir, pois o ouvinte pode consultar o modelo imediatamente. Em [integração](../tests/integracao.gd), confira que um pedido recusado preserva a reserva. Ao reabrir a janela, um clique deve produzir uma única operação.
 

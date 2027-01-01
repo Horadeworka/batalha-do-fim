@@ -98,14 +98,14 @@ func test_orders():
 	assert(not game.dispatch(0,2,4,[u.net_id]))
 	var site=game.sites[2]
 	while site.locked==0: game.tick(0.05)
-	assert(site.locked==30 and site.claim==-1 and not game.send(game.groups[1],2))
+	assert(site.locked==30 and site.claim==-1 and game.send(game.groups[1],2))
 	for i in 599: game.tick(0.05)
 	assert(site.locked>0 and site.kind==2)
 	game.tick(0.05)
 	assert(site.locked==0 and site.kind!=2 and site.spawned==game.elapsed)
 	client.display(battle.snapshot(true))
 	assert(client.model.sites[2].kind==site.kind and client.model.sites[2].spawned==site.spawned)
-	assert(client.model.groups[1].units[0].net_id==u.net_id)
+	assert(client.model.groups.size()==1 and client.model.groups[0].units.any(func(unit): return unit.net_id==u.net_id))
 	view.queue_free()
 	client.view.free()
 	print("BATALHÕES E CAMPOS OK")
@@ -142,9 +142,10 @@ func test_shortcuts():
 	assert(v.show_fields and v.team==1 and v.chosen.slot==5)
 	game.sites[2].locked=5
 	click(v,v.Fields.gate(0),MOUSE_BUTTON_RIGHT)
-	assert(v.chosen and v.chosen.dest==1)
+	assert(not v.chosen and game.groups[1].dest==2)
+	key(v,KEY_5)
 	click(v,v.Fields.gate(1))
-	assert(v.chosen and v.chosen.dest==1)
+	assert(v.chosen and v.chosen.dest==2)
 	click(v,v.Fields.gate(1),MOUSE_BUTTON_RIGHT)
 	assert(not v.chosen and game.groups[1].dest==3)
 	key(v,KEY_TAB,false,false)
@@ -194,7 +195,118 @@ func test_badges():
 	assert(summary.total==4 and summary.kinds==[4,2,7])
 	print("MARCADORES OK")
 
+func test_partial_dispatch():
+	var game=Game.new(true)
+	var counts=Game.T.empty_counts()
+	counts[Game.T.TROOPS.spearman]=2
+	game.sides[0].receive(counts)
+	var original=game.form(0,counts)
+	var unit=original.units.front()
+	var site=game.sites[3]
+	site.locked=Game.RESET_SECONDS
+	assert(game.dispatch(0,0,3,[unit.net_id]))
+	assert(original.units.size()==1)
+	var moving=game.groups.back()
+	moving.pos=Game.POS[3]
+	game.tick(0.05)
+	assert(moving.at==3 and site.progress==0)
+	site.locked=0.05
+	game.tick(0.05)
+	game.tick(0.05)
+	assert(site.claim==0 and site.progress>0)
+	print("ENVIO PARCIAL OK")
+
+func test_renewal():
+	var game=Game.new(true)
+	var counts=Game.T.empty_counts()
+	counts[Game.T.TROOPS.spearman]=1
+	for side in game.sides: side.receive(counts)
+	var site=game.sites[2]
+	var defenders=game.form(0,counts,2)
+	defenders.pos=Game.POS[2]
+	var attackers=game.form(1,counts,2)
+	site.progress=Game.CAPTURE_SECONDS
+	site.claim=0
+	game.tick(0.05)
+	assert(site.locked>0 and attackers.dest==2 and attackers.at<0)
+	attackers.pos=Game.POS[2]
+	game.tick(0.05)
+	assert(attackers.at==2 and not site.contested and site.progress==0)
+	var a=attackers.units[0]
+	var b=defenders.units[0]
+	site.arena.place(a,Vector2i(1,9))
+	a.delay=0
+	b.delay=0
+	var hp=a.hp
+	b.hp-=1
+	var other_hp=b.hp
+	while site.locked>0:
+		game.tick(0.05)
+		assert(a.hp==hp and b.hp==other_hp and site.progress==0)
+	game.tick(0.05)
+	assert(site.contested and a.hp<hp and b.hp<other_hp)
+	print("RENOVAÇÃO OK")
+
+func test_map_input():
+	var battle=preload("res://src/partida/combate.gd").new()
+	var v=battle.view
+	var game=battle.model
+	root.add_child(v)
+	v.attach(game,0,false)
+	var actions=[]
+	v.intent.connect(func(cmd): actions.append(cmd))
+	battle.reinforce(0,"spearman",3)
+	var k=Game.T.TROOPS.spearman
+	v.clear_draft()
+	v.change(k,1)
+	assert(not battle.execute(0,{op="form",counts=v.draft,site=-1}))
+	assert(game.groups.is_empty() and game.sides[0].stock[k]==3)
+	v.send_to(0)
+	v.send_to(0)
+	assert(actions.size()==1 and battle.execute(0,actions[0]))
+	battle.formed(battle.last_group,actions[0].counts)
+	assert(v.draft.is_empty() and game.groups[0].at==0)
+	v.watch(0)
+	v.selection=game.groups[0].units.duplicate()
+	await process_frame
+	await process_frame
+	actions.clear()
+	var arena=game.sites[0].arena
+	var wall=arena.grid.center(arena.towers[0].cell)
+	click(v,Rect2(wall,Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	assert(actions.is_empty() and v.visuals.order==null)
+	click(v,Rect2(arena.grid.center(Vector2i(4,6)),Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	assert(actions.size()==1 and actions[0].cell==Vector2i(4,6))
+	v.selection=[]
+	await process_frame
+	await process_frame
+	click(v,Rect2(1116,525,296,45))
+	assert(v.field==-1 and not v.draft.is_empty())
+	game.sites[2].locked=10
+	v.change(k,1)
+	key(v,KEY_TAB)
+	click(v,v.Fields.gate(0),MOUSE_BUTTON_RIGHT)
+	assert(actions.size()==2 and actions[1].op=="form" and actions[1].site==2)
+	assert(battle.execute(0,actions[1]))
+	battle.formed(battle.last_group,actions[1].counts)
+	assert(game.groups[1].dest==2 and game.sides[0].stock[k]==1)
+	key(v,KEY_TAB,false,false)
+	v.clear_draft()
+	v.change(k,1)
+	v.send_to(2)
+	game.sides[0].stock[k]=0
+	assert(not battle.execute(0,actions.back()))
+	battle.cancel_pending_formation()
+	assert(v.draft[k]==1 and not v.forming and game.groups.size()==2)
+	v.close()
+	assert(v.draft.is_empty())
+	v.queue_free()
+	print("DESTINO E MURALHA OK")
+
 func run():
+	test_partial_dispatch()
+	test_renewal()
+	await test_map_input()
 	test_badges()
 	await test_shortcuts()
 	await test_orders()
@@ -225,16 +337,14 @@ func run():
 	assert(view.Formation.fill(0,[0,0,0,0,0,0,0,0,0,0],scarce,32)==[0,2,0,0,0,0,0,0,0,0])
 	assert(view.Formation.repeat_last(view.draft,scarce)==[0,2,0,0,0,0,1,0,0,0])
 	view.draft=[5,3,2,2,2,2,0,0,0,0]
-	view.create_group()
+	view.send_to(2)
 	view.repeat_group()
 	assert(view.draft==[5,3,2,2,2,2,0,0,0,0])
 	view.close()
-	view.visit(2)
 	view.switch()
 	assert(view.previous[1].is_empty())
 	view.draft=[5,3,2,2,2,2,0,0,0,0]
-	view.create_group()
-	view.visit(2)
+	view.send_to(2)
 	for i in 140: game.tick(0.05)
 	assert(game.sites[2].contested)
 	view.watch(2)

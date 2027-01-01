@@ -27,9 +27,7 @@ func order_cell(arena,pos):
 	return unit.cell if unit else cell_at(arena,pos)
 
 func command(event,arena,team):
-	if event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
-		arena.order(selection,order_cell(arena,event.position))
-	elif event.button_index==MOUSE_BUTTON_LEFT:
+	if event.button_index==MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			drag=event.position
 		elif drag!=null:

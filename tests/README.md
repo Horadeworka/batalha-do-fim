@@ -19,6 +19,7 @@ Troque o último argumento pelo script desejado. Confira o marcador final de suc
 | Marcha, mapa, coleta e animação | [movimento.gd](movimento.gd) e [visual.gd](visual.gd) |
 | Reforços, projeção e estado de cliente | [integracao.gd](integracao.gd) e [projecao.gd](projecao.gd) |
 | Menu, permissões, catálogo e avisos | [menu.gd](menu.gd), [regras.gd](regras.gd) e [erros.gd](erros.gd) |
+| Cliques, volumes e mudo | [audio.gd](audio.gd) usa uma configuração temporária na pasta .godot. |
 | Decisões de bots e sala mista | [bots.gd](bots.gd) e [bots_lan.gd](bots_lan.gd) |
 | Partida com processos separados | [local.gd](local.gd) inicia quatro instâncias de [lan.gd](lan.gd) com argumentos e logs próprios. Execute o lançador. |
 

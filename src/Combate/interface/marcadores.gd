@@ -52,7 +52,7 @@ func marker(view,g,center):
 	view.box(p.x,p.y,78,38,tint,8)
 	view.box(p.x+2,p.y+2,74,34,view.Hud.BUTTON if hot else view.INK,6)
 	portrait(view,info,p,tint)
-	if g.team==view.team and view.origin<0 and not view.observer:
+	if g.team==view.team and view.origin<0 and not view.observer and not view.draft:
 		view.buttons.append([rect,view.toggle.bind(g),view.rally.bind(g)])
 
 func map_groups(view):

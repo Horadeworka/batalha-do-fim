@@ -1,5 +1,21 @@
 # Batalha do Fim
 
+## Áudio da interface
+
+Objetivo — reproduzir o clique fornecido nos botões do jogo e controlar volume geral e música no menu inicial. Validar mudo reversível, persistência local, ausência de cliques duplicados e funcionamento da HUD desenhada do combate.
+
+O [guia de áudio](src/ui/AUDIO.md) descreve o painel, o Autoload e os canais Master e Music. O efeito usa o WAV fornecido. O menu inicial recebeu controles independentes de volume e mudo. A HUD de combate comunica seus cliques por sinal. A trilha ainda não foi adicionada.
+
+No Godot 4.8, passaram os testes `audio`, `menu`, `erros`, `combate`, `modulos` e `integracao` com `godot --headless -s tests/<nome>.gd`. A captura OpenGL do menu em 1152 × 720 confirmou o posicionamento do painel. A reprodução foi verificada no reprodutor e nos canais do motor. O teste não avaliou a intensidade percebida nos alto-falantes.
+
+## Formação com destino e espera por renovação
+
+Objetivo — ignorar cliques fora do terreno tático, formar e enviar com um clique direito e permitir a espera em campos em renovação. A interface do Combate e o adaptador de Partida devem preservar estoque, limites e confirmação do host. Validar o fluxo no mapa, no Tab e com clientes separados.
+
+O clique direito verifica a célula antes da marcação visual e da ordem. O comando `form` inclui o destino da marcha. O próprio castelo mantém o grupo em defesa. A renovação preserva as marchas em curso e suspende ações da arena. As tropas podem sair, mas a disputa e a captura só retomam com o próximo evento.
+
+No Godot 4.8, executei `godot --headless --script tests/<nome>.gd` para combate, menu, integracao, movimento, cerco, projecao, modulos, bots, bots_lan e local. Todos passaram. Os testes cobrem muralha e célula válida, clique duplicado, recusa sem perder a prévia, seleção parcial, espera com dois times, retomada da captura e formação pelo mapa e Tab. A partida com quatro processos locais confirmou dois batalhões e reconexão. A inspeção visual com janela e a LAN entre dispositivos permanecem pendentes.
+
 ## Decisões de arquitetura para agentes
 
 Objetivo — aplicar Game Programming Patterns aos quatro módulos e às estruturas compartilhadas. A mudança envolve apenas documentação. Critérios de aceite incluem orientar a escolha e a recusa de padrões, distinguir regras atuais de propostas, indicar testes e manter os guias alcançáveis desde AGENTE_FULL.md.

@@ -131,13 +131,12 @@ func run():
 				var battle=match_view.battle.view
 				battle.clear_draft()
 				battle.change(2,1)
-				battle.create_group()
+				battle.send_to(2)
 				await create_timer(0.45).timeout
-				if not battle.chosen:
+				if battle.draft or battle.game.mine(battle.team).is_empty() or battle.game.mine(battle.team)[0].dest != 2:
 					push_error("Formação não confirmada")
 					quit(1)
 					return
-				battle.visit(2)
 			await create_timer(1.6).timeout
 			print("BATALHÕES ",match_view.battle.model.groups.size())
 			if name_input=="Caio":

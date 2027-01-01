@@ -16,19 +16,22 @@ static func gate(index):
 	return Rect2(rect.end.x-53,rect.position.y+7,45,44)
 
 static func available(view,id):
-	if view.observer or view.draft or view.game.sites[id].locked>0: return false
+	if view.observer: return false
+	if view.draft: return view.can_form()
 	if view.chosen: return view.chosen.dest!=id
 	var source=view.origin if view.origin>=0 else view.field
 	return source>=0 and source!=id and not view.selection.is_empty()
 
-static func click(view,pos):
+static func click(view,pos) -> bool:
 	for i in 8:
 		if not gate(i).has_point(pos): continue
 		var id=destination(view,i)
 		if available(view,id):
 			if not view.chosen and view.field>=0: view.choose_destination()
 			view.send_to(id)
-		return
+			return true
+		return false
+	return false
 
 static func draw_gate(view,rect,enabled):
 	var c=view.GOLD if enabled else Color("53687a")
@@ -77,7 +80,7 @@ static func draw(view):
 		else:
 			view.draw_texture_rect(view.field_icon(site.kind),Rect2(p+Vector2(52,7),Vector2(44,44)),false,Color("ffffff66") if locked else Color.WHITE)
 			if locked:
-				detail="Aguardando novo evento"
+				detail="Tropas aguardam aqui"
 				state="%d s" % ceili(site.locked)
 				tint=view.GOLD
 				view.box(p.x+300,p.y+45,100*site.locked/game.RESET_SECONDS,3,tint,1)

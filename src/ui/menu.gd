@@ -22,6 +22,7 @@ var nick := ""
 var field: LineEdit
 var body := VBoxContainer.new()
 var panel := PanelContainer.new()
+var volume := preload("volume.gd").new()
 var status: Label
 var art := {}
 var leave_room: Button
@@ -45,6 +46,7 @@ func _ready():
 	leave_room.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT,PRESET_MODE_MINSIZE,20)
 	leave_room.grow_horizontal=GROW_DIRECTION_BEGIN
 	add_child(panel)
+	add_child(volume)
 	panel.add_child(body)
 	body.add_theme_constant_override("separation",10)
 	render()
@@ -118,6 +120,7 @@ func render():
 	leave_room.visible=in_room
 	leave_room.text="Fechar sala" if session.host else "Sair da sala"
 	var initial := page=="menu"
+	volume.visible = initial
 	var background="res://art/travessia.png"
 	if initial: background="res://art/menu_batalha_do_fim.png"
 	elif page=="room": background="res://art/sala.png"
@@ -190,6 +193,7 @@ func open_feudo_test() -> void:
 		return
 	feudo_test = EstateTest.new()
 	panel.hide()
+	volume.hide()
 	feudo_test.mount(self)
 	combat_test = CombatTest.new()
 	combat_test.mount(self, 0, false, submit_test_combat)
@@ -214,6 +218,7 @@ func toggle_test_view() -> void:
 
 func submit_test_combat(command: Dictionary) -> void:
 	if not combat_test.execute(0, command):
+		if command.op=="form": combat_test.cancel_pending_formation()
 		ErrorDialog.present(self,CombatTest.error_id(command),"Ordem de combate recusada",CombatTest.REJECTED)
 	elif command.op=="form":
 		combat_test.formed(combat_test.last_group,command.counts)

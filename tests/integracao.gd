@@ -37,6 +37,9 @@ func test_barracks():
 	print("QUARTEL OK")
 
 func run():
+	# O teste de áudio cobre a reprodução. Aqui os cliques validam apenas a integração.
+	var audio = root.get_node("AudioUI")
+	audio.preferences.set_value(audio.MASTER, "muted", true)
 	test_barracks()
 	var room=Sala.new()
 	for i in range(1,5): room.join(i,"Jogador%d"%i,"local")
