@@ -35,6 +35,9 @@ Tiles de The Battle for Wesnoth sob GNU GPL v2 ou posterior. Os caminhos de orig
 - tropas/horseman.png — Marcus Rosén(sleepwalker);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-loyalists/horseman/horseman.png.
 - tropas/mage.png — Richard Kettering(Jetrel);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-magi/mage.png.
 
+- tropas/white-mage.png — Richard Kettering(Jetrel);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-magi/white-mage.png.
+- tropas/shocktrooper.png — Marcus Rosén(sleepwalker);(doofus-01), GNU GPL v2+. Origem em assets/data/core/images/units/human-loyalists/shocktrooper.png.
+
 ## Mapa geral do feudo
 
 - feudo/human-city.png — (blarumyrran), GNU GPL v2+. Origem em assets/data/core/images/terrain/village/human-city.png.

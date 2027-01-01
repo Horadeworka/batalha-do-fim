@@ -119,7 +119,11 @@ func glide(unit, pixels: float) -> float:
 	unit.pos=previous.move_toward(center(unit.cell),pixels)
 	var movement: Vector2=unit.pos-previous
 	var traveled := movement.length()
+	update_stride(unit, movement)
+	return maxf(0.0,pixels-traveled) if unit.pos==center(unit.cell) else 0.0
+
+static func update_stride(unit, movement: Vector2) -> void:
+	var traveled := movement.length()
 	unit.marching=traveled>0.0001
 	if absf(movement.x)>0.001: unit.facing_left=movement.x<0
 	unit.stride=fmod(unit.stride+traveled*13.0/103.0,TAU)
-	return maxf(0.0,pixels-traveled) if unit.pos==center(unit.cell) else 0.0

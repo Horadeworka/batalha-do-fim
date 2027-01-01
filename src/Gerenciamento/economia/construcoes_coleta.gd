@@ -34,8 +34,38 @@ func _init(stock: Economy, buildings_data: Array) -> void:
 func options(source_id: int) -> Array[Config]:
 	return catalogs[economy.sources[source_id].label]
 
+const MILL_ID := "serra-longitudinal"
+const MODULES := ["refilamento","estufa","tratamento"]
+
+func anchor(source: int, cell: Vector2i) -> Vector2i:
+	var local := sites(source)
+	if source == 0 and not local.has(cell):
+		for adjacent in neighbors(cell):
+			if local.has(adjacent) and local[adjacent].id == MILL_ID: return adjacent
+	return cell
+
+func footprint(cell: Vector2i, config: Config) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [cell]
+	if config.id == MILL_ID: result.append_array(neighbors(cell))
+	return result
+
+func adjacent_mills(source: int, tile: Vector2i) -> Array:
+	var result := []
+	var local := sites(source)
+	for cell in local:
+		if local[cell].id == MILL_ID and preload("res://src/movimento/grade.gd").distance(cell,tile)==2: result.append(cell)
+	return result
+
+func module_count(source: int, center: Vector2i) -> int:
+	var types := {}
+	var local := sites(source)
+	for cell in local:
+		if local[cell].id in MODULES and preload("res://src/movimento/grade.gd").distance(center,cell)==2:
+			types[local[cell].id] = true
+	return types.size()
+
 func definition_at(source_id: int, tile: Vector2i) -> Config:
-	return sites(source_id).get(tile)
+	return sites(source_id).get(anchor(source_id,tile))
 
 func sites(source_id: int) -> Dictionary:
 	return buildings.get(source_id, {})
@@ -70,10 +100,16 @@ func placement_hint(source_id: int, tile: Vector2i, config: Config) -> String:
 		rule.partner.titulo, LINK_BONUS, effect.terrain, effect.link]
 
 func construction_block(source_id: int, tile: Vector2i, config: Config) -> String:
-	if terrain_at(source_id, tile) != "G":
+	if config.id == "posto-de-lenhadores":
+		if terrain_at(source_id, tile) != "F": return "O posto de corte exige floresta."
+	elif terrain_at(source_id, tile) != "G":
 		return "Escolha um hexágono de grama livre."
-	if sites(source_id).has(tile):
-		return "Já existe uma construção neste lote."
+	for cell in footprint(tile,config):
+		if config.id == MILL_ID and terrain_at(source_id,cell) != "G":
+			return "A serra precisa de sete gramados: o centro e os seis vizinhos."
+		if definition_at(source_id,cell): return "O espaço já está ocupado."
+	if config.id in MODULES and adjacent_mills(source_id,tile).is_empty():
+		return "Encoste a estação na borda de uma serra de toras."
 	if config not in options(source_id):
 		return "Construção indisponível nesta área."
 	return economy.shortage(config.cost())

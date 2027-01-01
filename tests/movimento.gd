@@ -62,6 +62,9 @@ func run():
 	for unit in f.units:
 		assert(unit.pos==unit.goal and not taken.has(unit.cell))
 		taken[unit.cell]=true
+		assert(f.wood.manual_cut == f.wood.NONE and f.wood.manual_saw == f.wood.NONE)
+	assert(f.wood.set_manual(f.worksites,Vector2i(2,2)))
+	assert(f.wood.set_manual(f.worksites,Vector2i(6,3)))
 	f.assign_idle(0,3)
 	var stock=f.stock[1]
 	for i in 130: f.advance(0.1)
@@ -97,20 +100,22 @@ func run():
 	var base_output: int = f.stock[1] - pair_start
 	assert(base_output > manual_output)
 	estate.restore(pair_state)
-	for entry in [[Vector2i(3,2), f.wood.POST], [Vector2i(7,2), f.wood.MILL],
-			[Vector2i(4,2), f.wood.NURSERY], [Vector2i(7,3), f.wood.CARPENTRY],
-			[Vector2i(3,3), f.wood.DEPOT]]:
-		f.worksites.place(0, entry[0], configs[entry[1]])
-	assert(not f.wood.supports(f.worksites, 0, f.wood.NURSERY, Vector2i(12,8)))
-	for tick in 600:
-		f.advance(0.1)
-		var trail: PackedVector2Array = f.units[2].wood_path
-		for step in range(1, trail.size()):
-			assert(Grid.distance(f.wood.grid.nearest(trail[step-1]), f.wood.grid.nearest(trail[step])) == 1)
-	assert(f.stock[1] - pair_start > base_output)
-	panel.terrain_map.selected = Vector2i(4,2)
-	panel.show_tile(Vector2i(4,2), "G")
-	assert(panel.wood_ledger.visible and "Alcança: corte" in panel.placement_info.text)
+	var saw := Vector2i(7,3)
+	var local_sites = f.worksites
+	assert(local_sites.construction_block(0,Vector2i(0,0),configs[f.wood.MILL]) != "")
+	local_sites.place(0,Vector2i(2,2),configs[f.wood.POST])
+	local_sites.place(0,saw,configs[f.wood.MILL])
+	for tile in local_sites.footprint(saw,configs[f.wood.MILL]):
+		assert(local_sites.anchor(0,tile) == saw)
+		assert(local_sites.construction_block(0,tile,configs[1]) != "")
+	var module_tile := Vector2i(9,3)
+	assert(local_sites.construction_block(0,Vector2i(4,2),configs[3]) != "")
+	local_sites.place(0,module_tile,configs[3])
+	assert(local_sites.module_count(0,saw)==1)
+	panel.terrain_map.selected = Vector2i(8,3)
+	panel.show_tile(Vector2i(8,3),"G")
+	assert(panel.terrain_map.selected == saw and "1/3" in panel.placement_info.text)
+	for tick in 600: f.advance(0.1)
 	f.dispatch()
 	for i in 110: f.advance(0.1)
 	assert(f.dispatched==1 and f.grid.occupied.size()==1)
@@ -134,6 +139,22 @@ func run():
 	f.build_house(eastern_plot)
 	assert(f.houses.size() == houses_before + 1 and eastern_plot in f.houses)
 	assert(f.stock[1] == wood_before - f.Settings.HOUSE[1])
+	for tile in [Vector2i(3,2),Vector2i(4,3),Vector2i(5,3)]:
+		local_sites.place(0,tile,configs[1])
+	var path = f.wood.belt_path(Vector2i(2,2),local_sites)
+	assert(path.size() >= 4 and local_sites.anchor(0,path.back())==saw)
+	f.wood.belt_modes[Vector2i(4,3)] = 1
+	assert(f.wood.belt_path(Vector2i(2,2),local_sites).is_empty())
+	f.wood.belt_modes.clear()
+	f.wood.shipments.clear()
+	f.wood.bins.clear()
+	f.wood.piles = {Vector2i(2,2): 12.0}
+	f.wood.advance_machines(f,0.1)
+	assert(f.wood.shipments.size()==1 and f.wood.logs==11)
+	estate.restore(estate.save())
+	var inventory: int = f.stock[1]
+	for tick in 220: f.wood.advance_machines(f,0.1)
+	assert(f.wood.shipments.is_empty() and f.stock[1]>=inventory+23)
 	f.free()
 	print("FEUDO OK")
 

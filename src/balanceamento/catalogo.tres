@@ -31,10 +31,6 @@
 [ext_resource type="Resource" path="res://src/balanceamento/recursos/ferro.tres" id="ferro"]
 [ext_resource type="Resource" path="res://src/balanceamento/recursos/pedra.tres" id="pedra"]
 [ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="Building"]
-[ext_resource type="Resource" path="res://src/balanceamento/construcoes/serraria.tres" id="serraria"]
-[ext_resource type="Resource" path="res://src/balanceamento/construcoes/deposito-de-toras.tres" id="deposito-de-toras"]
-[ext_resource type="Resource" path="res://src/balanceamento/construcoes/oficina-de-carpintaria.tres" id="oficina-de-carpintaria"]
-[ext_resource type="Resource" path="res://src/balanceamento/construcoes/viveiro-florestal.tres" id="viveiro-florestal"]
 [ext_resource type="Resource" path="res://src/balanceamento/construcoes/posto-de-lenhadores.tres" id="posto-de-lenhadores"]
 [ext_resource type="Resource" path="res://src/balanceamento/construcoes/pedreira.tres" id="pedreira"]
 [ext_resource type="Resource" path="res://src/balanceamento/construcoes/britador.tres" id="britador"]
@@ -69,6 +65,17 @@
 [ext_resource type="Resource" path="res://src/balanceamento/configuracoes/madeira.tres" id="cfg_madeira"]
 [ext_resource type="Resource" path="res://src/balanceamento/configuracoes/coleta.tres" id="coleta"]
 
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/esteira.tres" id="esteira"]
+
+
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/serra-longitudinal.tres" id="serra-longitudinal"]
+
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/refilamento.tres" id="refilamento"]
+
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/estufa.tres" id="estufa"]
+
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/tratamento.tres" id="tratamento"]
+
 [resource]
 resource_name = "Catalogo"
 script = ExtResource("script")
@@ -77,7 +84,7 @@ units = Array[ExtResource("Unit")]([ExtResource("worker"), ExtResource("spearman
 special = Array[ExtResource("Unit")]([ExtResource("healer"), ExtResource("guardian")])
 terrains = Array[ExtResource("Terrain")]([ExtResource("pradaria"), ExtResource("mata"), ExtResource("colina"), ExtResource("estepe")])
 goods = Array[ExtResource("Good")]([ExtResource("comida"), ExtResource("madeira"), ExtResource("ferro"), ExtResource("pedra")])
-buildings = Array[ExtResource("Building")]([ExtResource("serraria"), ExtResource("deposito-de-toras"), ExtResource("oficina-de-carpintaria"), ExtResource("viveiro-florestal"), ExtResource("posto-de-lenhadores"), ExtResource("pedreira"), ExtResource("britador"), ExtResource("oficina-de-cantaria"), ExtResource("patio-de-blocos"), ExtResource("posto-de-prospeccao"), ExtResource("mina-de-ferro"), ExtResource("lavador-de-minerio"), ExtResource("forno-de-reducao"), ExtResource("deposito-de-minerio"), ExtResource("oficina-de-mineracao"), ExtResource("fazenda"), ExtResource("celeiro"), ExtResource("horta-irrigada"), ExtResource("viveiro-de-mudas"), ExtResource("moinho"), ExtResource("curral"), ExtResource("estabulo"), ExtResource("armazem-de-feno"), ExtResource("aprisco"), ExtResource("laticinio")])
+buildings = Array[ExtResource("Building")]([ExtResource("posto-de-lenhadores"), ExtResource("pedreira"), ExtResource("britador"), ExtResource("oficina-de-cantaria"), ExtResource("patio-de-blocos"), ExtResource("posto-de-prospeccao"), ExtResource("mina-de-ferro"), ExtResource("lavador-de-minerio"), ExtResource("forno-de-reducao"), ExtResource("deposito-de-minerio"), ExtResource("oficina-de-mineracao"), ExtResource("fazenda"), ExtResource("celeiro"), ExtResource("horta-irrigada"), ExtResource("viveiro-de-mudas"), ExtResource("moinho"), ExtResource("curral"), ExtResource("estabulo"), ExtResource("armazem-de-feno"), ExtResource("aprisco"), ExtResource("esteira"), ExtResource("serra-longitudinal"), ExtResource("refilamento"), ExtResource("estufa"), ExtResource("tratamento"), ExtResource("laticinio")])
 formations = Array[ExtResource("Formation")]([ExtResource("equilibrio"), ExtResource("ataque"), ExtResource("defesa")])
 beneficios = ExtResource("beneficios")
 bots = ExtResource("bots")

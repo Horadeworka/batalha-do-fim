@@ -40,6 +40,21 @@ func run():
 		var header=estate.hud.inventory
 		assert(header.amounts()[0]==estate.stock[0])
 		assert(header.ICONS.size()==6)
+		var gathering = estate.hud.gathering
+		estate.open_window(gathering)
+		for area in estate.sources.size():
+			gathering.switch_area(area)
+			await process_frame
+			await process_frame
+			assert(not header.is_visible_in_tree() and gathering.area_picker.selected == area)
+			assert(gathering.terrain_map.layout.size() == 10)
+			for row in gathering.terrain_map.layout: assert(row.length() == (12 if area == 0 else 10))
+			assert(gathering.terrain_map.scale.x > 1 and gathering.terrain_map.size.x > 0)
+			assert(gathering.map_scroll.get_global_rect().end.x <= gathering.controls.global_position.x)
+			assert(gathering.get_global_rect().encloses(gathering.controls.get_global_rect()))
+			assert(gathering.assign_button.is_visible_in_tree())
+		gathering.hide()
+		assert(header.is_visible_in_tree())
 		estate.dispatch()
 		for i in 100: ui.feudo_test.view.advance(0.1)
 		ui.test_toggle.pressed.emit()
