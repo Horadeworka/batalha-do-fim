@@ -28,7 +28,7 @@ static func place(v,id):
 	var tint=v.TEAM[id] if castle else (v.DIM if locked else v.GOLD)
 	var rect=Rect2(p-Vector2(96,76),Vector2(192,160))
 	var hot=rect.has_point(v.get_local_mouse_position()) and not v.show_fields
-	var sending=v.chosen!=null or v.origin>=0 or not v.draft.is_empty()
+	var sending=v.chosen!=null or v.origin>=0 or v.recruiting()
 	var age=v.visual_time-site.spawned if site.spawned>=0 else 1.0
 	var lift=clampf(1-age/0.45,0,1)
 	var size=Vector2(122,103) if castle else Vector2(128,116)

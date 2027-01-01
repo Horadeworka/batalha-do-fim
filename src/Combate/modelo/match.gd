@@ -170,6 +170,23 @@ func split(team: int, group_id: int, site: int, ids: Array) -> bool:
 	groups.append({id=serial,slot=free_slot(team),team=team,pos=g.pos,at=site,dest=site,units=moving,follow=0})
 	return true
 
+func order(team: int, site: int, ids: Array, point: Vector2, target_id: int, split_group: int = 0) -> bool:
+	if not valid_destination(site) or sites[site].locked>0 or ids.size()>MAX_UNITS: return false
+	var arena = sites[site].arena
+	if not arena.motion.valid(point): return false
+	var target = null
+	if target_id!=0:
+		for unit in arena.units:
+			if unit.net_id==target_id and unit.team!=team and unit.hp>0:
+				target=unit
+				break
+		if not target: return false
+	var selected = arena.units.filter(func(unit): return unit.team==team and unit.hp>0 and unit.net_id in ids)
+	if selected.is_empty() or selected.size()!=ids.size(): return false
+	if split_group!=0 and not split(team,split_group,site,ids): return false
+	arena.order(selected,point,target)
+	return true
+
 func arrive(g):
 	g.at=g.dest
 	sites[g.at].arena.enter(g.units)

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Nickname = preload("../perfil/apelido.gd")
 const ROLES = ["CombatPlayer", "MngPlayer"]
 var players := {}
 var phase := "lobby"
@@ -69,7 +70,7 @@ func recovered(id: int):
 	if phase=="paused" and complete(players): phase="playing"
 
 static func valid(name: String) -> bool:
-	return RegEx.create_from_string("\\A[\\p{L}\\p{N}]{3,16}\\z").search(name) != null
+	return Nickname.valid(name)
 
 func join(id: int, nick: String, ip: String) -> String:
 	return admit(id,nick,ip).get("reason","")

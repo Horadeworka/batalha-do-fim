@@ -1,6 +1,8 @@
 extends Control
 
 const ErrorDialog = preload("erro.gd")
+const Nickname = preload("../perfil/apelido.gd")
+const Profile = preload("../perfil/perfil.gd")
 
 const Catalog = preload("../balanceamento/catalogo.gd")
 const GOLD = Color("efc47b")
@@ -19,19 +21,23 @@ var test_back: Button
 var session := preload("../sessao/sessao.gd").new()
 var page := "menu"
 var nick := ""
+var profile := Profile.new()
+var _saved_nick := ""
 var field: LineEdit
 var body := VBoxContainer.new()
 var panel := PanelContainer.new()
 var volume := preload("volume.gd").new()
 var status: Label
 var art := {}
-var leave_room: Button
+var room_menu := preload("menu_sala.gd").new()
 var backdrop := TextureRect.new()
 const Style = preload("estilo.gd")
 
 func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	get_tree().auto_accept_quit = false
+	nick = profile.load_nickname()
+	_saved_nick = nick
 	add_child(session)
 	session.changed.connect(render)
 	session.problem.connect(func(id,subject,reason,log_text): ErrorDialog.present(self,id,subject,reason,log_text))
@@ -42,11 +48,10 @@ func _ready():
 	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(backdrop)
 	backdrop.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	leave_room=button(self,"Fechar sala",home)
-	leave_room.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT,PRESET_MODE_MINSIZE,20)
-	leave_room.grow_horizontal=GROW_DIRECTION_BEGIN
 	add_child(panel)
 	add_child(volume)
+	add_child(room_menu)
+	room_menu.exit_requested.connect(home)
 	panel.add_child(body)
 	body.add_theme_constant_override("separation",10)
 	render()
@@ -117,8 +122,9 @@ func render():
 		body.remove_child(child)
 		child.queue_free()
 	var in_room := page in ["room","loading"]
-	leave_room.visible=in_room
-	leave_room.text="Fechar sala" if session.host else "Sair da sala"
+	room_menu.visible=in_room
+	room_menu.set_exit_label("Fechar sala" if session.host else "Sair da sala")
+	if not in_room: room_menu.get_popup().hide()
 	var initial := page=="menu"
 	volume.visible = initial
 	var background="res://art/travessia.png"
@@ -219,9 +225,12 @@ func toggle_test_view() -> void:
 func submit_test_combat(command: Dictionary) -> void:
 	if not combat_test.execute(0, command):
 		if command.op=="form": combat_test.cancel_pending_formation()
+		if command.op=="split_order": combat_test.finish_split(false)
 		ErrorDialog.present(self,CombatTest.error_id(command),"Ordem de combate recusada",CombatTest.REJECTED)
 	elif command.op=="form":
 		combat_test.formed(combat_test.last_group,command.counts)
+	elif command.op=="split_order":
+		combat_test.finish_split(true)
 
 func reinforce_test_combat(kind: String) -> void:
 	combat_test.reinforce(0, kind, 1)
@@ -230,6 +239,8 @@ func _process(delta: float) -> void:
 	if combat_test:
 		combat_test.advance(delta)
 		feudo_test.rewards(combat_test.benefits(0))
+		if combat_test.view.allied_report.is_visible_in_tree():
+			combat_test.show_estate(feudo_test.summary(),feudo_test.view.resource_totals())
 
 func close_feudo_test() -> void:
 	remove_child(combat_test.view)
@@ -241,18 +252,29 @@ func close_feudo_test() -> void:
 	render()
 
 func choose(create: bool):
-	if not session.Sala.valid(nick):
+	if not Nickname.valid(nick):
 		status.text = "Use de 3 a 16 letras ou números, sem espaços."
 		status.show()
 		field.grab_focus()
 		field.select_all()
 		ErrorDialog.present(self,"MENU-101","Apelido inválido",status.text)
-	elif not balance_ready(): return
-	elif create:
+		return
+	save_nickname()
+	if not balance_ready(): return
+	if create:
 		session.create(nick)
 	else:
 		page = "search"
 		session.search(nick)
+
+func save_nickname() -> void:
+	if nick == _saved_nick:
+		return
+	var result := profile.save_nickname(nick)
+	if result == OK:
+		_saved_nick = nick
+	elif result != ERR_INVALID_PARAMETER:
+		push_warning("Não foi possível salvar o apelido no perfil local: %s" % error_string(result))
 
 func scroll_list(height: int) -> VBoxContainer:
 	var frame:=PanelContainer.new()
@@ -467,5 +489,6 @@ func loading():
 
 func _notification(what):
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_nickname()
 		await session.leave()
 		get_tree().quit()

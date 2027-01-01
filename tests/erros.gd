@@ -22,6 +22,9 @@ func run():
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	var ui=current_scene
+	ui.profile=ui.Profile.new("res://.godot/perfil-erros.cfg")
+	ui.nick=""
+	ui.render()
 	ui.choose(false)
 	var popup=root.get_node("AvisosDeErro")
 	assert(popup.visible and "Apelido inválido" in popup.report_text)

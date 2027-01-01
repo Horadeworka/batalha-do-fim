@@ -1,5 +1,41 @@
 # Batalha do Fim
 
+## Abas da HUD de combate e menu da sala
+
+Objetivo — usar a lateral direita para recrutar, acompanhar e dividir os batalhões aliados e consultar o estoque e o relatório do feudo aliado. Os comandos de cada aba preservam o rascunho de recrutamento e a batalha segue visível. Uma engrenagem no alto à esquerda abre as opções da sala, com o fechamento restrito ao anfitrião. A interface de combate recebe os mesmos dados da partida, e a opção de saída chama o fluxo da sessão já existente. Verificar em `combate`, `integracao`, `menu` e `local`.
+
+No Godot 4.8, passaram `godot --headless -s tests/<nome>.gd` para `combate`, `integracao`, `menu`, `projecao`, `bots`, `bots_lan` e `local`. Na janela, foram confirmados a abertura da engrenagem, o fechamento da sala, a consulta ao feudo, a divisão pela lateral e o retorno ao rascunho. A verificação LAN usou processos na mesma máquina.
+
+## Botão direito para enviar pelo minimapa
+
+Objetivo — apenas o botão direito emite ordens de envio pelo minimapa, inclusive para uma formação em andamento, uma seleção parcial ou um batalhão em marcha. O botão esquerdo preserva a seleção e permite observar outro campo quando não há tropas selecionadas. A regra fica na entrada do minimapa e é coberta por `tests/combate.gd`.
+
+No Godot 4.8, `godot --headless -s tests/combate.gd` passou. Pela janela do jogo, o botão esquerdo permitiu observar um campo e preservou o rascunho e o destino da marcha. O botão direito enviou a formação e redirecionou o batalhão.
+
+## Adição contínua ao montar um batalhão
+
+Objetivo — um clique esquerdo na reserva adiciona uma unidade. Manter o botão pressionado repete a adição em intervalos cada vez menores até soltar, sair da célula ou atingir o estoque ou a capacidade. A repetição atua no rascunho e para ao pausar ou deixar o combate. O seletor `batalhao.gd` controla a cadência e usa `change` para aplicar a mesma validação de um clique. A cobertura está em `tests/combate.gd`.
+
+No Godot 4.8, passaram `godot --headless -s tests/combate.gd` e `godot --headless -s tests/integracao.gd`. Pela janela, um clique mantido adicionou 15 lanceiros, e a ordem de envio formou o batalhão e debitou a reserva. O teste automatizado verificou aceleração, soltura, saída da célula, pausa, estoque e capacidade. A alteração atua na montagem local.
+
+## Divisão de batalhão ao movimentar
+
+Objetivo — ao selecionar um batalhão, iniciar com todos os sobreviventes marcados e os controles à direita. Arrastar para a esquerda reduz a seleção por classe até zero. Clicar no destino com uma seleção parcial movimenta apenas o destacamento escolhido. Com seleção completa, a ordem move o batalhão inteiro. Com seleção vazia, nenhuma ordem é enviada.
+
+A interface de combate contém a seleção e envia IDs. O modelo valida local, destino, propriedade, seleção e vaga antes de dividir para uma ordem tática. Transferências entre campos usam a ordem `dispatch` existente. O adaptador de combate valida o comando integrado. A cobertura usa `test_division` em `tests/combate.gd` e `tests/integracao.gd`.
+
+O protocolo LAN passou para a versão 3 para exigir suporte a `split_order` nos participantes. No Godot 4.8, passaram `combate`, `integracao`, `projecao`, `movimento`, `local` e `bots_lan` com `--headless -s tests/<nome>.gd`. A entrada pela janela do jogo também confirmou a divisão ao clicar no campo tático. Os testes de rede usaram processos na mesma máquina. A LAN entre dispositivos permanece pendente.
+
+A inversão dos controles foi verificada com `--headless -s tests/combate.gd`, incluindo os extremos de seleção, e na janela do jogo, com a divisão ao clicar no destino.
+
+## Apelido do perfil local
+
+Objetivo — preencher o apelido ao reabrir o jogo. Critérios de aceite: salvar um apelido válido ao criar ou buscar uma sala ou ao fechar a janela, carregar a última gravação na tela inicial, permitir edição e manter o último valor salvo quando a edição for inválida. Um perfil ausente, ilegível ou com apelido inválido deve abrir com o campo vazio.
+
+O módulo `src/perfil` contém a regra de formato compartilhada e a persistência com `ConfigFile`. O menu lê e grava o perfil. A sala reutiliza a regra de formato e mantém a autoridade sobre admissão. Os testes de referência são `perfil`, `menu`, `regras` e `erros`.
+
+No Godot 4.8, passaram `perfil`, `regras`, `erros`, `local` e `bots_lan`. Quatro processos reiniciaram pela cena principal e confirmaram a primeira gravação, a alteração e a preservação após uma edição inválida. A janela principal abriu com OpenGL. Em `tests/menu.gd`, o erro da linha 76 ocorreu também com a versão anterior do menu. O teste de rede foi executado em processos na mesma máquina.
+
 ## Áudio da interface
 
 Objetivo — reproduzir o clique fornecido nos botões do jogo e controlar volume geral e música no menu inicial. Validar mudo reversível, persistência local, ausência de cliques duplicados e funcionamento da HUD desenhada do combate.

@@ -8,6 +8,7 @@ func run():
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	var ui=current_scene
+	ui.profile=ui.Profile.new("res://.godot/perfil-bots-%d.cfg" % OS.get_process_id())
 	var s=ui.session
 	s.lan.port=39430
 	s.port=39431

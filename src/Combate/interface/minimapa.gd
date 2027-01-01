@@ -26,15 +26,10 @@ func click(v,event) -> bool:
 	if folded or not AREA.has_point(event.position): return false
 	var id=site_at(v.game,event.position)
 	if id<0: return true
-	if v.draft:
-		v.send_to(id)
-	elif v.observer or (not v.selection and not v.chosen):
+	if v.observer or not (v.recruiting() or v.selection or v.chosen):
 		v.watch(id)
-	elif not v.selection:
+	elif event.button_index==MOUSE_BUTTON_RIGHT:
 		v.send_to(id)
-	elif id!=v.field:
-		var ids=v.selection.map(func(u): return u.net_id)
-		v.transfer(v.field,id,ids)
 	return true
 
 func draw(v):
@@ -71,7 +66,7 @@ func draw(v):
 				if g.at==i:
 					v.draw_circle(p+Vector2(-12 if g.team==0 else 12,7),4,v.TEAM[g.team])
 	v.draw_rect(BAR,v.INK)
-	var caption="Enviar tropas" if v.draft or v.selection or v.chosen else "Observar campo"
+	var caption="Enviar tropas" if v.recruiting() or v.selection or v.chosen else "Observar campo"
 	if hot>=0: caption=v.game.site_name(hot)
 	v.label(21,88,"REINO" if folded else caption,14,v.GOLD)
 	v.label(201,89,"+" if folded else "−",17,v.TEXT)

@@ -52,9 +52,8 @@ func _ready():
 	_present()
 
 func _toggle():
-	if not running: return
-	if manager: at_home=not at_home
-	else: overlay.summary.visible=not overlay.summary.visible
+	if not running or not manager: return
+	at_home=not at_home
 	_present()
 
 func _present():
@@ -66,7 +65,9 @@ func _present():
 
 func state(players: Dictionary, revision: int, paused: bool, reason: String):
 	roster=players.duplicate(true)
-	if epoch != revision: battle.cancel_pending_formation()
+	if epoch != revision:
+		battle.cancel_pending_formation()
+		battle.finish_split(false)
 	epoch=revision
 	started=true
 	running=not paused and battle.winner<0
@@ -106,8 +107,11 @@ func receive(source: int, key: String, version: int, action: Dictionary) -> bool
 	if not battle.execute(roster[source].team,action):
 		_send(source,{error=Battle.REJECTED,error_id=Battle.error_id(action)})
 		return false
-	if action.op=="form" and not roster[source].get("bot",false):
-		_send(source,{frame=battle.snapshot(false),formed=battle.last_group,counts=action.counts})
+	if not roster[source].get("bot",false):
+		if action.op=="form":
+			_send(source,{frame=battle.snapshot(false),formed=battle.last_group,counts=action.counts})
+		elif action.op=="split_order":
+			_send(source,{frame=battle.snapshot(false),split_applied=true})
 	return true
 
 func _send(id: int, packet: Dictionary):
@@ -129,12 +133,14 @@ func broadcast():
 func consume(packet: Dictionary):
 	if packet.has("error"):
 		if packet.get("error_id") == Battle.ORDER_ERRORS.form: battle.cancel_pending_formation()
+		if packet.get("error_id") == Battle.ORDER_ERRORS.split_order: battle.finish_split(false)
 		overlay.warn(packet.get("error_id","COMB-100"),packet.error)
 		return
 	if me!=1: battle.display(packet.frame)
 	if packet.has("formed"): battle.formed(packet.formed,packet.counts)
-	if packet.has("summary"): overlay.summary.text=packet.summary
-	if packet.has("resources"): overlay.show_resources(packet.resources)
+	if packet.get("split_applied",false): battle.finish_split(true)
+	if packet.has("summary") and packet.has("resources"):
+		battle.show_estate(packet.summary,packet.resources)
 	if estate:
 		if packet.has("restore") and not restored:
 			estate.restore(packet.restore)

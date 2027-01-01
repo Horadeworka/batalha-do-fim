@@ -18,6 +18,6 @@
 
 ### Chegada e divisão
 
-Em [match.gd](match.gd), `arrive` reúne todos os batalhões aliados presentes, inclusive ao criar defensores na base. Uma divisão manual persiste até uma nova chegada ou união explícita. O adaptador de partida envia `split` com o ID do grupo, o índice do local e os IDs dos soldados. O anfitrião rejeita a ordem com COMB-106 se a vaga ou a seleção já não forem válidas. O jogador pode ajustar o grupo e tentar novamente. Confira [test_division](../../../tests/combate.gd).
+Em [match.gd](match.gd), `arrive` reúne todos os batalhões aliados presentes, inclusive ao criar defensores na base. A ordem tática com seleção parcial valida o ponto, o alvo e os soldados antes de criar e mover o destacamento no mesmo passo. O anfitrião rejeita a ordem com COMB-106 se a vaga ou a seleção já não forem válidas. Entre campos, `dispatch` separa e envia os soldados quando a seleção ocupa só parte do batalhão de origem. Confira [test_division](../../../tests/combate.gd).
 
 Em [arena.gd](arena.gd), a ordem cancela a espera ociosa. A recarga do golpe continua valendo. [movimento.gd](movimento.gd) calcula o avanço em pixels, separa vizinhos e distribui destinos de grupo. A simulação usa a posição contínua e a apresentação interpola o deslocamento. O índice retangular serve para consultar o terreno e posicionar reforços. Os ataques usam distância euclidiana. [O teste de movimento](../../../tests/movimento.gd) confere trajetos retos e o ponto final fracionário no cliente e no anfitrião.

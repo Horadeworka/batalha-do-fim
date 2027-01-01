@@ -1,11 +1,15 @@
 extends RefCounted
 
 const T=preload("../modelo/troops.gd")
+const Hud=preload("../../ui/hud.gd")
+const PANEL_X=Hud.X+16
+const LIST_TOP=110
+const LIST_STEP=62
 const ROWS=4
 const Y=490
 const STEP=59
-const TRACK=Rect2(308,Y,12,STEP*ROWS)
-const LEFT=70
+const TRACK=Rect2(Hud.X+308,Y,12,STEP*ROWS)
+const LEFT=Hud.X+70
 const WIDTH=224
 var group_id=-1
 var totals=[]
@@ -14,24 +18,24 @@ var amounts=[]
 var scroll=0
 var held=-1
 var edited=false
-var folded=false
 
 func reset():
 	group_id=-1
 	held=-1
+	edited=false
 
 func sync(g):
 	var counts=T.empty_counts()
 	for u in g.units:
 		if u.hp>0: counts[u.kind]+=1
-	if group_id==g.id and totals==counts: return
+	if group_id==g.id and totals==counts and (g.at>=0 or not edited): return
 	if group_id!=g.id:
-		folded=false
 		scroll=0
 		edited=false
+	if g.at<0: edited=false
 	if edited:
-		for k in counts.size(): amounts[k]=mini(counts[k],amounts[k])
-	else: apply_half(counts)
+		for k in counts.size(): amounts[k]=maxi(0,counts[k]-(totals[k]-amounts[k]))
+	else: amounts=counts.duplicate()
 	group_id=g.id
 	held=-1
 	totals=counts
@@ -40,24 +44,19 @@ func sync(g):
 		if counts[k]: kinds.append(k)
 	scroll=mini(scroll,maxi(0,kinds.size()-ROWS))
 
-func apply_half(counts):
-	amounts=T.empty_counts()
-	var odd=false
-	for k in counts.size():
-		amounts[k]=counts[k]/2
-		if counts[k]%2:
-			if odd: amounts[k]+=1
-			odd=not odd
+func has_subset(g) -> bool:
+	sync(g)
+	return amounts!=totals
 
-func picked(g) -> Array:
+func selected_units(g) -> Array:
 	sync(g)
 	var remaining=amounts.duplicate()
-	var ids=[]
+	var units=[]
 	for u in g.units:
 		if u.hp>0 and remaining[u.kind]>0:
 			remaining[u.kind]-=1
-			ids.append(u.net_id)
-	return ids
+			units.append(u)
+	return units
 
 func adjust(pos: Vector2):
 	if held==-2:
@@ -78,17 +77,42 @@ func handle(event,g) -> bool:
 			return true
 	if not event is InputEventMouseButton or not event.pressed: return false
 	var pos=event.position
-	if folded: return false
-	if not Rect2(20,Y,310,STEP*ROWS).has_point(pos): return false
+	if not Rect2(Hud.X+20,Y,310,STEP*ROWS).has_point(pos): return false
 	if event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_UP]:
 		scroll=clampi(scroll+(1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1),0,maxi(0,kinds.size()-ROWS))
 	elif event.button_index==MOUSE_BUTTON_LEFT:
 		var row=floori((pos.y-Y)/STEP)
 		if TRACK.has_point(pos) and kinds.size()>ROWS: held=-2
-		elif row+scroll<kinds.size() and pos.x>=LEFT-9 and pos.x<=LEFT+WIDTH+9 and pos.y-Y-row*STEP>=26:
+		elif g.at>=0 and row+scroll<kinds.size() and pos.x>=LEFT-9 and pos.x<=LEFT+WIDTH+9 and pos.y-Y-row*STEP>=26:
 			held=kinds[row+scroll]
 		adjust(pos)
 	return true
+
+func draw_groups(view) -> void:
+	var groups: Array = view.game.mine(view.team)
+	groups.sort_custom(func(first,second): return first.slot<second.slot)
+	view.label(PANEL_X+6,90,"BATALHÕES ALIADOS",18,view.GOLD)
+	view.label(PANEL_X+256,90,"%d / %d" % [groups.size(),view.game.sides[view.team].limit()],16,view.DIM,62)
+	if groups.is_empty():
+		view.label(PANEL_X+6,134,"Nenhum batalhão ativo",16,view.DIM)
+		return
+	for i in groups.size():
+		var group=groups[i]
+		var info=view.badges.composition(group)
+		if info.total==0: continue
+		var rect=Rect2(PANEL_X,LIST_TOP+i*LIST_STEP,318,54)
+		var active: bool = view.chosen==group
+		var highlighted: bool = rect.has_point(view.get_local_mouse_position())
+		view.box(rect.position.x,rect.position.y,rect.size.x,rect.size.y,view.Hud.BUTTON if active or highlighted else view.PANEL,7)
+		if active: view.box(rect.position.x,rect.position.y+7,3,40,view.GOLD,2)
+		view.soldier_icon(info.kinds[0],rect.position+Vector2(26,28),45)
+		var title="Batalhão %d" % group.slot
+		view.label(PANEL_X+52,rect.position.y+21,title,17,view.GOLD if active else view.TEXT)
+		view.label(PANEL_X+227,rect.position.y+21,"%d tropas" % info.total,15,view.DIM,84)
+		var location: String = view.game.site_name(group.dest if group.at<0 else group.at)
+		if group.at<0: location="Em marcha → "+location
+		view.label(PANEL_X+52,rect.position.y+42,location,14,view.DIM)
+		view.buttons.append([rect,view.manage_battalion.bind(group),Callable()])
 
 func draw(v,g):
 	sync(g)
@@ -97,21 +121,16 @@ func draw(v,g):
 	for k in kinds:
 		total+=totals[k]
 		n+=amounts[k]
-	if folded:
-		v.button(16,776,210,46,"Batalhão %d   +"%g.slot,unfold)
-		return
-	v.buttons.append([Rect2(16,444,318,378),Callable(),Callable()])
-	v.box(16,444,318,378,v.PANEL,8)
-	v.button(292,450,34,28,"−",fold)
-	v.label(31,473,"BATALHÃO %d" % g.slot,17,v.GOLD)
-	v.label(174,473,"%d tropas"%total,15,v.DIM,110)
-	v.box(31,482,287,1,Color("806638"),0)
+	v.box(PANEL_X,444,318,330,v.PANEL,8)
+	v.label(PANEL_X+15,473,"BATALHÃO %d" % g.slot,17,v.GOLD)
+	v.label(PANEL_X+158,473,"%d tropas"%total,15,v.DIM,110)
+	v.box(PANEL_X+15,482,287,1,Color("806638"),0)
 	for i in mini(ROWS,kinds.size()-scroll):
 		var k=kinds[i+scroll]
 		var y=Y+i*STEP
-		v.soldier_icon(k,Vector2(42,y+25),53)
+		v.soldier_icon(k,Vector2(Hud.X+42,y+25),53)
 		v.label(LEFT,y+20,T.definition(k).title,14)
-		v.label(233,y+20,"%d / %d"%[amounts[k],totals[k]],14,v.GOLD,70)
+		v.label(Hud.X+233,y+20,"%d / %d"%[amounts[k],totals[k]],14,v.GOLD,70)
 		var x=LEFT+float(amounts[k])/totals[k]*WIDTH
 		v.box(LEFT,y+40,WIDTH,1,Color("9a7942"),0)
 		v.box(LEFT,y+40,x-LEFT,2,v.GOLD,0)
@@ -120,16 +139,11 @@ func draw(v,g):
 	v.draw_rect(TRACK,v.INK)
 	var step=float(TRACK.size.y)/maxi(ROWS,kinds.size())
 	v.box(TRACK.position.x+2,Y+scroll*step,8,ROWS*step,v.GOLD if kinds.size()>ROWS else v.DIM,3)
-	var allowed=g.at>=0 and v.game.mine(v.team).size()<v.game.sides[v.team].limit()
-	var hint="Ctrl + direito na tropa ou no retrato"
-	if g.at<0: hint="Aguarde a chegada para dividir"
-	elif not allowed: hint="Sem vaga para outro batalhão"
-	elif n==0 or n==total: hint="Deixe tropas nos dois batalhões"
-	v.label(20,751,hint,14,v.DIM,308)
-	v.button(30,764,290,42,"Dividir   ·   %d + %d"%[total-n,n],v.divide.bind(g),true,allowed and n>0 and n<total)
-
-func fold():
-	folded=true
-
-func unfold():
-	folded=false
+	var allowed=g.at>=0 and v.split_slot_available()
+	var hint="Escolha as tropas e clique no destino"
+	if v.observer: hint="Somente observação"
+	elif g.at<0: hint="Aguarde a chegada para dividir"
+	elif n==0: hint="Selecione pelo menos uma tropa"
+	elif n<total and not allowed: hint="Sem vaga para outro batalhão"
+	elif n<total: hint="%d vão ao destino · %d ficam" % [n,total-n]
+	v.label(Hud.X+20,751,hint,14,v.DIM,308)

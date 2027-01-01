@@ -57,7 +57,8 @@ func run():
 			print("Bot ",id," • enviados ",f.dispatched," • casas ",f.houses.size()," • pesquisas ",f.studies.completed.size())
 			assert(f.dispatched>=4 and f.houses.size()>1 and f.studies.completed.size()>0)
 		print("HOST ",s.room.players[1].role," OK")
-		game.overlay.exit_button.pressed.emit()
+		var options=game.overlay.room_menu
+		options.get_popup().id_pressed.emit(options.Action.EXIT)
 		while ui.page!="menu": await process_frame
 	var click_player=root.get_node("AudioUI").player
 	if click_player.playing: await click_player.finished

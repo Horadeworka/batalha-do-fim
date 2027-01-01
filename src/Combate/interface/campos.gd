@@ -17,7 +17,7 @@ static func gate(index):
 
 static func available(view,id):
 	if view.observer: return false
-	if view.draft: return view.can_form()
+	if view.recruiting(): return view.can_form()
 	if view.chosen: return view.chosen.dest!=id
 	var source=view.origin if view.origin>=0 else view.field
 	return source>=0 and source!=id and not view.selection.is_empty()
@@ -27,7 +27,7 @@ static func click(view,pos) -> bool:
 		if not gate(i).has_point(pos): continue
 		var id=destination(view,i)
 		if available(view,id):
-			if not view.draft and view.field>=0 and view.selection: view.choose_destination()
+			if not view.recruiting() and view.field>=0 and view.selection and not view.division.edited: view.choose_destination()
 			view.send_to(id)
 			return true
 		return false
@@ -52,7 +52,7 @@ static func draw(view):
 	view.label(X+21,Y+37,"CAMPOS",21,view.GOLD)
 	var caption="Selecione um batalhão  ·  1–5"
 	if view.observer: caption="Somente observação"
-	elif view.draft: caption="Formação em andamento"
+	elif view.recruiting(): caption="Formação em andamento"
 	elif view.chosen: caption="Batalhão  ·  %d unidades" % view.badges.composition(view.chosen).total
 	elif view.selection: caption="Seleção  ·  %d unidades" % view.selection.size()
 	view.label(X+202,Y+36,caption,16,view.TEXT)

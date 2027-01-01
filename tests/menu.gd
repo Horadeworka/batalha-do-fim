@@ -73,7 +73,7 @@ func run():
 		assert(battle.picker.selected.is_empty())
 		click_cell(cell)
 		click_cell(battle.picker.member_cell(0))
-		assert(battle.draft[kind]==0)
+		assert(battle.draft.is_empty() and battle.picker.selected.is_empty())
 		click_cell(cell)
 		click_cell(Rect2(battle.Game.POS[2], Vector2.ONE), MOUSE_BUTTON_RIGHT)
 		assert(battle.draft.is_empty() and battle.picker.selected.is_empty())
@@ -112,6 +112,10 @@ func run():
 	ui.render()
 	await process_frame
 	var bar=ui.body.find_children("*","ProgressBar",false,false)[0]
-	assert(bar.value==2 and bar.max_value==4 and ui.leave_room.visible)
+	assert(bar.value==2 and bar.max_value==4 and ui.room_menu.visible)
+	assert(ui.room_menu.get_popup().get_item_text(0)=="Sair da sala")
+	ui.session.host=true
+	ui.render()
+	assert(ui.room_menu.get_popup().get_item_text(0)=="Fechar sala")
 	print("MENU OK")
 	quit()

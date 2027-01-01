@@ -33,7 +33,7 @@ func build_ui() -> void:
 	background(Vector2(0,834),Vector2(Hud.X,66))
 	inventory=Hud.new()
 	add_child(inventory)
-	make_label(Vector2(24,16),22).text="O Feudo"
+	make_label(Vector2(76,16),22).text="O Feudo"
 	timer=make_label(Vector2(234,18),19,Hud.GOLD)
 	status=make_label(Vector2(24,846),17)
 	status.size.x=1040

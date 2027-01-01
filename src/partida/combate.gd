@@ -11,7 +11,7 @@ enum GroupField { ID, TEAM, POS, DEST, AT, UNITS, SLOT }
 enum SoldierField { NET_ID, KIND, HP, POSITION, GOAL, TARGET }
 
 static var TROOPS = Game.T.TROOPS
-const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103","dispatch":"COMB-104","merge":"COMB-105","split":"COMB-106"}
+const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103","dispatch":"COMB-104","merge":"COMB-105","split":"COMB-106","split_order":"COMB-106"}
 const REJECTED = "Ordem recusada. Confira o batalhão e a reserva."
 
 static func error_id(command: Dictionary) -> String:
@@ -27,7 +27,9 @@ var last_group: int:
 	get: return model.serial
 
 func present(shown: bool, enabled: bool):
-	if not shown or not enabled: view.show_fields=false
+	if not shown or not enabled:
+		view.show_fields=false
+		view.picker.cancel_repeat()
 	if (not shown or not enabled) and view.visuals.arena: view.visuals.clear()
 	view.visible=shown
 	view.process_mode=Node.PROCESS_MODE_INHERIT if shown and enabled else Node.PROCESS_MODE_DISABLED
@@ -37,6 +39,9 @@ func present(shown: bool, enabled: bool):
 func benefits(team: int) -> Dictionary:
 	var side=model.sides[team]
 	return {gold=int(side.gold),villagers=side.worker,quarry=side.quarry}
+
+func show_estate(summary: String, resources: Dictionary) -> void:
+	view.allied_report.update_report(summary,resources)
 
 func orders_for_bot(team: int) -> Array:
 	return Bot.orders(model,team)
@@ -82,22 +87,15 @@ func execute(team: int, cmd: Dictionary) -> bool:
 		for g in model.mine(team):
 			if g.id == cmd.group:
 				return model.send(g,site)
-	if cmd.get("op") == "order" and cmd.get("ids") is Array:
-		if model.sites[site].locked > 0: return false
-		var arena = model.sites[site].arena
-		if cmd.ids.size()>Game.MAX_UNITS: return false
+	if cmd.get("op") in ["order","split_order"] and cmd.get("ids") is Array:
 		var point=cmd.get("point")
-		if not point is Vector2 or not arena.motion.valid(point): return false
-		var target=null
-		if cmd.get("target",0)!=0:
-			if not cmd.target is int: return false
-			for u in arena.units:
-				if u.net_id==cmd.target and u.team!=team and u.hp>0: target=u
-			if not target: return false
-		var selected = arena.units.filter(func(u): return u.team==team and u.net_id in cmd.ids)
-		if selected.is_empty() or selected.size()!=cmd.ids.size(): return false
-		arena.order(selected,point,target)
-		return true
+		var target=cmd.get("target",0)
+		if not point is Vector2 or not target is int: return false
+		var group=0
+		if cmd.op=="split_order":
+			group=cmd.get("group")
+			if not group is int or group<=0: return false
+		return model.order(team,site,cmd.ids,point,target,group)
 	return false
 
 func snapshot(full: bool) -> Dictionary:
@@ -188,8 +186,8 @@ func display(data: Dictionary):
 				index+=1
 	var keep := {}
 	var targets := {}
-	var chosen = view.chosen.id if view.chosen else -1
-	view.chosen=null
+	var chosen_id = view.chosen.id if view.chosen else -1
+	var projected_selection = null
 	model.groups.clear()
 	for row in data.groups:
 		var g = {
@@ -197,7 +195,7 @@ func display(data: Dictionary):
 			dest=row[GroupField.DEST], at=row[GroupField.AT], units=[], slot=row[GroupField.SLOT]
 		}
 		model.groups.append(g)
-		if chosen==g.id: view.chosen=g
+		if chosen_id==g.id: projected_selection=g
 		for item in row[GroupField.UNITS]:
 			var u = units.get(item[SoldierField.NET_ID])
 			if not u: u=Game.T.create(item[SoldierField.KIND],g.team)
@@ -222,9 +220,13 @@ func display(data: Dictionary):
 				arena.occupied[u.cell]=u
 	for u in targets: u.target=keep.get(targets[u])
 	units=keep
+	view.chosen=projected_selection
 
 func formed(_id: int, counts: Array):
 	view.confirm_formation(counts)
 
 func cancel_pending_formation():
 	view.forming = false
+
+func finish_split(accepted: bool) -> void:
+	view.finish_split(accepted)

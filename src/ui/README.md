@@ -12,10 +12,14 @@
 | Sala | `lobby`, `player_slot` | Nick local amarelo, IP ao passar o mouse, botão de bot no slot livre e controles sujeitos às permissões. |
 | Carregamento | `loading` | Aguarde o estado confirmado. Preserve o retorno em cancelamento. |
 
-[estilo.gd](estilo.gd) concentra a aparência e [hud.gd](hud.gd) apresenta o inventário comum. [partida.gd](partida.gd) nesta pasta desenha o relatório e emite intenções de alternância e saída. A [coordenação da partida](../partida/partida.gd) decide visibilidade, controle e pausa. O relatório aliado deve manter a batalha visível e em andamento.
+[estilo.gd](estilo.gd) concentra a aparência e [hud.gd](hud.gd) apresenta o inventário comum. O [relatório aliado](relatorio_feudo.gd) fica na aba Feudo da HUD de combate. A [coordenação da partida](../partida/partida.gd) fornece o resumo e o estoque da equipe e decide visibilidade, controle e pausa.
+
+A [engrenagem](menu_sala.gd) no canto superior esquerdo abre as opções no lobby, no carregamento e durante a partida. O anfitrião vê **Fechar sala**. Os visitantes veem **Sair da sala** ou **Sair da partida**. O item emite `exit_requested`, e a tela usa o fluxo de saída da sessão.
 
 Veja [áudio da interface](AUDIO.md) para controles de volume e cliques de botões nativos ou desenhados.
 
-**Teste** em [menu.gd](../../tests/menu.gd) e F5. Repita ida e volta entre páginas. Verifique foco, sinais duplicados, rolagem, nick longo, atalhos e se o relatório oculto também oculta o inventário.
+O [perfil local](../perfil/perfil.gd) é dono do arquivo `user://perfil.cfg`. O menu chama `load_nickname` na abertura e `save_nickname` ao criar ou buscar uma sala e ao fechar a janela. Um arquivo ausente, ilegível ou com apelido inválido deixa o campo vazio. Uma edição inválida preserva a última gravação válida. Uma falha de escrita gera um aviso no log e permite continuar usando o apelido na sessão. O [teste de perfil](../../tests/perfil.gd) cobre a leitura, a gravação e o preenchimento do campo.
+
+**Teste** em [menu.gd](../../tests/menu.gd), [integracao.gd](../../tests/integracao.gd) e F5. Verifique as opções de anfitrião e visitante, o retorno ao menu e a troca de abas com o combate em andamento.
 
 **Decisão relacionada** — [Fases, observadores e sinais](../../padroes/DESIGN.md).

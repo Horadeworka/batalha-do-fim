@@ -31,6 +31,58 @@ func game_input_test(view):
 	assert(view.draft[0]==30 and view.draft[1]==2)
 	assert(not view.game.form(0,[33,0,0,0,0,0,0,0,0,0]))
 
+func test_hold_to_add() -> void:
+	var battle=preload("res://src/partida/combate.gd").new()
+	var view=battle.view
+	root.add_child(view)
+	view.attach(battle.model,0,false)
+	var spearman: int = battle.TROOPS.spearman
+	var other: int = battle.TROOPS.fencer
+	battle.reinforce(0,"spearman",15)
+	battle.reinforce(0,"fencer",64)
+	var cell: Rect2 = view.picker.reserve_cell(spearman)
+	click(view,cell)
+	view._process(0.31)
+	assert(view.draft[spearman]==1)
+	view._process(0.03)
+	assert(view.draft[spearman]==2)
+	view._process(0.30)
+	var early: int = view.draft[spearman]
+	view._process(0.30)
+	var later: int = view.draft[spearman]
+	assert(early>2 and later-early>early-2)
+	var release := InputEventMouseButton.new()
+	release.button_index=MOUSE_BUTTON_LEFT
+	release.position=cell.get_center()
+	view._input(release)
+	view._process(1.0)
+	assert(view.draft[spearman]==later)
+
+	click(view,cell)
+	view._process(2.0)
+	assert(view.draft[spearman]==15 and battle.model.sides[0].stock[spearman]==15)
+	click(view,view.picker.reserve_cell(other))
+	view._process(2.0)
+	assert(view.picker.selected.size()==Game.CAPACITY and view.draft[spearman]==15)
+
+	view.clear_draft()
+	click(view,cell)
+	var motion := InputEventMouseMotion.new()
+	motion.position=view.picker.reserve_cell(other).get_center()
+	view._input(motion)
+	view._process(1.0)
+	assert(view.draft[spearman]==1 and view.draft[other]==0)
+	click(view,cell)
+	battle.present(true,false)
+	battle.present(true,true)
+	view._process(1.0)
+	assert(view.draft[spearman]==2)
+	click(view,cell,MOUSE_BUTTON_RIGHT)
+	view._process(1.0)
+	assert(view.draft[spearman]==1)
+	view.free()
+	print("ADIÇÃO CONTÍNUA OK")
+
 func test_capture():
 	var sim=Game.new()
 	for side in 2:
@@ -297,14 +349,24 @@ func test_map_input():
 	battle.formed(battle.last_group,actions[1].counts)
 	assert(v.field==0 and game.groups[1].dest==2 and game.sides[0].stock[k]==1)
 	key(v,KEY_TAB,false,false)
-	v.watch(3)
+	click(v,Rect2(v.mini_map.point(Game.POS[3]),Vector2.ONE))
+	assert(v.field==3 and actions.size()==2)
 	v.repeat_group()
 	assert(v.field==3 and v.draft[k]==1)
 	v.clear_draft()
 	assert(v.field==3 and not v.draft)
 	click(v,v.picker.reserve_cell(k))
 	assert(v.field==3 and v.draft[k]==1)
-	click(v,Rect2(v.mini_map.point(Game.POS[2]),Vector2.ONE))
+	click(v,Rect2(v.Hud.X+19+2*v.TAB_STEP,v.TAB_TOP,v.TAB_WIDTH,38))
+	assert(v.allied_report.is_visible_in_tree() and v.field==3 and v.draft[k]==1 and not v.recruiting())
+	await process_frame
+	await process_frame
+	click(v,Rect2(v.Hud.X+19,v.TAB_TOP,v.TAB_WIDTH,38))
+	assert(not v.allied_report.is_visible_in_tree() and v.recruiting() and v.draft[k]==1)
+	var destination=Rect2(v.mini_map.point(Game.POS[2]),Vector2.ONE)
+	click(v,destination)
+	assert(v.field==3 and actions.size()==2 and v.draft[k]==1 and not v.forming)
+	click(v,destination,MOUSE_BUTTON_RIGHT)
 	assert(v.field==3 and actions.size()==3 and actions.back().op=="form" and actions.back().site==2)
 	game.sides[0].stock[k]=0
 	assert(not battle.execute(0,actions.back()))
@@ -322,56 +384,120 @@ func test_division():
 	var v=battle.view
 	root.add_child(v)
 	v.attach(game,0,false)
-	v.intent.connect(func(cmd): assert(battle.execute(0,cmd)))
+	var actions=[]
+	v.intent.connect(func(cmd):
+		actions.append(cmd)
+		assert(battle.execute(0,cmd))
+		if cmd.op=="split_order": battle.finish_split(true))
 	var counts=[4,2,2,2,2,2,2,2,2,2]
 	game.sides[0].receive(counts)
 	var g=game.form(0,counts,2)
 	g.pos=Game.POS[2]
 	game.tick(0.05)
 	v.watch(2)
-	v.toggle(g)
+	v.set_sidebar_tab(v.SidebarTab.BATTALIONS)
+	await process_frame
+	await process_frame
+	var panel=v.division
+	click(v,Rect2(panel.PANEL_X,panel.LIST_TOP,318,54))
+	assert(v.chosen==g and v.field==2)
 	await process_frame
 	await process_frame
 	var u=g.units[0]
 	var cell=u.cell
 	var hp=u.hp
-	var panel=v.division
-	click(v,Rect2(110,520,1,1),MOUSE_BUTTON_WHEEL_DOWN)
+	var arena=game.sites[2].arena
+	var first_point=arena.motion.center(Vector2i(15,8))
+	assert(panel.amounts==counts and v.selection.size()==22)
+	client.display(battle.snapshot(true))
+	var remote_view=client.view
+	remote_view.chosen=client.model.groups[0]
+	remote_view.division.sync(remote_view.chosen)
+	remote_view.division.held=0
+	remote_view.division.adjust(Vector2(panel.LEFT+56,panel.Y+40))
+	client.display(battle.snapshot(false))
+	assert(remote_view.chosen==client.model.groups[0] and remote_view.division.has_subset(remote_view.chosen))
+	assert(remote_view.division.amounts[0]==1)
+	click(v,Rect2(first_point,Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	assert(actions.back().op=="order" and game.groups.size()==1)
+	var stayed=g.units[1]
+	var previous_goal=stayed.goal
+	click(v,Rect2(panel.LEFT+40,panel.Y+30,1,1),MOUSE_BUTTON_WHEEL_DOWN)
 	assert(panel.scroll==1)
-	click(v,Rect2(110,520,1,1),MOUSE_BUTTON_WHEEL_UP)
-	click(v,Rect2(126,530,1,1))
+	click(v,Rect2(panel.LEFT+40,panel.Y+30,1,1),MOUSE_BUTTON_WHEEL_UP)
+	click(v,Rect2(panel.LEFT+56,panel.Y+40,1,1))
 	assert(panel.amounts[0]==1)
 	var release=InputEventMouseButton.new()
 	release.button_index=MOUSE_BUTTON_LEFT
 	v._input(release)
-	var ids=panel.picked(g)
-	assert(ids.size()==10)
+	var ids=panel.selected_units(g).map(func(unit): return unit.net_id)
+	assert(ids.size()==19 and v.selection.size()==19)
 	assert(not game.split(0,g.id,2,[u.net_id,u.net_id]))
 	assert(not game.split(1,g.id,2,ids))
 	assert(not game.split(0,g.id,3,ids))
-	click(v,Rect2(292,450,34,28))
-	assert(panel.folded)
+	var order={op="split_order",site=2,group=g.id,ids=ids,point=Vector2(-100,-100)}
+	assert(not battle.execute(0,order) and game.groups.size()==1 and stayed.goal==previous_goal)
+	order.point=first_point
+	order.target=stayed.net_id
+	assert(not battle.execute(0,order) and game.groups.size()==1)
+	order.target=0
+	game.sites[2].locked=1.0
+	assert(not battle.execute(0,order) and game.groups.size()==1)
+	game.sites[2].locked=0.0
 	await process_frame
 	await process_frame
-	click(v,Rect2(u.pos,Vector2.ONE),MOUSE_BUTTON_RIGHT,true)
-	assert(game.groups.size()==2 and game.groups[1].units.size()==10 and g.units.size()==12)
+	var second_point=arena.motion.center(Vector2i(17,12))
+	click(v,Rect2(second_point,Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	assert(actions.back().op=="split_order" and actions.back().ids==ids)
+	assert(game.groups.size()==2 and game.groups[1].units.size()==19 and g.units.size()==3)
+	assert(stayed.goal==previous_goal and u.goal.distance_to(second_point)<u.goal.distance_to(first_point))
 	assert(u.hp==hp and u.cell==cell and game.sites[2].arena.occupied[cell]==u)
-	assert(not game.split(0,g.id,2,ids))
+	assert(not battle.execute(0,actions.back()))
 	game.tick(0.05)
 	assert(game.groups.size()==2)
 	client.display(battle.snapshot(true))
-	assert(client.model.groups[1].units.size()==10)
+	assert(client.model.groups[1].units.size()==19)
 	var other=game.groups[1]
+	var field_three=Rect2(v.mini_map.point(Game.POS[3]),Vector2.ONE)
+	var field_two=Rect2(v.mini_map.point(Game.POS[2]),Vector2.ONE)
 	v.toggle(other)
-	click(v,Rect2(v.mini_map.point(Game.POS[3]),Vector2.ONE))
+	click(v,field_three)
+	assert(other.at==2 and v.chosen==other and v.field==2)
+	click(v,field_three,MOUSE_BUTTON_RIGHT)
 	assert(other.at==-1 and other.dest==3 and v.field==2)
 	v.toggle(other)
 	assert(v.field==2 and v.chosen==other and v.selection.is_empty())
-	click(v,Rect2(v.mini_map.point(Game.POS[2]),Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	click(v,field_two)
+	assert(other.dest==3 and v.chosen==other)
+	click(v,field_two,MOUSE_BUTTON_RIGHT)
 	assert(other.dest==2)
 	assert(game.split(0,g.id,2,[g.units[0].net_id]))
 	game.tick(0.05)
 	assert(game.groups.size()==1 and g.units.size()==22 and game.sites[2].arena.units.size()==22)
+	v.toggle(g)
+	click(v,Rect2(panel.LEFT+56,panel.Y+40,1,1))
+	v._input(release)
+	click(v,field_three)
+	assert(g.units.size()==22 and v.selection.size()==19)
+	click(v,field_three,MOUSE_BUTTON_RIGHT)
+	assert(actions.back().op=="dispatch" and actions.back().ids.size()==19)
+	assert(g.units.size()==3 and game.groups.back().dest==3)
+	v.toggle(g)
+	click(v,Rect2(panel.LEFT,panel.Y+40,1,1))
+	v._input(release)
+	var action_count=actions.size()
+	click(v,Rect2(first_point,Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	click(v,Rect2(v.mini_map.point(Game.POS[4]),Vector2.ONE),MOUSE_BUTTON_RIGHT)
+	assert(actions.size()==action_count and g.units.size()==3)
+	click(v,Rect2(panel.LEFT+panel.WIDTH,panel.Y+40,1,1))
+	assert(panel.amounts[0]==3 and v.selection.size()==3)
+	v._input(release)
+	click(v,Rect2(panel.LEFT+76,panel.Y+40,1,1))
+	v._input(release)
+	key(v,KEY_TAB)
+	click(v,v.Fields.gate(2),MOUSE_BUTTON_RIGHT)
+	assert(actions.back().op=="dispatch" and actions.back().ids.size()==1 and game.groups.back().dest==4)
+	assert(g.units.size()==2)
 	v.queue_free()
 	client.view.free()
 	print("DIVISÃO E MINIMAPA OK")
@@ -399,6 +525,7 @@ func test_immediate():
 
 func run():
 	test_immediate()
+	test_hold_to_add()
 	await test_division()
 	test_partial_dispatch()
 	test_renewal()

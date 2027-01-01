@@ -9,7 +9,7 @@ const MatchState = preload("../partida/partida.gd")
 var port := 38427
 const Catalog = preload("res://src/balanceamento/catalogo.tres")
 # Posições, destinos e eventos de combate agora usam pixels contínuos.
-const PROTOCOL_VERSION = "2"
+const PROTOCOL_VERSION = "3"
 var balance_version := PROTOCOL_VERSION + "/" + Catalog.signature()
 const SILENCE_MS = 3000
 const TIMEOUT_MS = 10000

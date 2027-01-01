@@ -18,6 +18,9 @@ func run():
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	var ui = current_scene
+	ui.profile = ui.Profile.new("res://.godot/perfil-lan-%d.cfg" % OS.get_process_id())
+	ui.nick = ""
+	ui.render()
 	var s = ui.session
 	s.lan.port=39426
 	s.port=39427
@@ -72,7 +75,7 @@ func run():
 			click(ui,"Sala de")
 		if ui.page=="loading" and name_input=="Caio" and not dropped:
 			dropped = true
-			click(ui,"Sair")
+			ui.room_menu.get_popup().id_pressed.emit(ui.room_menu.Action.EXIT)
 			await create_timer(0.5).timeout
 			click(ui,"Entrar em sala")
 		if ui.page=="room":
@@ -116,11 +119,12 @@ func run():
 				click(ui,"Observar combate")
 				assert(match_view.battle.view.observer)
 			else:
-				click(ui,"Ver feudo aliado")
+				var battle_view=match_view.battle.view
+				battle_view.set_sidebar_tab(battle_view.SidebarTab.ESTATE)
 				await process_frame
-				assert(match_view.battle.view.can_process() and match_view.overlay.inventory.is_visible_in_tree())
-				click(ui,"Fechar relatório")
-				assert(not match_view.overlay.inventory.is_visible_in_tree())
+				assert(battle_view.can_process() and battle_view.allied_report.is_visible_in_tree())
+				battle_view.set_sidebar_tab(battle_view.SidebarTab.RECRUIT)
+				assert(not battle_view.allied_report.is_visible_in_tree())
 			while match_view.battle.model.sides[match_view.team].stock[2]<1 and match_view.battle.model.mine(match_view.team).is_empty():
 				if Time.get_ticks_msec()-started>42000:
 					push_error("Expedição não recebida")
@@ -142,7 +146,8 @@ func run():
 			await create_timer(1.6).timeout
 			print("BATALHÕES ",match_view.battle.model.groups.size())
 			if name_input=="Caio":
-				match_view.overlay.exit_button.pressed.emit()
+				var options=match_view.overlay.room_menu
+				options.get_popup().id_pressed.emit(options.Action.EXIT)
 				await create_timer(0.6).timeout
 				click(ui,"Entrar em sala")
 				await create_timer(0.4).timeout
@@ -167,7 +172,8 @@ func run():
 					push_error("O host não confirmou a pausa e a retomada com os dois batalhões")
 					quit(1)
 					return
-				match_view.overlay.exit_button.pressed.emit()
+				var options=match_view.overlay.room_menu
+				options.get_popup().id_pressed.emit(options.Action.EXIT)
 				await create_timer(0.4).timeout
 				quit()
 				return

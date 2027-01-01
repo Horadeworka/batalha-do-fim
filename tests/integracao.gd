@@ -86,6 +86,18 @@ func run():
 		rejected.point=invalid
 		assert(not game.receive(3,game.token,game.epoch,rejected))
 		assert(g.units[0].goal==move.point)
+	game.battle.reinforce(0,"spearman",1)
+	assert(game.receive(3,game.token,game.epoch,formation))
+	var detachment_unit=g.units[1]
+	var split_order={op="split_order",site=0,group=g.id,ids=[detachment_unit.net_id],point=move.point}
+	var confirmations=[]
+	game.deliver.connect(func(id,_token,packet):
+		if packet.get("split_applied",false): confirmations.append(id))
+	assert(not game.receive(2,game.token,game.epoch,split_order))
+	assert(game.receive(3,game.token,game.epoch,split_order))
+	assert(confirmations==[3] and battle.groups.size()==2 and g.units.size()==1)
+	assert(battle.groups.back().units==[detachment_unit] and detachment_unit.goal==move.point)
+	assert(not game.receive(3,game.token,game.epoch,split_order) and battle.groups.size()==2)
 	var send={op="send",site=2,group=g.id}
 	assert(not game.receive(2,game.token,game.epoch,send))
 	assert(game.receive(3,game.token,game.epoch,send))
@@ -110,16 +122,16 @@ func run():
 	var report=client.overlay
 	var view=client.battle.view
 	client.consume({frame=client.battle.snapshot(true),summary=saved.summary,resources=client.Estate.totals(saved)})
-	assert(not report.inventory.is_visible_in_tree())
-	report.toggle.pressed.emit()
-	assert(report.inventory.is_visible_in_tree() and view.can_process())
-	assert(report.inventory.amounts()[0]==saved.stock[0])
-	assert(report.summary.get_theme_stylebox("normal").bg_color.a<1.0)
+	assert(not report.toggle.visible and not view.allied_report.is_visible_in_tree())
+	view.set_sidebar_tab(view.SidebarTab.ESTATE)
+	assert(view.allied_report.is_visible_in_tree() and view.can_process())
+	assert(view.allied_report.inventory.amounts()[0]==saved.stock[0])
+	assert(view.allied_report.summary.text==saved.summary)
 	client.state(room.players,room.revision+1,true,"queda")
 	assert(not view.can_process())
 	client.state(room.players,room.revision+2,false,"")
-	report.toggle.pressed.emit()
-	assert(not report.inventory.is_visible_in_tree() and view.can_process())
+	view.set_sidebar_tab(view.SidebarTab.RECRUIT)
+	assert(not view.allied_report.is_visible_in_tree() and view.can_process())
 	client.free()
 	var next=SessionGame.new("local",2,room.players,1)
 	root.add_child(next)
