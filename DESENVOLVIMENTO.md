@@ -1,22 +1,60 @@
 # Batalha do Fim
 
+## Decisões de arquitetura para agentes
+
+Objetivo — aplicar Game Programming Patterns aos quatro módulos e às estruturas compartilhadas. A mudança envolve apenas documentação. Critérios de aceite incluem orientar a escolha e a recusa de padrões, distinguir regras atuais de propostas, indicar testes e manter os guias alcançáveis desde AGENTE_FULL.md.
+
+O [índice de decisões](padroes/README.md) relaciona os 19 padrões às responsabilidades existentes. Foram mantidos o combate sequencial e os relógios separados. Novas abstrações e otimizações dependem de um problema observado. O guia diferencia essas decisões das alternativas futuras.
+
+Validação desta revisão — percurso de 32 documentos e 372 links locais, com verificação de capitalização, e conferência das referências aos 20 capítulos consultados, incluindo a introdução sobre arquitetura. Os três exemplos extraídos dos guias foram executados juntos em script temporário com `godot --headless -s .godot/patterns_demo.gd --quit-after 12` no Godot 4.8. Resultado `EXEMPLOS OK` para comando, cura e estoques independentes. `git diff --check` passou. A revisão não mudou a lógica do jogo. F5, LAN e a suíte completa ficaram fora do escopo.
+
+## Árvore de instruções para manutenção
+
+O [guia de agentes](AGENTE_FULL.md) organiza a leitura por Combate, Gerenciamento, Partida e Menu. O objetivo é localizar a responsabilidade, o contrato e os testes de cada funcionalidade antes de alterar o código. A árvore inclui os guias compartilhados de requisitos, balanceamento, movimento, rede, testes e ferramentas.
+
+A verificação de navegação percorreu os 25 documentos da árvore desde a raiz e conferiu os 252 links locais quanto a existência e capitalização, incluindo nomes acentuados. A entrada no README do projeto também foi conferida. A alteração é exclusivamente documental. Não houve execução do jogo nesta etapa.
+
+## Revisão de estruturas e dependências
+
+Objetivo de manutenção — remover tabelas paralelas de atributos, posições numéricas sem significado e regras duplicadas. Preservar os valores do catálogo, a jogabilidade e o formato dos pacotes. Os módulos envolvidos são Combate, Gerenciamento, balanceamento e os adaptadores de partida. Critérios de aceite incluem identidade dos recursos, consistência das defesas, compras e vendas e sincronização entre processos no Godot 4.8.
+
+As definições de tropas e recursos alimentam diretamente os modelos e a interface. `src/Combate/modelo/troops.gd` aplica dano, defesa e cura. `src/Combate/modelo/match.gd` define os locais e `src/Combate/modelo/arena.gd` define os eventos. Em `src/partida/combate.gd`, cada campo tem nome e posição estável. Os campos opcionais de terreno e alvo permanecem no fim dos pacotes. `src/Gerenciamento/economia/mercado.gd` calcula o limite de compra para a interface e a transação.
+
+O gerador `tools/atlas.py` passou a agrupar os dados pelo ID de cada tropa. A comparação em diretórios temporários confirmou pixels idênticos para os dez atlas de unidades e o atlas do campo, com as mesmas sequências e tempos por quadro. Pillow foi instalado apenas na pasta temporária do projeto. Os testes de módulos cobrem defesas em ordem diferente, modificadores de dano, cura, preços e referências visuais. A integração confere a sincronização de alvos em atualizações completas e parciais.
+
+## Catálogo compartilhado no Godot
+
+O objetivo é editar cada atributo uma vez e manter os motores independentes. `src/balanceamento/catalogo.tres` reúne os recursos tipados por entidade. O [guia](src/balanceamento/README.md) descreve os arquivos e a edição no Inspetor. Os adaptadores do combate, a produção e a economia do feudo, a ajuda e a HUD consultam essas definições.
+
+Para as tropas militares, foram mantidos os PV e os tempos por hexágono do combate. O aldeão usa 0,50 s por hexágono no feudo e na coleta de madeira. `src/Gerenciamento/feudo.gd` carrega diretamente o catálogo comum. `src/Combate/modelo/troops.gd` gera os índices no carregamento. `src/sessao/sessao.gd` recusa dados divergentes com `SALA-107`.
+
+No Godot 4.8 em modo headless, as cenas de menu, combate e feudo abriram sem erros. `tests/modulos.gd` conferiu a vida inicial das oito tropas recrutáveis em ambos os motores e a validação de defesas. A comparação com os dados anteriores confirmou os atributos de combate das dez classes e as 40 defesas. Passaram os testes de menu, regras, integração, movimento, combate, projeção, cerco, visual, erros, bots e rede. A LAN foi simulada com processos na mesma máquina e portas alternativas. A verificação manual em máquinas distintas continua pendente.
+
+## Organização modular
+
+O [guia de balanceamento](src/balanceamento/README.md) documenta os módulos e os arquivos de configuração. Os custos das cinco construções principais no catálogo foram alinhados aos valores que a cena aplicava em partida. Os 44 UIDs de scripts e shader movidos foram preservados.
+
+Validação no Godot 4.8. Importação com `--headless --import` e início separado de menu, combate e feudo com `--quit-after 6`. Passaram os scripts de tests/ executados com `--headless -s` para modulos, menu, regras, integracao, movimento, combate, projecao, erros, cerco, visual, bots, bots_lan e local. As portas 38426 e 38427 estavam ocupadas. A validação de salas usou 48426 e 48427 temporariamente na mesma máquina. Portas originais restauradas. Não houve teste em dispositivos separados.
+
+Objetivo e aceite. Separar Combate, Gerenciamento e balanceamento sem alterar as regras, preservar os UIDs do Godot e revisar cenas, scripts, testes, ferramentas e documentação. Validar importação, motores independentes, fluxo pelo menu e integração local.
+
 ## Escolha visual de tropas
 
-Objetivo e aceite. Na criação de batalhão, substituir campos e botões de quantidade por uma grade de reserva e uma lista de até 32 unidades. Exibir saldo, esgotados em cinza, clique esquerdo para incluir e direito para retirar, remoção individual na lista. Preservar perfis, repetição e confirmação pelo servidor. Escopo em src/main.gd, src/ui e testes do combate.
+Objetivo e aceite. Na criação de batalhão, substituir campos e botões de quantidade por uma grade de reserva e uma lista de até 32 unidades. Exibir saldo, esgotados em cinza, clique esquerdo para incluir e direito para retirar, remoção individual na lista. Preservar perfis, repetição e confirmação pelo servidor. Escopo em src/Combate/combate.gd, src/ui e testes do combate.
 
-Validação no Godot 4.8 com --headless -s src/test.gd, tests/menu.gd e tests/integracao.gd. Passaram os cliques pelo viewport, bloqueio por falta de estoque e capacidade, remoção individual, perfis, repetição e criação do grupo. Capturas em 1152 × 720 com 14 e 32 membros.
+Validação no Godot 4.8 com --headless -s tests/combate.gd, tests/menu.gd e tests/integracao.gd. Passaram os cliques pelo viewport, bloqueio por falta de estoque e capacidade, remoção individual, perfis, repetição e criação do grupo. Capturas em 1152 × 720 com 14 e 32 membros.
 
 ## Relatório do Feudo no combate
 
 A barra do combate fica reservada às tropas. O relatório em src/ui/partida.gd incorpora o estoque da HUD e usa fundo com 79% de opacidade. Abrir o relatório mantém a visualização ativa. A pausa de rede continua desativando o combate. O Feudo mantém o estoque na barra própria.
 
-Godot 4.8 com --headless -s tests/menu.gd, tests/integracao.gd, src/test.gd e tests/local.gd passou, incluindo quatro processos locais. Em janela, o relógio avançou e a visualização continuou processando com o relatório aberto e fechado.
+Godot 4.8 com --headless -s tests/menu.gd, tests/integracao.gd, tests/combate.gd e tests/local.gd passou, incluindo quatro processos locais. Em janela, o relógio avançou e a visualização continuou processando com o relatório aberto e fechado.
 
 ## Demais telas
 
-Objetivo e aceite. Unificar busca, carregamento, janelas do Feudo, erros e avisos de partida com a paleta e tipografia do jogo. Preservar os fluxos LAN, ações, atalhos e a HUD. Alterações em src/ui, game/feudo/interface, src/main.gd, art e testes. Validar pelo menu, clientes locais e capturas no Godot.
+Objetivo e aceite. Unificar busca, carregamento, janelas do Feudo, erros e avisos de partida com a paleta e tipografia do jogo. Preservar os fluxos LAN, ações, atalhos e a HUD. Alterações em src/ui, src/Gerenciamento/interface, src/Combate/combate.gd, art e testes. Validar pelo menu, clientes locais e capturas no Godot.
 
-Validação no Godot 4.8. Executados com --headless -s os testes menu, erros, regras, integracao, movimento, bots, bots_lan e local em tests/ e src/test.gd. Todos passaram. O teste local usa quatro processos na mesma máquina. Capturas em 1152 × 720 com busca vazia e preenchida, carregamento parcial simulado, mercado, academia, coleta, castelo, fila do quartel e menu de simulação. Não houve validação em computadores separados.
+Validação no Godot 4.8. Executados com --headless -s os testes menu, erros, regras, integracao, movimento, bots, bots_lan e local em tests/ e tests/combate.gd. Todos passaram. O teste local usa quatro processos na mesma máquina. Capturas em 1152 × 720 com busca vazia e preenchida, carregamento parcial simulado, mercado, academia, coleta, castelo, fila do quartel e menu de simulação. Não houve validação em computadores separados.
 
 ## Ajuda
 
@@ -36,7 +74,7 @@ Implementação concluída. `src/ui/hud.gd` desenha o cabeçalho comum com seis 
 
 Validação no Godot 4.8. Menu com comparação dos estoques, regras, integração, combate, bots, sala mista e LAN local com quatro processos passaram. Capturas conferidas em 1152 × 720 no Feudo, Combate e formação.
 
-Objetivo e aceite. Manter os recursos e comandos nos 350 pixels à direita do Feudo e do Combate. Usar o mesmo cabeçalho com ícones legíveis, valores do próprio time e nomes de recursos. Preservar janelas, formação e troca de visão. Escopo em src/ui, art/hud, game/feudo, src/main.gd, adaptadores e testes no Godot 4.8. Manter as alterações de movimentação em andamento.
+Objetivo e aceite. Manter os recursos e comandos nos 350 pixels à direita do Feudo e do Combate. Usar o mesmo cabeçalho com ícones legíveis, valores do próprio time e nomes de recursos. Preservar janelas, formação e troca de visão. Escopo em src/ui, art/hud, src/Gerenciamento, src/Combate/combate.gd, adaptadores e testes no Godot 4.8. Manter as alterações de movimentação em andamento.
 
 ## Movimento hexagonal
 
@@ -44,7 +82,7 @@ Objetivo e aceite. Compartilhar vizinhança, busca de caminhos, ocupação, inte
 
 O módulo `src/movimento/grade.gd` define colunas ímpares deslocadas, coordenadas, vizinhos, distância, destinos de grupo, busca em largura e deslocamento contínuo. Cada agente reserva a célula em `cell` e percorre o trecho em `pos`. A fase da marcha avança pela distância percorrida. O desenho de `src/movimento/marcha.gd` usa essa fase e a direção horizontal para orientar e inclinar o sprite.
 
-O Feudo configura obstáculos e saídas em `game/feudo/mapa/navegacao.gd`. Os aldeões liberam a célula ao entrar na fonte. A restauração reconstrói a ocupação e mantém a posição parcial. Nas arenas, a simulação preserva o alcance e os intervalos originais por tipo de tropa. A tela interpola a posição a cada quadro, inclusive entre atualizações da LAN. O mapa estratégico de batalhões mantém o deslocamento entre locais.
+O Feudo configura obstáculos e saídas em `src/Gerenciamento/mapa/navegacao.gd`. Os aldeões liberam a célula ao entrar na fonte. A restauração reconstrói a ocupação e mantém a posição parcial. Nas arenas, a simulação preserva o alcance e os intervalos originais por tipo de tropa. A tela interpola a posição a cada quadro, inclusive entre atualizações da LAN. O mapa estratégico de batalhões mantém o deslocamento entre locais.
 
 Execute `godot --headless -s tests/movimento.gd --quit-after 30` e confira MOVIMENTO OK. O teste cobre vizinhança, bloqueios, mudança de destino, restauração durante um passo, grupos, coleta, expedições e interpolação em uma réplica de cliente.
 
@@ -56,7 +94,7 @@ O wallpaper foi gerado com os retratos konrad-elvish.webp, delfador.webp, lisar.
 
 ## Diagnóstico de erros
 
-Objetivo e aceite dos códigos. Cada aviso deve exibir um identificador estável e a origem no relatório copiável, inclusive quando a recusa vem do host. Validar códigos distintos e preservar códigos nativos do Godot. Escopo em src/ui, src/sessao, src/partida, game/feudo e tests. Preservar o novo menu e as alterações locais.
+Objetivo e aceite dos códigos. Cada aviso deve exibir um identificador estável e a origem no relatório copiável, inclusive quando a recusa vem do host. Validar códigos distintos e preservar códigos nativos do Godot. Escopo em src/ui, src/sessao, src/partida, src/Gerenciamento e tests. Preservar o novo menu e as alterações locais.
 
 Objetivo e aceite. Exibir falhas em um diálogo persistente, preservar o motivo recebido e os dados da conexão durante a atualização da busca, copiar o relatório completo e permitir nova tentativa após fechar. Escopo em src/ui, src/sessao, catálogo, Feudo e testes do Godot 4.8. Preservar as alterações existentes dos bots e do projeto.
 
@@ -68,7 +106,7 @@ O comando `godot --headless -s tests/erros.gd` validou o timeout de cinco segund
 
 ## Bots de teste
 
-Objetivo e aceite a partir de de3fa580. O anfitrião deve preencher as vagas, ajustar times e funções, remover bots e jogar sozinho com três bots. A sala valida as vagas e o carregamento. O motor da partida executa as decisões no host com as regras de produção, movimento e combate existentes. Escopo em src/sessao, src/ui/menu.gd, src/partida, game/feudo.gd e tests. Preservar as edições locais em project.godot e nas instruções dos agentes.
+Objetivo e aceite a partir de de3fa580. O anfitrião deve preencher as vagas, ajustar times e funções, remover bots e jogar sozinho com três bots. A sala valida as vagas e o carregamento. O motor da partida executa as decisões no host com as regras de produção, movimento e combate existentes. Escopo em src/sessao, src/ui/menu.gd, src/partida, src/Gerenciamento/feudo.gd e tests. Preservar as edições locais em project.godot e nas instruções dos agentes.
 
 Somente o host cria e edita bots. IDs negativos são locais e ficam fora do transporte ENet. A sala replica os papéis e o host confirma o carregamento dos bots. O controlador em `src/partida/bots.gd` usa o relógio da partida, consulta os adaptadores a cada meio segundo e envia as decisões pela mesma validação de time e função dos humanos. A produção usa o Feudo sem interface e sem estoque extra. O combatente disputa o quartel, ataca o portão e tenta reunir 16 soldados nas próximas ondas.
 
@@ -80,7 +118,7 @@ Validação no Godot 4.8 a partir da cena principal
 
 ## Integração LAN
 
-Objetivo e aceite definidos antes das alterações a partir de 2fc54c4d. Preservar a execução avulsa de main.tscn e game/feudo.tscn, abrir cada papel pelo lobby, entregar expedições apenas ao time correto, restringir comandos, pausar e restaurar o estado após uma queda. Validar com Godot 4.8, testes de regras e quatro processos locais. Escopo em src/partida, src/sessao, src/ui, pontos de entrada de Combate e Feudo e tests. Sem mudanças rastreadas prévias.
+Objetivo e aceite definidos antes das alterações a partir de 2fc54c4d. Preservar a execução avulsa de src/Combate/combate.tscn e src/Gerenciamento/feudo.tscn, abrir cada papel pelo lobby, entregar expedições apenas ao time correto, restringir comandos, pausar e restaurar o estado após uma queda. Validar com Godot 4.8, testes de regras e quatro processos locais. Escopo em src/partida, src/sessao, src/ui, pontos de entrada de Combate e Feudo e tests. Sem mudanças rastreadas prévias.
 
 ### Contratos de integração
 
@@ -98,7 +136,7 @@ O host identifica o time pelo remetente. Só CombatPlayer envia `form(counts)`, 
 
 O host avança o combate em passos de 50 ms e envia projeções a cada 100 ms. O primeiro quadro e a retomada incluem terreno. O gerenciador simula o feudo e envia um ponto de restauração a cada 350 ms. A última atualização recebida é mantida em memória pelo host. Uma queda pode perder alterações ainda em trânsito. A economia pressupõe uma LAN de confiança, pois o host não reproduz cada gasto do gerenciador.
 
-O quartel oferece oito tipos de tropa. Mantenha os IDs de `game/feudo/dados/feudo.tres` alinhados com `TROOPS` em `src/troops.gd`. Apenas os aldeões usam vagas de moradia. A diferença entre contadores de expedições evita duplicação. Ouro e aldeões de caravanas são creditados pelo total acumulado. A pedreira concede 10% à taxa básica de pedra com pesquisa. O aldeão da vila usa a definição atual de trabalhador do Feudo.
+O quartel oferece oito tipos de tropa. Mantenha os IDs de `src/balanceamento/catalogo.tres` alinhados com `TROOPS` em `src/Combate/modelo/troops.gd`. Apenas os aldeões usam vagas de moradia. A diferença entre contadores de expedições evita duplicação. Ouro e aldeões de caravanas são creditados pelo total acumulado. A pedreira concede 10% à taxa básica de pedra com pesquisa. O aldeão da vila usa a definição atual de trabalhador do Feudo.
 
 A partir da integração de db799c67, quadros da partida também confirmam a atividade do host. A sessão sinaliza silêncio após 3 segundos fora do carregamento e encerra a conexão após 10 segundos sem dados. O pedido inicial de entrada mantém o limite de 5 segundos. LAN-301 indica silêncio e LAN-305 identifica uma desconexão comunicada pelo ENet.
 
@@ -113,7 +151,7 @@ A partir da integração de db799c67, quadros da partida também confirmam a ati
 
 ## Execução
 
-Abra project.godot no Godot 4.8 e pressione F5. O anfitrião usa UDP 38426 para descoberta e 38427 para ENet. Os participantes precisam estar na mesma rede com broadcast permitido. O jogo escolhe o primeiro IPv4 privado em ordem lexical. Para exportar, inclua src/balanceamento/dados.json no filtro de arquivos adicionais.
+Abra project.godot no Godot 4.8 e pressione F5. O anfitrião usa UDP 38426 para descoberta e 38427 para ENet. Os participantes precisam estar na mesma rede com broadcast permitido. O jogo escolhe o primeiro IPv4 privado em ordem lexical.
 
 ## Validação local
 
@@ -123,7 +161,7 @@ Na raiz do projeto, substitua godot pelo caminho do executável se necessário.
 godot --headless --quit-after 6
 godot --headless -s tests/regras.gd --quit-after 5
 godot --headless -s tests/integracao.gd --quit-after 10
-godot --headless -s src/test.gd --quit-after 100
+godot --headless -s tests/combate.gd --quit-after 100
 godot --headless -s tests/local.gd
 ```
 
@@ -137,9 +175,9 @@ Falta validar o visual em janela, broadcast entre máquinas, múltiplas interfac
 
 ## Apresentação tática local
 
-A simulação em `src/arena.gd` mantém eventos por 120 ms de tempo de combate. Cada entrada registra sequência, instante, atacante (zero para torre), vítima, origem, destino e cura. A projeção de soldado leva ID, classe, vida, célula, destino e, quando houver, ID do alvo. A tela consome apenas as sequências novas do campo aberto. A abertura ignora o histórico já recebido. A simulação não espera o contato visual.
+A simulação em `src/Combate/modelo/arena.gd` mantém eventos por 120 ms de tempo de combate. Cada entrada registra sequência, instante, atacante (zero para torre), vítima, origem, destino e cura. A projeção de soldado leva ID, classe, vida, célula, destino e, quando houver, ID do alvo. A tela consome apenas as sequências novas do campo aberto. A abertura ignora o histórico já recebido. A simulação não espera o contato visual.
 
-`src/batalha/combate_visual.gd` interpola apenas a arena visível, mantém a ordenação vertical entre quadros e limita a 96 projéteis e 32 corpos. As texturas são solicitadas em segundo plano, até uma por classe mais o cenário. O cache guarda até oito malhas estáticas. A mudança de tema ou uma nova projeção completa invalida a malha correspondente. Ao sair, só permanecem os recursos reutilizáveis.
+`src/Combate/visual/combate_visual.gd` interpola apenas a arena visível, mantém a ordenação vertical entre quadros e limita a 96 projéteis e 32 corpos. As texturas são solicitadas em segundo plano, até uma por classe mais o cenário. O cache guarda até oito malhas estáticas. A mudança de tema ou uma nova projeção completa invalida a malha correspondente. Ao sair, só permanecem os recursos reutilizáveis.
 
 `tools/atlas.py` indexa os PNG numerados e as quatro linhas de 16 quadros por classe em `units/w2-walk/loyalists`. As cadências foram adaptadas dos arquivos em `assets/data/core/units/humans`. Há defesa e ataque para as dez classes. O arqueiro usa o arco, o lanceiro alterna estocada e arremesso e o mago branco serve ao curandeiro. Esgrimista, lanceiro, mago, curandeiro e cavaleiro de lança usam sequências próprias de morte. As outras classes caem na pose de defesa. O guardião respira na pose base. O santuário usa orbes e halos.
 
@@ -147,7 +185,7 @@ Execute `godot --headless -s tests/projecao.gd` para validar deduplicação, res
 
 ## Mapa do reino e cerco
 
-O mapa usa `src/ui/reino.gd` e as composições de `art/reino`, geradas por `python tools/reino.py` com Pillow e NumPy a partir de `assets/data/core/images` do Battle for Wesnoth. Créditos e licenças em `assets/copyrights.csv` e `assets/COPYING`. O desenho das estradas e pontes é decorativo. As coordenadas e as distâncias de marcha permanecem as mesmas.
+O mapa usa `src/Combate/interface/reino.gd` e as composições de `art/reino`, geradas por `python tools/reino.py` com Pillow e NumPy a partir de `assets/data/core/images` do Battle for Wesnoth. Créditos e licenças em `assets/copyrights.csv` e `assets/COPYING`. O desenho das estradas e pontes é decorativo. As coordenadas e as distâncias de marcha permanecem as mesmas.
 
 A captura normal leva 10 segundos. Vencer a última tropa inimiga continua garantindo captura imediata. Após eliminar a guarnição, cada invasor se aproxima dentro do alcance da própria arma. O curandeiro prioriza aliados feridos ao alcance. A muralha compartilha os 1.000 PV do castelo e só recebe dano nos golpes. Para manter a taxa nominal anterior por atacante ativo, cada golpe vale duas vezes o intervalo lógico de ataque. O alvo zero identifica a muralha no histórico de combate. As duas torres continuam disparando de forma independente.
 

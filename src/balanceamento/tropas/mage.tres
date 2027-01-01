@@ -1,0 +1,61 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/unidade.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/mage.png" id="tex_mage"]
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/defesa.gd" id="def"]
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/combate.gd" id="combat"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/pradaria.tres" id="pradaria"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/mata.tres" id="mata"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/colina.tres" id="colina"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/estepe.tres" id="estepe"]
+
+[sub_resource type="Resource" id="pradaria"]
+resource_name = "Pradaria"
+script = ExtResource("def")
+terrain = ExtResource("pradaria")
+percent = 9
+
+[sub_resource type="Resource" id="mata"]
+resource_name = "Mata"
+script = ExtResource("def")
+terrain = ExtResource("mata")
+percent = 18
+
+[sub_resource type="Resource" id="colina"]
+resource_name = "Colina"
+script = ExtResource("def")
+terrain = ExtResource("colina")
+percent = 14
+
+[sub_resource type="Resource" id="estepe"]
+resource_name = "Estepe"
+script = ExtResource("def")
+terrain = ExtResource("estepe")
+percent = 34
+
+[sub_resource type="Resource" id="stats"]
+resource_name = "Combate"
+script = ExtResource("combat")
+index = 4
+power = 21
+reach = 4
+mounted = false
+attack_delay = 1.25
+damage_factor = 1.0
+against_mounted = 1.0
+defenses = Array[ExtResource("def")]([SubResource("pradaria"), SubResource("mata"), SubResource("colina"), SubResource("estepe")])
+
+[resource]
+resource_name = "Mago"
+script = ExtResource("script")
+id = "mage"
+title = "Mago"
+seconds = 8.0
+food = 45
+wood = 25
+iron = 15
+health = 68
+step_seconds = 0.43
+sprite = ExtResource("tex_mage")
+description = "Ataca inimigos à distância com magia."
+combat = SubResource("stats")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/pedra/posto-de-prospeccao.png" id="icon"]
+
+[resource]
+resource_name = "Posto de prospecção"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "posto-de-prospeccao"
+source = "Pedra"
+titulo = "Posto de prospecção"
+especialidade = "Prospector"
+terrain = "M"
+bonus = 0.7
+partner_id = "patio-de-blocos"
+bonus_por_aldeao = 0.75
+bonus_especializacao = 1.0
+vagas = 1
+madeira = 24
+ferro = 0
+pedra = 4
+comida = 0

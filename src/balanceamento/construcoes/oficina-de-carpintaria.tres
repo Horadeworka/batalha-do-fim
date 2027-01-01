@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/madeira/oficina-de-carpintaria.png" id="icon"]
+
+[resource]
+resource_name = "Oficina de carpintaria"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "oficina-de-carpintaria"
+source = "Madeira"
+titulo = "Oficina de carpintaria"
+especialidade = "Carpinteiro"
+terrain = "R"
+bonus = 0.45
+partner_id = "deposito-de-toras"
+bonus_por_aldeao = 1.2
+bonus_especializacao = 1.2
+vagas = 2
+madeira = 48
+ferro = 4
+pedra = 18
+comida = 0

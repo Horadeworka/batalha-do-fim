@@ -12,10 +12,8 @@ const GOLD = Color("f4c76b")
 const TEXT = Color("f5f1dc")
 const DIM = Color("b3c4cc")
 const FONT = preload("res://art/Lato-Bold.ttf")
-const RESOURCES = preload("res://src/recursos.gd").NAMES
-const ICONS = [
-	preload("res://art/hud/comida.svg"),preload("res://art/hud/madeira.svg"),
-	preload("res://art/hud/ferro.svg"),preload("res://art/hud/pedra.svg"),
+static var RESOURCES = preload("res://src/balanceamento/recursos.gd").NAMES
+static var ICONS = preload("res://src/balanceamento/catalogo.tres").goods.map(func(item): return item.icon) + [
 	preload("res://art/hud/ouro.svg"),preload("res://art/hud/aldeoes.svg")
 ]
 var embedded := false

@@ -15,13 +15,20 @@ func test_barracks():
 		if unit.id == "worker": continue
 		var k = battle.TROOPS[unit.id]
 		assert(counts[k] == 0)
-		assert(battle.view.troop_names[k] == unit.title)
-		assert(battle.view.troop_icons[k] == unit.sprite)
+		assert(battle.Game.T.definition(k) == unit)
 		battle.reinforce(0,unit.id,1)
 		counts[k] = 1
 	assert(battle.model.sides[0].stock == counts)
 	assert(battle.execute(0,{op="form",counts=counts}))
-	client.display(battle.snapshot(true))
+	var first = battle.model.groups[0].units[0]
+	var second = battle.model.groups[0].units[1]
+	first.target = second
+	var full = battle.snapshot(true)
+	client.display(full)
+	assert(client.model.groups[0].units[0].target == client.model.groups[0].units[1])
+	first.target = null
+	client.display(battle.snapshot(false))
+	assert(client.model.groups[0].units[0].target == null)
 	for soldier in client.model.groups[0].units:
 		counts[soldier.kind] -= 1
 	assert(counts == troops.empty_counts())

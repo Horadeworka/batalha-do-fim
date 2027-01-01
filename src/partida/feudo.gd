@@ -1,8 +1,9 @@
 extends RefCounted
 
 # O estado transferível contém apenas valores, nunca referências de cenas ou recursos.
-const Scene = preload("res://game/feudo.tscn")
-const Queue = preload("res://game/feudo/producao/fila.gd")
+const Bot = preload("res://src/Gerenciamento/bot.gd")
+const Scene = preload("res://src/Gerenciamento/feudo.tscn")
+const Queue = preload("res://src/Gerenciamento/producao/fila.gd")
 const RESEARCH = ["completed","active","remaining","extra_housing","research_factor",
 	"march_factor","military_seconds_saved","gathering_bonus"]
 var view = Scene.instantiate()
@@ -53,29 +54,7 @@ func _departed(kind: String):
 	shipments[kind]=shipments.get(kind,0)+1
 
 func manage_for_bot():
-	# Prioriza comida e ferro para sustentar a produção de lanceiros.
-	var kinds=view.Settings.ResourceKind
-	var priorities=[kinds.FOOD,kinds.IRON,kinds.WOOD,kinds.STONE,kinds.WOOD,kinds.WOOD,kinds.FOOD,kinds.IRON]
-	var assigned := 0
-	for unit in view.units:
-		if not unit.soldier and unit.source>=0: assigned+=1
-	for index in range(assigned,priorities.size()):
-		for source in view.sources.size():
-			if view.sources[source].kind==priorities[index]:
-				view.assign_idle(source,1)
-				break
-	view.dispatch()
-	if view.barracks_queue.orders.is_empty():
-		view.barracks_queue.enqueue("spearman")
-	if assigned<priorities.size() and view.worker_queue.orders.is_empty():
-		view.worker_queue.enqueue("worker")
-	if view.houses.size()==1 and view.economy.missing_resource(view.Settings.HOUSE)<0:
-		view.build_house(Vector2(290,460))
-	if view.studies.active=="":
-		for tech in view.studies.technologies:
-			if view.studies.blocked_reason(tech)=="":
-				view.studies.start(tech)
-				break
+	Bot.manage(view)
 
 func rewards(benefits: Dictionary):
 	view.quarry_bonus=benefits.quarry

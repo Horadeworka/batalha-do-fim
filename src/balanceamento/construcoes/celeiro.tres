@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/plantacao/celeiro.png" id="icon"]
+
+[resource]
+resource_name = "Celeiro"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "celeiro"
+source = "Plantação"
+titulo = "Celeiro"
+especialidade = "Celeireiro"
+terrain = "R"
+bonus = 0.7
+partner_id = "fazenda"
+bonus_por_aldeao = 0.5
+bonus_especializacao = 0.6
+vagas = 3
+madeira = 30
+ferro = 0
+pedra = 8
+comida = 0

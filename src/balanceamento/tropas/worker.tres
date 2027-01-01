@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/unidade.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/aldeoes/peasant.png" id="villager"]
+
+[resource]
+resource_name = "Aldeão"
+script = ExtResource("script")
+id = "worker"
+title = "Aldeão"
+seconds = 4.0
+food = 45
+military = false
+health = 40
+step_seconds = 0.5
+sprite = ExtResource("villager")
+description = "Coleta recursos e trabalha nas construções do Feudo."

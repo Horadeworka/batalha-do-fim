@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/pecuaria/laticinio.png" id="icon"]
+
+[resource]
+resource_name = "Laticínio"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "laticinio"
+source = "Pecuária"
+titulo = "Laticínio"
+especialidade = "Queijeiro"
+terrain = "G"
+bonus = 0.45
+partner_id = "aprisco"
+bonus_por_aldeao = 0.75
+bonus_especializacao = 1.0
+vagas = 1
+madeira = 30
+ferro = 0
+pedra = 4
+comida = 0

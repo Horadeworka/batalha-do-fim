@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/pedra/britador.png" id="icon"]
+
+[resource]
+resource_name = "Britador"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "britador"
+source = "Pedra"
+titulo = "Britador"
+especialidade = "Britador"
+terrain = "H"
+bonus = 0.65
+partner_id = "pedreira"
+bonus_por_aldeao = 0.5
+bonus_especializacao = 0.6
+vagas = 3
+madeira = 26
+ferro = 0
+pedra = 8
+comida = 0

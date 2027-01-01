@@ -1,16 +1,15 @@
 extends RefCounted
 
-const FILE = "res://src/balanceamento/dados.json"
+const FILE = "res://src/balanceamento/catalogo.tres"
+const DATA = preload(FILE)
 
 static func read_catalog(issues: Array = []) -> Dictionary:
-	if not FileAccess.file_exists(FILE):
-		issues.append("Arquivo não encontrado.")
-		return {}
-	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(FILE))!=OK:
-		issues.append("Linha %d • %s" % [json.get_error_line(),json.get_error_message()])
-		return {}
-	return entries(json.data,issues)
+	var rows := {}
+	for item in DATA.goods:
+		if item: rows[item.id]=[item.title,item.description]
+	for unit in DATA.units + DATA.special:
+		if unit: rows[unit.id]=[unit.title,unit.description,unit.sprite]
+	return entries(rows,issues)
 
 static func entries(data, issues: Array = []) -> Dictionary:
 	var result := {}
@@ -24,7 +23,7 @@ static func entries(data, issues: Array = []) -> Dictionary:
 				push_warning(issues.back())
 				break
 			if i == 1:
-				if row.size() > 2 and (not row[2] is String or not row[2].is_valid_identifier()):
+				if row.size() > 2 and not row[2] is Texture2D:
 					issues.append("Catálogo %s • corrigir sprite" % id)
 					push_warning(issues.back())
 					continue

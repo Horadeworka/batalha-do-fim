@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/madeira.gd" id="script"]
+
+[resource]
+resource_name = "Madeira"
+script = ExtResource("script")
+REACH = 2
+EXTRA_LOAD = 4.0
+YIELD_GAIN = 0.25
+CUT_GAIN = 0.35
+LOAD = 4.0
+MANUAL_RATE = 0.55
+BUILDING_LOAD = 2.0

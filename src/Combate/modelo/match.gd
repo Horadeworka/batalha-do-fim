@@ -1,0 +1,263 @@
+extends RefCounted
+static var Balance = preload("res://src/balanceamento/catalogo.tres").partida
+static var CAPACITY = Balance.CAPACITY
+static var RESET_SECONDS = Balance.RESET_SECONDS
+static var MAX_UNITS = Balance.MAX_UNITS
+const FIELD_KEYS = ["Q","W","E","R","A","S","D"]
+static var CAPTURE_SECONDS = Balance.CAPTURE_SECONDS
+static var COMBAT_RATE = Balance.COMBAT_RATE
+const T = preload("res://src/Combate/modelo/troops.gd")
+const Arena = preload("res://src/Combate/modelo/arena.gd")
+const Economy = preload("res://src/Combate/modelo/economy.gd")
+const POS = [Vector2(550,728),Vector2(550,141),Vector2(283,305),Vector2(807,305),Vector2(144,480),Vector2(939,480),Vector2(382,552),Vector2(711,552)]
+# A posição geográfica permanece fixa. O tipo de local pode mudar após a captura.
+enum Place { SOUTH, NORTH, MINE, QUARRY, FORTRESS, SHRINE, VILLAGE, BARRACKS }
+const CAPTURABLE = [Place.MINE, Place.QUARRY, Place.FORTRESS, Place.SHRINE, Place.VILLAGE, Place.BARRACKS]
+static var Reward = preload("res://src/balanceamento/catalogo.tres").beneficios
+static var CASTLE_HP = Arena.Balance.CASTLE_HP
+static var places = {
+	Place.SOUTH: {title="Castelo Sul", bonus=""},
+	Place.NORTH: {title="Castelo Norte", bonus=""},
+	Place.MINE: {title="Mina de ouro", bonus="%d de ouro" % Reward.GOLD},
+	Place.QUARRY: {title="Pedreira", bonus="+%d%% pedra · %ds" % [roundi((Reward.QUARRY_FACTOR - 1) * 100), RESET_SECONDS]},
+	Place.FORTRESS: {title="Fortaleza", bonus="%dº batalhão · %ds" % [Balance.EXTRA_GROUPS, Reward.EXTRA_SECONDS]},
+	Place.SHRINE: {title="Santuário", bonus="+%d%% ataque" % roundi((Reward.ATTACK - 1) * 100)},
+	Place.VILLAGE: {title="Vila", bonus="Superaldeão"},
+	Place.BARRACKS: {title="Quartel", bonus="%d guardiões" % Reward.GUARDIANS}
+}
+
+var sides = [Economy.new(),Economy.new()]
+var health = [CASTLE_HP,CASTLE_HP]
+var sites = []
+var groups = []
+var carts = []
+var serial = 0
+var elapsed = 0.0
+var winner = -1
+var news = "Monte um batalhão e escolha um destino."
+var auto_enemy = false
+var next_bot = 1.0
+
+func _init(integrated := false):
+	for i in POS.size():
+		sites.append({arena=Arena.new(i if i<2 else -1),kind=i,spawned=-1.0,progress=0.0,claim=-1,locked=0.0,contested=false})
+	for s in sides:
+		s.simulated = not integrated
+		s.tick(0)
+
+func mine(team):
+	return groups.filter(func(g): return g.team==team)
+
+func site_name(id):
+	var title = places[sites[id].kind].title
+	return title if id < 2 else "%s · %s" % [title, FIELD_KEYS[id-2]]
+
+# A vaga permanece com o batalhão mesmo que outros sejam eliminados ou unidos.
+func free_slot(team):
+	var used=mine(team).map(func(g): return g.slot)
+	for slot in range(1,Balance.EXTRA_GROUPS+1):
+		if slot not in used: return slot
+	return 0
+
+func strength(team):
+	var n = 0
+	for g in mine(team): n+=g.units.size()
+	return n
+
+func form(team,counts):
+	var side = sides[team]
+	if mine(team).size()>=side.limit() or counts.size()!=T.COUNT: return
+	var total = 0
+	for k in T.COUNT:
+		if counts[k]<0 or counts[k]>side.stock[k]: return
+		total+=counts[k]
+	if total<1 or total>CAPACITY or strength(team)+total>MAX_UNITS: return
+	serial+=1
+	var g = {id=serial,slot=free_slot(team),team=team,units=[],pos=POS[team],dest=team,at=team,follow=0}
+	for k in T.COUNT:
+		side.stock[k]-=counts[k]
+		for n in counts[k]:
+			var u = T.create(k,team)
+			u.net_id = u.get_instance_id()
+			g.units.append(u)
+	groups.append(g)
+	sites[team].arena.enter(g.units)
+	return g
+
+func find_group(team,id):
+	for g in groups:
+		if g.team==team and g.id==id: return g
+	return null
+
+func send(g,id):
+	if id<0 or id>=sites.size() or sites[id].locked>0: return false
+	g.follow=0
+	if g.dest==id: return true
+	if g.at>=0: sites[g.at].arena.leave(g.units)
+	g.at=-1
+	g.dest=id
+	return true
+
+func combine(source,target):
+	target.units.append_array(source.units)
+	for g in groups:
+		if g.follow==source.id: g.follow=target.id
+	groups.erase(source)
+	if target.follow==target.id: target.follow=0
+
+func join_groups(team,source_id,target_id):
+	var source=find_group(team,source_id)
+	var target=find_group(team,target_id)
+	if not source or not target or source==target: return false
+	if source.at>=0 and source.at==target.at:
+		combine(source,target)
+		return true
+	if not send(source,target.dest): return false
+	target.follow=0
+	source.follow=target.id
+	return true
+
+# Valida toda a seleção antes de retirar qualquer unidade da arena.
+func dispatch(team,origin,id,ids):
+	if origin<0 or origin>=sites.size() or origin==id or id<0 or id>=sites.size() or sites[id].locked>0: return false
+	if ids.is_empty() or ids.size()>MAX_UNITS: return false
+	var here=mine(team).filter(func(g): return g.at==origin)
+	var moving=[]
+	var complete=[]
+	for g in here:
+		var picked=g.units.filter(func(u): return u.hp>0 and u.net_id in ids)
+		moving.append_array(picked)
+		if picked.size()==g.units.size(): complete.append(g)
+	if moving.size()!=ids.size(): return false
+	if complete.is_empty() and mine(team).size()>=sides[team].limit(): return false
+	var convoy
+	if complete.is_empty():
+		serial+=1
+		convoy={id=serial,slot=free_slot(team),team=team,pos=POS[origin],at=origin,dest=origin,units=[],follow=0}
+		groups.append(convoy)
+	else:
+		convoy=complete.front()
+	for g in here:
+		if g in complete:
+			if g!=convoy: groups.erase(g)
+		else:
+			g.units=g.units.filter(func(u): return u not in moving)
+	convoy.units=moving
+	return send(convoy,id)
+
+func arrive(g):
+	g.at=g.dest
+	sites[g.at].arena.enter(g.units)
+	for other in mine(g.team):
+		if other==g or other.at!=g.at: continue
+		if other.follow==g.id:
+			combine(other,g)
+		elif g.at>=2 or g.follow==other.id:
+			combine(g,other)
+			return
+	if not find_group(g.team,g.follow): g.follow=0
+
+func reward(id,team,local):
+	var side = sides[team]
+	var kind=sites[id].kind
+	news = ["Sul","Norte"][team]+" conquistou "+site_name(id)+" • "+places[kind].bonus
+	match kind:
+		Place.MINE, Place.VILLAGE: carts.append({team=team,pos=POS[id],cargo=kind})
+		Place.QUARRY:
+			side.quarry_time=RESET_SECONDS
+			side.quarry=true
+		Place.FORTRESS: side.extra=Reward.EXTRA_SECONDS
+		Place.SHRINE:
+			for g in local:
+				for u in g.units: u.boost=Reward.ATTACK
+		Place.BARRACKS: side.stock[T.GUARDIAN]+=Reward.GUARDIANS
+
+func resolve(id,dt):
+	var site = sites[id]
+	if site.locked>0:
+		if not site.arena.units.is_empty(): site.arena.tick(dt*COMBAT_RATE,false)
+		site.locked-=dt
+		if site.locked<=0.00001:
+			site.locked=0.0
+			var current := CAPTURABLE.find(site.kind)
+			var offset := randi_range(1, CAPTURABLE.size() - 1)
+			site.kind = CAPTURABLE[(current + offset) % CAPTURABLE.size()]
+			site.spawned=elapsed
+		return
+	var local = groups.filter(func(g): return g.at==id)
+	var teams = [0,0]
+	for g in local: teams[g.team]+=g.units.size()
+	site.contested=teams[0]>0 and teams[1]>0
+	if teams[0]+teams[1]>0 or not site.arena.events.is_empty(): site.arena.tick(dt*COMBAT_RATE,site.contested)
+	var won_battle=false
+	if id>=2 and site.contested:
+		var survivors=site.arena.units
+		if survivors.is_empty():
+			site.progress=0
+			site.contested=false
+			return
+		var victor=survivors[0].team
+		if survivors.all(func(u): return u.team==victor):
+			won_battle=true
+			site.contested=false
+			local=local.filter(func(g): return g.team==victor)
+	if site.contested or local.is_empty():
+		site.progress=0
+		return
+	var team = local[0].team
+	if id<2:
+		if team!=id:
+			health[id]=max(0,health[id]-site.arena.wall_damage)
+			if health[id]<=0: winner=team
+		return
+	if site.claim!=team:
+		site.claim=team
+		site.progress=0
+	site.progress+=dt
+	if won_battle or site.progress>=CAPTURE_SECONDS:
+		site.claim=-1
+		site.progress=0
+		site.locked=RESET_SECONDS
+		reward(id,team,local)
+		for g in groups:
+			if g.at<0 and g.dest==id: send(g,g.team)
+
+func tick(dt):
+	if winner>=0: return
+	elapsed+=dt
+	for team in 2:
+		sides[team].tick(dt)
+		if mine(team).size()>sides[team].limit():
+			var g = mine(team).back()
+			sides[team].extra=0
+			if g.at>=0: sites[g.at].arena.leave(g.units)
+			for u in g.units: sides[team].stock[u.kind]+=1
+			groups.erase(g)
+			news="Vaga expirada • sobreviventes voltaram à reserva"
+	if auto_enemy and elapsed>=next_bot:
+		next_bot=elapsed+Balance.SIM_BOT_INTERVAL
+		var g = form(1,T.CATALOG.CLASSES.map(func(id): return Balance.SIM_BOT_COUNTS[id]))
+		if g and not send(g,[2,3,0,1,0][mine(1).size()-1]): send(g,0)
+	for g in groups.duplicate():
+		if g not in groups: continue
+		g.units=g.units.filter(func(u): return u.hp>0)
+		if g.units.is_empty():
+			news="Batalhão %d eliminado em %s" % [g.slot,site_name(g.dest)]
+			groups.erase(g)
+			continue
+		if g.follow:
+			var leader=find_group(g.team,g.follow)
+			if not leader: g.follow=0
+			elif g.dest!=leader.dest and send(g,leader.dest): g.follow=leader.id
+		if g.at<0:
+			g.pos=g.pos.move_toward(POS[g.dest],dt*Balance.MARCH_SPEED)
+			if g.pos==POS[g.dest]:
+				arrive(g)
+	for i in sites.size(): resolve(i,dt)
+	for c in carts.duplicate():
+		c.pos=c.pos.move_toward(POS[c.team],dt*Balance.CART_SPEED)
+		if c.pos==POS[c.team]:
+			if c.cargo==Place.MINE: sides[c.team].gold+=Reward.GOLD
+			else: sides[c.team].worker+=Reward.WORKERS
+			news=places[c.team].title+" recebeu "+places[c.cargo].bonus
+			carts.erase(c)

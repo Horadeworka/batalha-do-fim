@@ -1,8 +1,0 @@
-{
-	"madeira": ["Madeira", "Recurso para construir e ampliar o feudo."],
-	"ferro": ["Ferro", "Metal usado na produção de armas e armaduras."],
-	"pedra": ["Pedra", "Material para fortificar o castelo."],
-	"comida": ["Comida", "Alimento para sustentar as tropas."],
-	"lanceiro": ["Lanceiro", "Soldado de infantaria que defende a linha de frente.", "spearman"],
-	"arqueiro": ["Arqueiro", "Ataca à distância, protegido pela infantaria.", "bowman"]
-}

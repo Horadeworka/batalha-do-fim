@@ -7,6 +7,8 @@ signal problem(error_id: String, subject: String, reason: String, log_text: Stri
 const Sala = preload("sala.gd")
 const MatchState = preload("../partida/partida.gd")
 const PORT = 38427
+const Catalog = preload("res://src/balanceamento/catalogo.tres")
+var balance_version := Catalog.signature()
 const SILENCE_MS = 3000
 const TIMEOUT_MS = 10000
 var lan := preload("lan.gd").new()
@@ -170,7 +172,7 @@ func _connected():
 	if joining:
 		me = multiplayer.get_unique_id()
 		awaiting_reply=true
-		var err := rpc_id(1,&"_join",code,nick)
+		var err := rpc_id(1,&"_join",code,nick,balance_version)
 		if err!=OK: _connection_error("LAN-203","Não foi possível enviar o pedido de entrada.","Enviar pedido",err)
 
 func _incoming(id: int):
@@ -205,13 +207,15 @@ func _finish(reason: String, error_id := "SALA-200"):
 	problem.emit(error_id,"Conexão com a sala encerrada",reason,log_text)
 
 @rpc("any_peer","reliable")
-func _join(key: String, name_input: String):
+func _join(key: String, name_input: String, version: String = ""):
 	if not host or leaving:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	var error := {code="SALA-106",reason="A sala foi encerrada."}
 	var old_ids := room.players.keys()
-	if code == key:
+	if code == key and version!=balance_version:
+		error={code="SALA-107",reason="Balanceamento incompatível. Atualize o jogo para a mesma versão do anfitrião e tente novamente."}
+	elif code == key:
 		error = room.admit(id,name_input,peer.get_peer(id).get_remote_address())
 	if not error.is_empty():
 		_finish.rpc_id(id,error.reason,error.code)

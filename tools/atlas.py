@@ -7,13 +7,22 @@ from PIL import Image, ImageOps, ImageDraw
 root = Path('assets/data/core/images')
 out = Path('art/batalha')
 palette = re.search('magenta=(.*)', (root.parent/'team-colors.cfg').read_text(encoding='utf8'))[1].split(',')
-names = 'fencer bowman spearman cavalryman mage white-mage shocktrooper heavyinfantry sergeant horseman'.split()
-attacks = 'attack- bow-attack- attack-se- attack attack-magic magic- attack- attack- attack-sword- se-attack'.split()
-# Cadências de units/humans, com recuperação explícita no último quadro.
-times = [[50]*10,[75,75,100,130,65],[100,75,100,125],[80,70,100,100,150,150],
-         [240,250],[130,170,180],[85,100,125,50,50,50],[70]*5+[50]*4+[100,75]+[50]*4,
-         [75,150,100,75],[100]*3+[70]*9]
-catalog = []
+# Cada chave corresponde ao ID de uma definição de tropa. O arquivo de saída
+# usa o índice estável do recurso, independentemente da ordem desta tabela.
+units = {
+    'fencer': dict(attack='attack-', ms=[50]*10, repeat=[0], guard='defend-1-', idle='stand-', duration=.50, contact=.52),
+    'bowman': dict(attack='bow-attack-', ms=[75,75,100,130,65], repeat=[0], guard='bow-defend', style='bow', duration=.55, contact=.55),
+    'spearman': dict(attack='attack-se-', ms=[100,75,100,125], repeat=[1], guard='defend-', idle='stand-s-', style='spear', duration=.49, contact=.52),
+    'cavalryman': dict(attack='attack', ms=[80,70,100,100,150,150], guard='defend', idle='breeze', nested=True, duration=.65, contact=.56),
+    'mage': dict(attack='attack-magic', ms=[240,250], guard='defend', style='magic', duration=.66, contact=.57, death_time=.85),
+    'healer': dict(sprite='white-mage', attack='magic-', ms=[130,170,180], guard='defend', idle='idle-', style='magic', duration=.66, contact=.57),
+    'guardian': dict(sprite='shocktrooper', attack='attack-', ms=[85,100,125,50,50,50], guard='defend-', duration=.58, contact=.54),
+    'heavyinfantry': dict(attack='attack-', ms=[70]*5+[50]*4+[100,75]+[50]*4, guard='defend-', duration=.93, contact=.58),
+    'sergeant': dict(attack='attack-sword-', ms=[75,150,100,75], guard='defend-', duration=.46, contact=.54),
+    'horseman': dict(attack='se-attack', ms=[100]*3+[70]*9, guard='se-defend', idle='breeze-', nested=True, duration=.93, contact=.58),
+}
+catalog = {}
+slots = set()
 
 def read(path):
     return Image.open(path).convert('RGBA')
@@ -30,9 +39,11 @@ def recolor(im, color):
         a[keys == int.from_bytes(bytes(key),'big'),:3] = val
     return Image.fromarray(a)
 
-for k,name in enumerate(names):
-    folder = root/'units'/('human-magi' if k in (4,5) else 'human-loyalists')
-    if k in (3,9):
+for unit_id, spec in units.items():
+    name = spec.get('sprite', unit_id)
+    style = spec.get('style', 'melee')
+    folder = root/'units'/('human-magi' if style == 'magic' else 'human-loyalists')
+    if spec.get('nested'):
         folder /= name
     frames = [read(folder/(name+'.png'))]
     index = {}
@@ -42,16 +53,17 @@ for k,name in enumerate(names):
         if paths:
             index[key] = [len(frames),len(paths)+len(repeat)]
             frames.extend(read(p) for p in paths+[paths[i] for i in repeat])
-    sequence('attack',attacks[k],repeat={0:[0],1:[0],2:[1]}.get(k,()))
-    assert index['attack'][1]==len(times[k]), name
-    index['ms']=times[k]
-    sequence('guard',['defend-1-','bow-defend','defend-','defend','defend','defend','defend-','defend-','defend-','se-defend'][k])
-    if k==2:
+    sequence('attack', spec['attack'], repeat=spec.get('repeat', ()))
+    assert index['attack'][1] == len(spec['ms']), name
+    index.update(ms=spec['ms'], total_ms=sum(spec['ms']), style=style,
+                 duration=spec['duration'], contact=spec['contact'], death_time=spec.get('death_time', .48))
+    sequence('guard', spec['guard'])
+    if style == 'spear':
         sequence('throw','attack-ranged')
     sequence('death','(?:die-?|death|se-die)')
     sequence('idle','breath-',root/'units/human-idle')
     if 'idle' not in index:
-        sequence('idle',['stand-','','stand-s-','breeze','','idle-','','','','breeze-'][k])
+        sequence('idle', spec.get('idle', ''))
     for key,pattern in [('up','(?:ne-bow-attack-|attack-ne-|ne-attack)'),('north','(?:attack-n-|n-attack)'),('south','(?:attack-s-|s-attack)')]:
         sequence(key,pattern)
     sheet=read(root/'units/w2-walk/loyalists'/(name+'.png'))
@@ -63,9 +75,14 @@ for k,name in enumerate(names):
     result=Image.new('RGBA',(atlas.width,atlas.height*2))
     for side,color in enumerate([(28,167,245),(237,57,31)]):
         result.paste(recolor(atlas,color),(0,atlas.height*side))
-    result.save(out/f'{k}.png')
+    definition = Path(f'src/balanceamento/tropas/{unit_id}.tres').read_text(encoding='utf8')
+    match = re.search(r'^index = (\d+)$', definition, re.MULTILINE)
+    slot = int(match[1]) if match else 0
+    assert slot not in slots, f'Índice de atlas duplicado: {slot}'
+    slots.add(slot)
+    result.save(out/f'{slot}.png')
     print(name,index.get('guard'),index.get('death'),index.get('idle'))
-    catalog.append(index)
+    catalog[unit_id] = index
 
 # Placas com bordas irregulares sobre um tapete contínuo.
 pieces={}
@@ -114,5 +131,4 @@ for i,(key,im) in enumerate(pieces.items()):
     atlas.paste(im,pos)
     regions[key]=[*pos,*im.size]
 atlas.save(out/'campo.png')
-Path('src/batalha/catalogo.gd').write_text('# Gerado por tools/atlas.py\nextends RefCounted\nconst CLASSES = '+json.dumps(catalog)+'\nconst ART = '+json.dumps(regions)+'\n',encoding='utf8')
-
+Path('src/Combate/visual/catalogo.gd').write_text('# Gerado por tools/atlas.py\nextends RefCounted\nconst CLASSES = '+json.dumps(catalog,indent=2)+'\nconst ART = '+json.dumps(regions)+'\n',encoding='utf8')

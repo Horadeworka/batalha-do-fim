@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/tecnologia.gd" id="script"]
+
+[resource]
+resource_name = "Escrita"
+script = ExtResource("script")
+id = "writing"
+title = "Escrita"
+branch = "Científica"
+description = "Pesquisas futuras levam 20% menos tempo"
+seconds = 10.0
+food = 20
+wood = 30
+research_factor = 0.8

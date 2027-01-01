@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/casa.gd" id="script"]
+
+[resource]
+resource_name = "Casa"
+script = ExtResource("script")
+madeira = 45
+pedra = 15
+vagas = 4

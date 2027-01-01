@@ -178,7 +178,14 @@ func menu():
 		btn.add_theme_font_size_override("font_size",21)
 		btn.add_theme_stylebox_override("pressed",Style.box("101d28","efc47b",9))
 
+func balance_ready() -> bool:
+	var problem=Catalog.DATA.validate()
+	if problem.is_empty(): return true
+	ErrorDialog.present(self,"MENU-104","Balanceamento inválido",problem,Catalog.FILE)
+	return false
+
 func open_feudo_test() -> void:
+	if not balance_ready(): return
 	if is_instance_valid(feudo_test):
 		return
 	feudo_test = EstateTest.new()
@@ -235,6 +242,7 @@ func choose(create: bool):
 		field.grab_focus()
 		field.select_all()
 		ErrorDialog.present(self,"MENU-101","Apelido inválido",status.text)
+	elif not balance_ready(): return
 	elif create:
 		session.create(nick)
 	else:
@@ -301,11 +309,11 @@ func help_entry(list: Control, id: String, entry: Array):
 	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
 	if entry.size()>2:
-		icon.texture=texture("data/core/images/units/human-loyalists/"+entry[2]+".png")
+		icon.texture=entry[2]
 		icon.texture_filter=TEXTURE_FILTER_NEAREST
 	else:
-		var path="res://art/hud/"+id+".svg"
-		if ResourceLoader.exists(path): icon.texture=texture(path)
+		for item in Catalog.DATA.goods:
+			if item and item.id==id: icon.texture=item.icon
 	line.add_child(icon)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal=SIZE_EXPAND_FILL

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/pecuaria/aprisco.png" id="icon"]
+
+[resource]
+resource_name = "Aprisco"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "aprisco"
+source = "Pecuária"
+titulo = "Aprisco"
+especialidade = "Pastor"
+terrain = "S"
+bonus = 0.8
+partner_id = "armazem-de-feno"
+bonus_por_aldeao = 0.65
+bonus_especializacao = 0.8
+vagas = 2
+madeira = 36
+ferro = 0
+pedra = 6
+comida = 0

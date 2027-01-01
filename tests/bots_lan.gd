@@ -18,11 +18,20 @@ func run():
 		)
 		ui.nick="Visitante"
 		ui.choose(false)
-		while s.lan.rooms.is_empty(): await process_frame
-		for key in s.lan.rooms:
-			if s.lan.rooms[key].nick=="HostBots":
-				s.connect_room(key)
-				break
+		var version=s.balance_version
+		for attempt in 2:
+			while s.lan.rooms.is_empty(): await process_frame
+			s.balance_version="divergente" if attempt==0 else version
+			for key in s.lan.rooms:
+				if s.lan.rooms[key].nick=="HostBots":
+					s.connect_room(key)
+					break
+			if attempt==0:
+				while s.joining: await process_frame
+				var popup=root.get_node("AvisosDeErro")
+				assert(popup.visible and "SALA-107" in popup.report_text and ui.page=="search")
+				popup.dismiss()
+				print("VERSÃO RECUSADA OK")
 		while s.room.players.size()!=4: await process_frame
 		for btn in ui.body.find_children("*","Button",true,false):
 			assert(btn.text not in ["+","Remover"] and not btn.name.begins_with("Move-") and not btn.name.begins_with("Role-"))

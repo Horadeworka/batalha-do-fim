@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/tecnologia.gd" id="script"]
+
+[resource]
+resource_name = "Picaretas de aço"
+script = ExtResource("script")
+id = "picks"
+title = "Picaretas de aço"
+branch = "Econômica"
+description = "+1/s por coletor de pedra ou ferro"
+requires = Array[String](["axes"])
+seconds = 14.0
+wood = 35
+iron = 25
+extra_stone = 1.0
+extra_iron = 1.0

@@ -63,7 +63,7 @@ func run():
 	assert(not popup.visible)
 	ui.home()
 	assert(ui.page=="menu")
-	var estate=preload("../game/feudo.tscn").instantiate()
+	var estate=preload("res://src/Gerenciamento/feudo.tscn").instantiate()
 	root.add_child(estate)
 	estate.build_house(Vector2.ZERO)
 	assert("[FEUDO-103]" in popup.report_text and "build_house" in popup.report_text)

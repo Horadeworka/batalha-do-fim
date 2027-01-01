@@ -1,18 +1,20 @@
 # Batalha do Fim
 
+Para desenvolver ou revisar o projeto, comece pelo [guia de agentes](AGENTE_FULL.md).
+
 Abra `project.godot` no Godot 4.8 e pressione F5 para jogar em LAN. Crie uma sala e use três outras instâncias para entrar. Cada time precisa de um Gerenciador e um Combatente. Azul defende o Sul e Vermelho defende o Norte.
 
 Para testar sozinho, crie uma sala, escolha seu time e sua função e clique três vezes em **Adicionar bot**. Os bots preenchem as combinações disponíveis. Use **Mudar time**, **Mudar função** ou **Remover** na linha de cada bot antes de iniciar. O botão **Iniciar partida** exige um jogador de cada função por time, contando os bots. Se não houver IPv4 privado, a sala funciona apenas na máquina local.
 
 No Feudo, clique em **Enviar** para despachar o lanceiro inicial. Quando ele cruzar a saída, o Combatente poderá formar o primeiro batalhão. **Observar combate** permite acompanhar o campo sem dar ordens. **Ver feudo aliado** mostra os dados da economia ao Combatente. Em uma queda, entre novamente com o mesmo apelido.
 
-Os contratos entre os módulos estão em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
+A [estrutura dos módulos e o guia de balanceamento](src/balanceamento/README.md) indicam onde editar cada regra. Os contratos entre os módulos estão em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
 
 Se uma ação falhar, use **Copiar relatório** ou **Ctrl+C** no aviso. O relatório de conexão pode incluir endereços IP e o ID da sala. Confira os dados antes de compartilhá-los. Feche com **Esc**, **Fechar** ou o **X** da janela para tentar novamente.
 
 ## Combate isolado
 
-Abra `main.tscn` e pressione F6 para usar a economia simulada e os controles de teste descritos abaixo. Para trabalhar somente no gerenciamento, use F6 em `game/feudo.tscn`.
+Abra `src/Combate/combate.tscn` e pressione F6 para usar a economia simulada e os controles de teste descritos abaixo. Para trabalhar somente no gerenciamento, use F6 em `src/Gerenciamento/feudo.tscn`.
 
 1. Selecione Norte automático e inicie a batalha. O Norte tentará ocupar a Mina de ouro primeiro.
 2. Clique em Novo batalhão, clique nos retratos da reserva para escolher até 32 unidades e clique em Formar. O batalhão começa defendendo o Castelo e já fica selecionado para receber ordens.
@@ -41,7 +43,7 @@ Em **Novo batalhão**, escolha **Equilíbrio**, **Ataque** ou **Defesa** para pr
 
 Em src, economy.gd controla reserva e receitas. Para integrar a economia, substitua a geração aleatória por chamadas a receive(batch), na ordem de troops.gd. match.gd controla movimento estratégico, captura e vitória. arena.gd simula os hexágonos independentemente da interface. canvas.gd contém desenho compartilhado, tactics.gd apresenta a arena e main.gd coordena menu, entradas e mapa.
 
-Após importar o projeto, execute `godot --headless --script src/test.gd --quit-after 20` na raiz. Procure PASS na saída.
+Após importar o projeto, execute `godot --headless --script tests/combate.gd --quit-after 20` na raiz. Procure PASS na saída.
 
 ## Arte
 

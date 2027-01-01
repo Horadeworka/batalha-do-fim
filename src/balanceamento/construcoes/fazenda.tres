@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/plantacao/fazenda.png" id="icon"]
+
+[resource]
+resource_name = "Fazenda"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "fazenda"
+source = "Plantação"
+titulo = "Fazenda"
+especialidade = "Agricultor"
+terrain = "A"
+bonus = 0.45
+partner_id = "celeiro"
+bonus_por_aldeao = 1.0
+bonus_especializacao = 1.0
+vagas = 2
+madeira = 30
+ferro = 0
+pedra = 0
+comida = 0

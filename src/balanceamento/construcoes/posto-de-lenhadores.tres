@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/madeira/posto-de-lenhadores.png" id="icon"]
+
+[resource]
+resource_name = "Posto de lenhadores"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "posto-de-lenhadores"
+source = "Madeira"
+titulo = "Posto de lenhadores"
+especialidade = "Lenhador"
+terrain = "F"
+bonus = 0.7
+partner_id = "viveiro-florestal"
+bonus_por_aldeao = 0.75
+bonus_especializacao = 1.0
+vagas = 1
+madeira = 22
+ferro = 0
+pedra = 4
+comida = 0

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/pecuaria/curral.png" id="icon"]
+
+[resource]
+resource_name = "Curral"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "curral"
+source = "Pecuária"
+titulo = "Curral"
+especialidade = "Criador"
+terrain = "P"
+bonus = 0.45
+partner_id = "estabulo"
+bonus_por_aldeao = 1.0
+bonus_especializacao = 1.0
+vagas = 2
+madeira = 40
+ferro = 0
+pedra = 0
+comida = 0

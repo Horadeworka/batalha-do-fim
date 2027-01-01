@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/feudo.gd" id="script"]
+
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/casa.tres" id="house"]
+
+[resource]
+resource_name = "Feudo"
+script = ExtResource("script")
+house = ExtResource("house")
+INITIAL_GOLD = 0
+INITIAL_WORKERS = 3
+INITIAL_SOLDIER = "spearman"
+BASE_HOUSING = 5
+RATES = Dictionary[String, float]({"Madeira":3.5, "Pedra":3.5, "Ferro":3.5, "Plantação":3.5, "Pecuária":3.5})

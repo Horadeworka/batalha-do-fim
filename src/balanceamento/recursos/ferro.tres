@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/recurso.gd" id="script"]
+[ext_resource type="Texture2D" path="res://art/hud/ferro.svg" id="icon"]
+
+[resource]
+resource_name = "Ferro"
+script = ExtResource("script")
+id = "ferro"
+title = "Ferro"
+description = "Metal usado na produção de armas e armaduras."
+icon = ExtResource("icon")
+initial_stock = 30
+sell_price = 3
+buy_price = 4

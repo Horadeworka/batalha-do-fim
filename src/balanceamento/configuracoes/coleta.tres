@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/coleta.gd" id="script"]
+
+[resource]
+resource_name = "Coleta"
+script = ExtResource("script")
+MAX_TERRAIN_NEIGHBORS = 3
+LINK_BONUS = 0.8

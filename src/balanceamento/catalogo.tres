@@ -1,0 +1,89 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/catalogo.gd" id="script"]
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/tecnologia.gd" id="Technology"]
+[ext_resource type="Resource" path="res://src/balanceamento/tecnologias/axes.tres" id="axes"]
+[ext_resource type="Resource" path="res://src/balanceamento/tecnologias/picks.tres" id="picks"]
+[ext_resource type="Resource" path="res://src/balanceamento/tecnologias/writing.tres" id="writing"]
+[ext_resource type="Resource" path="res://src/balanceamento/tecnologias/geometry.tres" id="geometry"]
+[ext_resource type="Resource" path="res://src/balanceamento/tecnologias/drill.tres" id="drill"]
+[ext_resource type="Resource" path="res://src/balanceamento/tecnologias/march.tres" id="march"]
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/unidade.gd" id="Unit"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/worker.tres" id="worker"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/spearman.tres" id="spearman"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/bowman.tres" id="bowman"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/fencer.tres" id="fencer"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/heavyinfantry.tres" id="heavyinfantry"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/sergeant.tres" id="sergeant"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/cavalryman.tres" id="cavalryman"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/horseman.tres" id="horseman"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/mage.tres" id="mage"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/healer.tres" id="healer"]
+[ext_resource type="Resource" path="res://src/balanceamento/tropas/guardian.tres" id="guardian"]
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/terreno.gd" id="Terrain"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/pradaria.tres" id="pradaria"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/mata.tres" id="mata"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/colina.tres" id="colina"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/estepe.tres" id="estepe"]
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/recurso.gd" id="Good"]
+[ext_resource type="Resource" path="res://src/balanceamento/recursos/comida.tres" id="comida"]
+[ext_resource type="Resource" path="res://src/balanceamento/recursos/madeira.tres" id="madeira"]
+[ext_resource type="Resource" path="res://src/balanceamento/recursos/ferro.tres" id="ferro"]
+[ext_resource type="Resource" path="res://src/balanceamento/recursos/pedra.tres" id="pedra"]
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="Building"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/serraria.tres" id="serraria"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/deposito-de-toras.tres" id="deposito-de-toras"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/oficina-de-carpintaria.tres" id="oficina-de-carpintaria"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/viveiro-florestal.tres" id="viveiro-florestal"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/posto-de-lenhadores.tres" id="posto-de-lenhadores"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/pedreira.tres" id="pedreira"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/britador.tres" id="britador"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/oficina-de-cantaria.tres" id="oficina-de-cantaria"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/patio-de-blocos.tres" id="patio-de-blocos"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/posto-de-prospeccao.tres" id="posto-de-prospeccao"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/mina-de-ferro.tres" id="mina-de-ferro"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/lavador-de-minerio.tres" id="lavador-de-minerio"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/forno-de-reducao.tres" id="forno-de-reducao"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/deposito-de-minerio.tres" id="deposito-de-minerio"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/oficina-de-mineracao.tres" id="oficina-de-mineracao"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/fazenda.tres" id="fazenda"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/celeiro.tres" id="celeiro"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/horta-irrigada.tres" id="horta-irrigada"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/viveiro-de-mudas.tres" id="viveiro-de-mudas"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/moinho.tres" id="moinho"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/curral.tres" id="curral"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/estabulo.tres" id="estabulo"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/armazem-de-feno.tres" id="armazem-de-feno"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/aprisco.tres" id="aprisco"]
+[ext_resource type="Resource" path="res://src/balanceamento/construcoes/laticinio.tres" id="laticinio"]
+[ext_resource type="Script" path="res://src/balanceamento/combate/formacoes.gd" id="Formation"]
+[ext_resource type="Resource" path="res://src/balanceamento/formacoes/equilibrio.tres" id="equilibrio"]
+[ext_resource type="Resource" path="res://src/balanceamento/formacoes/ataque.tres" id="ataque"]
+[ext_resource type="Resource" path="res://src/balanceamento/formacoes/defesa.tres" id="defesa"]
+[ext_resource type="Resource" path="res://src/balanceamento/configuracoes/beneficios.tres" id="beneficios"]
+[ext_resource type="Resource" path="res://src/balanceamento/configuracoes/bots.tres" id="bots"]
+[ext_resource type="Resource" path="res://src/balanceamento/configuracoes/partida.tres" id="partida"]
+[ext_resource type="Resource" path="res://src/balanceamento/configuracoes/cerco.tres" id="cerco"]
+[ext_resource type="Resource" path="res://src/balanceamento/configuracoes/simulacao.tres" id="simulacao"]
+[ext_resource type="Resource" path="res://src/balanceamento/configuracoes/feudo.tres" id="feudo"]
+[ext_resource type="Resource" path="res://src/balanceamento/configuracoes/madeira.tres" id="cfg_madeira"]
+[ext_resource type="Resource" path="res://src/balanceamento/configuracoes/coleta.tres" id="coleta"]
+
+[resource]
+resource_name = "Catalogo"
+script = ExtResource("script")
+technologies = Array[ExtResource("Technology")]([ExtResource("axes"), ExtResource("picks"), ExtResource("writing"), ExtResource("geometry"), ExtResource("drill"), ExtResource("march")])
+units = Array[ExtResource("Unit")]([ExtResource("worker"), ExtResource("spearman"), ExtResource("bowman"), ExtResource("fencer"), ExtResource("heavyinfantry"), ExtResource("sergeant"), ExtResource("cavalryman"), ExtResource("horseman"), ExtResource("mage")])
+special = Array[ExtResource("Unit")]([ExtResource("healer"), ExtResource("guardian")])
+terrains = Array[ExtResource("Terrain")]([ExtResource("pradaria"), ExtResource("mata"), ExtResource("colina"), ExtResource("estepe")])
+goods = Array[ExtResource("Good")]([ExtResource("comida"), ExtResource("madeira"), ExtResource("ferro"), ExtResource("pedra")])
+buildings = Array[ExtResource("Building")]([ExtResource("serraria"), ExtResource("deposito-de-toras"), ExtResource("oficina-de-carpintaria"), ExtResource("viveiro-florestal"), ExtResource("posto-de-lenhadores"), ExtResource("pedreira"), ExtResource("britador"), ExtResource("oficina-de-cantaria"), ExtResource("patio-de-blocos"), ExtResource("posto-de-prospeccao"), ExtResource("mina-de-ferro"), ExtResource("lavador-de-minerio"), ExtResource("forno-de-reducao"), ExtResource("deposito-de-minerio"), ExtResource("oficina-de-mineracao"), ExtResource("fazenda"), ExtResource("celeiro"), ExtResource("horta-irrigada"), ExtResource("viveiro-de-mudas"), ExtResource("moinho"), ExtResource("curral"), ExtResource("estabulo"), ExtResource("armazem-de-feno"), ExtResource("aprisco"), ExtResource("laticinio")])
+formations = Array[ExtResource("Formation")]([ExtResource("equilibrio"), ExtResource("ataque"), ExtResource("defesa")])
+beneficios = ExtResource("beneficios")
+bots = ExtResource("bots")
+partida = ExtResource("partida")
+cerco = ExtResource("cerco")
+simulacao = ExtResource("simulacao")
+feudo = ExtResource("feudo")
+madeira = ExtResource("cfg_madeira")
+coleta = ExtResource("coleta")

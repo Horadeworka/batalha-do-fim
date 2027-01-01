@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/ferro/oficina-de-mineracao.png" id="icon"]
+
+[resource]
+resource_name = "Oficina de mineração"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "oficina-de-mineracao"
+source = "Ferro"
+titulo = "Oficina de mineração"
+especialidade = "Ferramenteiro"
+terrain = "G"
+bonus = 0.45
+partner_id = "deposito-de-minerio"
+bonus_por_aldeao = 0.75
+bonus_especializacao = 1.0
+vagas = 1
+madeira = 26
+ferro = 0
+pedra = 4
+comida = 0

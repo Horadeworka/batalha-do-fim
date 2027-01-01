@@ -1,4 +1,5 @@
 extends RefCounted
+static var Rules = preload("res://src/balanceamento/catalogo.tres").bots
 
 # Somente o anfitrião mantém estes controladores. O relógio vem da partida.
 const Estate = preload("feudo.gd")
@@ -28,7 +29,7 @@ func advance(delta: float, battle: Battle, submit: Callable):
 		estate.view.advance(delta)
 	decision_in-=delta
 	if decision_in>0: return
-	decision_in=0.5
+	decision_in=Rules.DECISION_INTERVAL
 	for id in estates:
 		var estate: Estate=estates[id]
 		estate.manage_for_bot()

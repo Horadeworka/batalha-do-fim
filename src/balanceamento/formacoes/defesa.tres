@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/combate/formacoes.gd" id="script"]
+
+[resource]
+resource_name = "Defesa"
+script = ExtResource("script")
+title = "Defesa"
+weights = Dictionary[String, int]({"fencer": 2, "bowman": 5, "spearman": 9, "cavalryman": 1, "mage": 3, "heavyinfantry": 5, "sergeant": 2, "horseman": 1, "healer": 4, "guardian": 0})

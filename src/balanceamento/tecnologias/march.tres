@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/tecnologia.gd" id="script"]
+
+[resource]
+resource_name = "Marcha organizada"
+script = ExtResource("script")
+id = "march"
+title = "Marcha organizada"
+branch = "Exército"
+description = "Soldados caminham 25% mais rápido"
+requires = Array[String](["drill"])
+seconds = 15.0
+food = 50
+iron = 25
+march_factor = 1.25

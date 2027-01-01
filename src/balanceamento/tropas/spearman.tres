@@ -1,0 +1,60 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/unidade.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/wesnoth/tropas/spearman.png" id="spear"]
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/defesa.gd" id="def"]
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/combate.gd" id="combat"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/pradaria.tres" id="pradaria"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/mata.tres" id="mata"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/colina.tres" id="colina"]
+[ext_resource type="Resource" path="res://src/balanceamento/terrenos/estepe.tres" id="estepe"]
+
+[sub_resource type="Resource" id="pradaria"]
+resource_name = "Pradaria"
+script = ExtResource("def")
+terrain = ExtResource("pradaria")
+percent = 16
+
+[sub_resource type="Resource" id="mata"]
+resource_name = "Mata"
+script = ExtResource("def")
+terrain = ExtResource("mata")
+percent = 12
+
+[sub_resource type="Resource" id="colina"]
+resource_name = "Colina"
+script = ExtResource("def")
+terrain = ExtResource("colina")
+percent = 30
+
+[sub_resource type="Resource" id="estepe"]
+resource_name = "Estepe"
+script = ExtResource("def")
+terrain = ExtResource("estepe")
+percent = 9
+
+[sub_resource type="Resource" id="stats"]
+resource_name = "Combate"
+script = ExtResource("combat")
+index = 2
+power = 15
+reach = 2
+mounted = false
+attack_delay = 0.95
+damage_factor = 1.0
+against_mounted = 1.8
+defenses = Array[ExtResource("def")]([SubResource("pradaria"), SubResource("mata"), SubResource("colina"), SubResource("estepe")])
+
+[resource]
+resource_name = "Lanceiro"
+script = ExtResource("script")
+id = "spearman"
+title = "Lanceiro"
+seconds = 6.0
+food = 40
+iron = 25
+health = 102
+step_seconds = 0.43
+sprite = ExtResource("spear")
+description = "Soldado de infantaria que defende a linha de frente."
+combat = SubResource("stats")

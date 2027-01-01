@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/combate/simulacao.gd" id="script"]
+
+[resource]
+resource_name = "Simulacao"
+script = ExtResource("script")
+INTERVAL = 4.0
+BASE_RATE = 2
+WORKER_RATE = 3
+MAX_BATCH = 6

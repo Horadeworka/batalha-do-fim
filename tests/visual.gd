@@ -1,5 +1,5 @@
 extends SceneTree
-const T=preload("../src/troops.gd")
+const T=preload("res://src/Combate/modelo/troops.gd")
 var view
 var actions={}
 var states={}
@@ -29,7 +29,7 @@ func capture(name):
 
 func run():
 	seed(421)
-	view=load("res://main.tscn").instantiate()
+	view=load("res://src/Combate/combate.tscn").instantiate()
 	root.add_child(view)
 	view.start()
 	view.set_process(false)

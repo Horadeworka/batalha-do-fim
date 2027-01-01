@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/combate/partida.gd" id="script"]
+
+[resource]
+resource_name = "Partida"
+script = ExtResource("script")
+CAPACITY = 32
+RESET_SECONDS = 30.0
+CAPTURE_SECONDS = 10.0
+COMBAT_RATE = 0.5
+NORMAL_GROUPS = 4
+EXTRA_GROUPS = 5
+MARCH_SPEED = 75
+CART_SPEED = 43
+SIM_BOT_INTERVAL = 10
+SIM_BOT_COUNTS = Dictionary[String, int]({"fencer": 2, "bowman": 2, "spearman": 2, "cavalryman": 1, "mage": 1, "healer": 1, "guardian": 0, "heavyinfantry": 1, "sergeant": 1, "horseman": 1})

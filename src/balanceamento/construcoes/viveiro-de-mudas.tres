@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/plantacao/viveiro-de-mudas.png" id="icon"]
+
+[resource]
+resource_name = "Viveiro de mudas"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "viveiro-de-mudas"
+source = "Plantação"
+titulo = "Viveiro de mudas"
+especialidade = "Viveirista"
+terrain = "G"
+bonus = 0.5
+partner_id = "celeiro"
+bonus_por_aldeao = 0.65
+bonus_especializacao = 0.8
+vagas = 2
+madeira = 34
+ferro = 0
+pedra = 6
+comida = 0

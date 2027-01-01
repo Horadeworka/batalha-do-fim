@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/combate/cerco.gd" id="script"]
+
+[resource]
+resource_name = "Cerco"
+script = ExtResource("script")
+RANGE_TOWER = 10
+TOWER_DAMAGE = 12
+RELOAD = 1.5
+WALL_DAMAGE = 2.0
+CASTLE_HP = 1000.0

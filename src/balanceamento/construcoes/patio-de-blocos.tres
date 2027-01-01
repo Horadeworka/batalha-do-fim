@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/pedra/patio-de-blocos.png" id="icon"]
+
+[resource]
+resource_name = "Pátio de blocos"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "patio-de-blocos"
+source = "Pedra"
+titulo = "Pátio de blocos"
+especialidade = "Estoquista"
+terrain = "G"
+bonus = 0.45
+partner_id = "oficina-de-cantaria"
+bonus_por_aldeao = 0.65
+bonus_especializacao = 0.8
+vagas = 2
+madeira = 30
+ferro = 0
+pedra = 6
+comida = 0

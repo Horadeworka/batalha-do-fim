@@ -52,7 +52,7 @@ func run():
 	for i in 800:
 		var prior: Vector2=u.pos
 		f.advance(0.016)
-		assert(u.pos.distance_to(prior)<=u.definition.speed*0.016+0.001)
+		assert(u.pos.distance_to(prior)<=u.definition.movement_speed(f.grid.height)*0.016+0.001)
 		if u.pos==u.goal: break
 	assert(u.pos==u.goal and u.pos==f.grid.center(u.cell) and u.facing_left)
 	f.selected.assign([0,1,2,3])

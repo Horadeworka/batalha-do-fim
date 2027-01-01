@@ -1,6 +1,6 @@
 # Sprites de construção do feudo
 
-Foram criados quatro atlas com a ferramenta integrada de geração de imagens, usando o posto de lenhadores como referência visual. Cada atlas foi recortado em cinco PNGs transparentes de até 72 pixels. Os caminhos de cada construção estão em game/feudo/dados/variantes_coleta.json.
+Foram criados quatro atlas com a ferramenta integrada de geração de imagens, usando o posto de lenhadores como referência visual. Cada atlas foi recortado em cinco PNGs transparentes de até 72 pixels. Os caminhos de cada construção estão em src/balanceamento/construcoes/.
 
 ## Pedra
 

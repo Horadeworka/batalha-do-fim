@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/recurso.gd" id="script"]
+[ext_resource type="Texture2D" path="res://art/hud/comida.svg" id="icon"]
+
+[resource]
+resource_name = "Comida"
+script = ExtResource("script")
+id = "comida"
+title = "Comida"
+description = "Alimento para sustentar as tropas."
+icon = ExtResource("icon")
+initial_stock = 110
+sell_price = 1
+buy_price = 2

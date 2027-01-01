@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/ferro/lavador-de-minerio.png" id="icon"]
+
+[resource]
+resource_name = "Lavador de minério"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "lavador-de-minerio"
+source = "Ferro"
+titulo = "Lavador de minério"
+especialidade = "Lavador"
+terrain = "H"
+bonus = 0.6
+partner_id = "mina-de-ferro"
+bonus_por_aldeao = 0.5
+bonus_especializacao = 0.6
+vagas = 3
+madeira = 28
+ferro = 0
+pedra = 8
+comida = 0

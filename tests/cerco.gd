@@ -1,5 +1,5 @@
 extends SceneTree
-const Game=preload("../src/match.gd")
+const Game=preload("res://src/Combate/modelo/match.gd")
 var view
 
 func _initialize():
@@ -28,10 +28,10 @@ func run():
 			assert(a.wall_damage==0)
 			u.delay=0
 			a.tick(0.025,false)
-			assert(a.wall_damage>0 and a.events.back()[3]==0)
+			assert(a.wall_damage>0 and a.events.back()[Game.Arena.Event.TARGET]==0)
 			a.tick(0.025,false)
 			assert(a.wall_damage==0)
-	view=load("res://main.tscn").instantiate()
+	view=load("res://src/Combate/combate.tscn").instantiate()
 	root.add_child(view)
 	view.start()
 	view.set_process(false)
@@ -47,7 +47,7 @@ func run():
 	var arena=game.sites[1].arena
 	for i in arena.units.size():
 		var u=arena.units[i]
-		var d=Game.T.REACH[u.kind]
+		var d=u.stats.reach
 		var cell=Vector2i(26-d,i%18)
 		while arena.occupied.has(cell): cell.y=(cell.y+1)%18
 		arena.place(u,cell)

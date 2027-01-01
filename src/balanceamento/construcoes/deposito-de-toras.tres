@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/madeira/deposito-de-toras.png" id="icon"]
+
+[resource]
+resource_name = "Depósito de toras"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "deposito-de-toras"
+source = "Madeira"
+titulo = "Depósito de toras"
+especialidade = "Estoquista"
+terrain = "R"
+bonus = 0.75
+partner_id = "serraria"
+bonus_por_aldeao = 0.5
+bonus_especializacao = 0.6
+vagas = 3
+madeira = 24
+ferro = 0
+pedra = 8
+comida = 0

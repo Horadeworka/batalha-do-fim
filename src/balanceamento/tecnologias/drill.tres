@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/tecnologia.gd" id="script"]
+
+[resource]
+resource_name = "Instrução militar"
+script = ExtResource("script")
+id = "drill"
+title = "Instrução militar"
+branch = "Exército"
+description = "Reduz o treino militar em 2 s"
+seconds = 10.0
+food = 35
+iron = 15
+military_seconds_saved = 2.0

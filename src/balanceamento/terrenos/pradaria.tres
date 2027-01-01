@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/terreno.gd" id="script"]
+
+[resource]
+resource_name = "Pradaria"
+script = ExtResource("script")
+id = "pradaria"
+title = "Pradaria"
+index = 0

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/ferro/forno-de-reducao.png" id="icon"]
+
+[resource]
+resource_name = "Forno de redução"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "forno-de-reducao"
+source = "Ferro"
+titulo = "Forno de redução"
+especialidade = "Fundidor"
+terrain = "I"
+bonus = 0.4
+partner_id = "lavador-de-minerio"
+bonus_por_aldeao = 1.2
+bonus_especializacao = 1.2
+vagas = 2
+madeira = 52
+ferro = 4
+pedra = 18
+comida = 0

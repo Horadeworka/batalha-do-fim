@@ -1,0 +1,23 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/gerenciamento/construcao_coleta.gd" id="script"]
+[ext_resource type="Texture2D" path="res://recursos_oficiais/feudo/pedra/oficina-de-cantaria.png" id="icon"]
+
+[resource]
+resource_name = "Oficina de cantaria"
+script = ExtResource("script")
+sprite = ExtResource("icon")
+id = "oficina-de-cantaria"
+source = "Pedra"
+titulo = "Oficina de cantaria"
+especialidade = "Canteiro"
+terrain = "R"
+bonus = 0.6
+partner_id = "britador"
+bonus_por_aldeao = 1.2
+bonus_especializacao = 1.2
+vagas = 2
+madeira = 50
+ferro = 4
+pedra = 18
+comida = 0

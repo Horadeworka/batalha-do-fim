@@ -1,9 +1,16 @@
 extends RefCounted
 
 # Somente este adaptador traduz comandos e projeções para o modelo de batalha.
-const Scene = preload("res://main.tscn")
-const Game = preload("../match.gd")
-const TROOPS = Game.T.TROOPS
+const Bot = preload("res://src/Combate/bot.gd")
+const Scene = preload("res://src/Combate/combate.tscn")
+const Game = preload("res://src/Combate/modelo/match.gd")
+# Índices estáveis do protocolo. Os últimos campos de Site e Soldier são opcionais.
+enum SideField { STOCK, EXTRA, GOLD, WORKER, QUARRY }
+enum SiteField { KIND, PROGRESS, CLAIM, LOCKED, CONTESTED, TOWERS, EVENTS, SPAWNED, TERRAIN }
+enum GroupField { ID, TEAM, POS, DEST, AT, UNITS, SLOT }
+enum SoldierField { NET_ID, KIND, HP, CELL, GOAL, TARGET }
+
+static var TROOPS = Game.T.TROOPS
 const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103","dispatch":"COMB-104","merge":"COMB-105"}
 const REJECTED = "Ordem recusada. Confira o batalhão e a reserva."
 
@@ -32,30 +39,7 @@ func benefits(team: int) -> Dictionary:
 	return {gold=int(side.gold),villagers=side.worker,quarry=side.quarry}
 
 func orders_for_bot(team: int) -> Array:
-	var commands := []
-	var side=model.sides[team]
-	var groups=model.mine(team)
-	var barracks := -1
-	for i in range(2,model.sites.size()):
-		if model.sites[i].kind==7 and model.sites[i].locked==0: barracks=i
-	var captured = barracks<0
-	for g in groups:
-		if g.at>=2 and model.sites[g.at].locked>0:
-			commands.append({op="send",group=g.id,site=1-team})
-		# O primeiro batalhão disputa o quartel para receber guardiões.
-		elif g.at==team and g.dest==team:
-			commands.append({op="send",group=g.id,site=(1-team if captured or groups.size()>1 else barracks)})
-	if groups.size()>=side.limit(): return commands
-	var counts=side.stock.duplicate()
-	var capacity := mini(Game.CAPACITY,Game.MAX_UNITS-model.strength(team))
-	var remaining := capacity
-	for i in counts.size():
-		counts[i]=mini(counts[i],remaining)
-		remaining-=counts[i]
-	var total := capacity-remaining
-	if total>=16 or (not captured and groups.is_empty() and total>0):
-		commands.append({op="form",counts=counts})
-	return commands
+	return Bot.orders(model,team)
 
 func mount(parent, team: int, observer: bool, submit: Callable):
 	parent.add_child(view)
@@ -107,19 +91,50 @@ func snapshot(full: bool) -> Dictionary:
 	var result := {elapsed=model.elapsed,health=model.health,news=model.news,winner=model.winner,
 		carts=model.carts,sites=[],groups=[],sides=[]}
 	for side in model.sides:
-		result.sides.append([side.stock,side.extra,side.gold,side.worker,side.quarry])
+		var values := []
+		values.resize(SideField.size())
+		values[SideField.STOCK] = side.stock
+		values[SideField.EXTRA] = side.extra
+		values[SideField.GOLD] = side.gold
+		values[SideField.WORKER] = side.worker
+		values[SideField.QUARRY] = side.quarry
+		result.sides.append(values)
 	for site in model.sites:
 		var a = site.arena
-		var data = [site.kind,site.progress,site.claim,site.locked,site.contested,a.towers,a.events,site.spawned]
+		var data := []
+		data.resize(SiteField.size() - 1)
+		data[SiteField.KIND] = site.kind
+		data[SiteField.PROGRESS] = site.progress
+		data[SiteField.CLAIM] = site.claim
+		data[SiteField.LOCKED] = site.locked
+		data[SiteField.CONTESTED] = site.contested
+		data[SiteField.TOWERS] = a.towers
+		data[SiteField.EVENTS] = a.events
+		data[SiteField.SPAWNED] = site.spawned
 		if full: data.append(PackedByteArray(a.terrain.values()))
 		result.sites.append(data)
 	for g in model.groups:
 		var soldiers := []
 		for u in g.units:
-			var item=[u.net_id,u.kind,u.hp,u.cell,u.goal]
+			var item := []
+			item.resize(SoldierField.size() - 1)
+			item[SoldierField.NET_ID] = u.net_id
+			item[SoldierField.KIND] = u.kind
+			item[SoldierField.HP] = u.hp
+			item[SoldierField.CELL] = u.cell
+			item[SoldierField.GOAL] = u.goal
 			if u.target: item.append(u.target.net_id)
 			soldiers.append(item)
-		result.groups.append([g.id,g.team,g.pos,g.dest,g.at,soldiers,g.slot])
+		var group := []
+		group.resize(GroupField.size())
+		group[GroupField.ID] = g.id
+		group[GroupField.TEAM] = g.team
+		group[GroupField.POS] = g.pos
+		group[GroupField.DEST] = g.dest
+		group[GroupField.AT] = g.at
+		group[GroupField.UNITS] = soldiers
+		group[GroupField.SLOT] = g.slot
+		result.groups.append(group)
 	return result
 
 func display(data: Dictionary):
@@ -131,32 +146,32 @@ func display(data: Dictionary):
 	for t in 2:
 		var side = model.sides[t]
 		var values = data.sides[t]
-		side.stock=values[0]
-		side.extra=values[1]
-		side.gold=values[2]
-		side.worker=values[3]
-		side.quarry=values[4]
+		side.stock=values[SideField.STOCK]
+		side.extra=values[SideField.EXTRA]
+		side.gold=values[SideField.GOLD]
+		side.worker=values[SideField.WORKER]
+		side.quarry=values[SideField.QUARRY]
 	for i in data.sites.size():
 		var s = model.sites[i]
 		var row = data.sites[i]
-		s.kind=row[0]
-		s.spawned=row[7]
-		s.progress=row[1]
-		s.claim=row[2]
-		s.locked=row[3]
-		s.contested=row[4]
+		s.kind=row[SiteField.KIND]
+		s.spawned=row[SiteField.SPAWNED]
+		s.progress=row[SiteField.PROGRESS]
+		s.claim=row[SiteField.CLAIM]
+		s.locked=row[SiteField.LOCKED]
+		s.contested=row[SiteField.CONTESTED]
 		var a = s.arena
-		a.towers=row[5]
-		a.events=row[6]
-		if a.events: a.serial=a.events.back()[0]
+		a.towers=row[SiteField.TOWERS]
+		a.events=row[SiteField.EVENTS]
+		if a.events: a.serial=a.events.back()[Game.Arena.Event.SERIAL]
 		a.units.clear()
 		a.occupied.clear()
-		if row.size()>8:
+		if row.size()>SiteField.TERRAIN:
 			view.visuals.fields.erase(a)
 			if view.visuals.arena==a: view.visuals.clear()
 			var index := 0
 			for cell in a.terrain:
-				a.terrain[cell]=row[8][index]
+				a.terrain[cell]=row[SiteField.TERRAIN][index]
 				index+=1
 	var keep := {}
 	var targets := {}
@@ -164,21 +179,24 @@ func display(data: Dictionary):
 	view.chosen=null
 	model.groups.clear()
 	for row in data.groups:
-		var g = {id=row[0],team=row[1],pos=row[2],dest=row[3],at=row[4],units=[],slot=row[6]}
+		var g = {
+			id=row[GroupField.ID], team=row[GroupField.TEAM], pos=row[GroupField.POS],
+			dest=row[GroupField.DEST], at=row[GroupField.AT], units=[], slot=row[GroupField.SLOT]
+		}
 		model.groups.append(g)
 		if chosen==g.id: view.chosen=g
-		for item in row[5]:
-			var u = units.get(item[0])
-			if not u: u=Game.T.create(item[1],g.team)
-			u.net_id=item[0]
-			u.hp=item[2]
-			if item[3]!=null and u.cell==null and g.at>=0:
-				u.pos=model.sites[g.at].arena.grid.center(item[3])
+		for item in row[GroupField.UNITS]:
+			var u = units.get(item[SoldierField.NET_ID])
+			if not u: u=Game.T.create(item[SoldierField.KIND],g.team)
+			u.net_id=item[SoldierField.NET_ID]
+			u.hp=item[SoldierField.HP]
+			if item[SoldierField.CELL]!=null and u.cell==null and g.at>=0:
+				u.pos=model.sites[g.at].arena.grid.center(item[SoldierField.CELL])
 				u.facing_left=g.team==1
-			u.cell=item[3]
-			u.goal=item[4]
+			u.cell=item[SoldierField.CELL]
+			u.goal=item[SoldierField.GOAL]
 			u.target=null
-			if item.size()>5: targets[u]=item[5]
+			if item.size()>SoldierField.TARGET: targets[u]=item[SoldierField.TARGET]
 			g.units.append(u)
 			keep[u.net_id]=u
 			if g.at>=0 and u.cell!=null and u.hp>0:

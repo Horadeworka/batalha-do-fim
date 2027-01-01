@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://src/balanceamento/catalogo/tecnologia.gd" id="script"]
+
+[resource]
+resource_name = "Geometria"
+script = ExtResource("script")
+id = "geometry"
+title = "Geometria"
+branch = "Científica"
+description = "+1 vaga por casa, inclusive as atuais"
+requires = Array[String](["writing"])
+seconds = 15.0
+wood = 40
+stone = 20
+extra_housing = 1

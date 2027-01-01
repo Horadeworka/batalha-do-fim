@@ -5,8 +5,8 @@ const SESSION = "src/sessao/sessao.gd"
 const ROOM = "src/sessao/sala.gd"
 const MENU = "src/ui/menu.gd"
 const COMBAT = "src/partida/combate.gd"
-const ESTATE = "game/feudo.gd"
-const UI = "game/feudo/interface/"
+const ESTATE = "src/Gerenciamento/feudo.gd"
+const UI = "src/Gerenciamento/interface/"
 const ORIGINS = {
 	"LAN-101": SESSION+" • create / abrir descoberta UDP",
 	"LAN-102": SESSION+" • create / iniciar servidor ENet",
@@ -29,6 +29,8 @@ const ORIGINS = {
 	"SALA-103": ROOM+" • admit / apelido em uso",
 	"SALA-104": ROOM+" • admit / vaga reservada",
 	"SALA-105": ROOM+" • admit / lotação",
+	"SALA-107": SESSION+" • _join / balanceamento incompatível",
+	"MENU-104": MENU+" • balance_ready / validar balanceamento",
 	"SALA-106": SESSION+" • _join / ID de sala divergente",
 	"SALA-200": SESSION+" • _finish / encerramento sem código remoto",
 	"SALA-201": SESSION+" • leave / fechamento pelo anfitrião",
