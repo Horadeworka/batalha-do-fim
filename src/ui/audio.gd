@@ -3,7 +3,7 @@ extends Node
 # Um reprodutor por aplicação, independente da página e da partida.
 const MASTER := &"Master"
 const MUSIC := &"Music"
-const CLICK = preload("res://assets/sounds/button.wav")
+const CLICK_PATH := "res://recursos_oficiais/audio/interface/button.wav"
 const SETTINGS := "user://audio.cfg"
 const ErrorDialog = preload("erro.gd")
 
@@ -18,7 +18,7 @@ func _ready() -> void:
 	preferences.load(settings_path)
 	for bus in [MASTER, MUSIC]:
 		apply_volume(bus)
-	player.stream = CLICK
+	player.stream = load(CLICK_PATH)
 	player.bus = MASTER
 	player.max_polyphony = 4
 	player.volume_db = -6.0

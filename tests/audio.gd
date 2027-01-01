@@ -19,7 +19,7 @@ func run():
 	var master := AudioServer.get_bus_index(mixer.MASTER)
 	var music := AudioServer.get_bus_index(mixer.MUSIC)
 	assert(master == 0 and music > 0 and AudioServer.get_bus_send(music) == mixer.MASTER)
-	assert(mixer.player.stream.resource_path == "res://assets/sounds/button.wav")
+	assert(mixer.player.stream.resource_path == "res://recursos_oficiais/audio/interface/button.wav")
 	assert(mixer.player.stream.get_length() > 0)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
