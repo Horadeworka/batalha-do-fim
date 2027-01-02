@@ -14,11 +14,13 @@
 
 [estilo.gd](estilo.gd) concentra a aparência e [hud.gd](hud.gd) apresenta o inventário comum. O [relatório aliado](relatorio_feudo.gd) fica na aba Feudo da HUD de combate. A [coordenação da partida](../partida/partida.gd) fornece o resumo e o estoque da equipe e decide visibilidade, controle e pausa.
 
+Na sala, a [prévia](arvore_resumo.gd) à direita abre a [Árvore de habilidades](arvore_habilidades.gd) da função atual. Cada ramo tem cinco nós. As ligações tracejadas do [mapa](arvore_mapa.gd) oferecem uma rota alternativa para entrar em outro ramo da mesma árvore. Passe o mouse sobre um nó para ver efeito, nível e pré-requisito. Clique para investir e use o botão direito ou Backspace para devolver um ponto. **Aplicar** confirma o rascunho com o anfitrião e grava a distribuição no perfil. Uma recusa por revisão desatualizada mantém o rascunho para nova tentativa. [Teste da sala mista](../../tests/bots_lan.gd).
+
 A [engrenagem](menu_sala.gd) no canto superior esquerdo abre as opções no lobby, no carregamento e durante a partida. O anfitrião vê **Fechar sala**. Os visitantes veem **Sair da sala** ou **Sair da partida**. O item emite `exit_requested`, e a tela usa o fluxo de saída da sessão.
 
 Veja [áudio da interface](AUDIO.md) para controles de volume e cliques de botões nativos ou desenhados.
 
-O [perfil local](../perfil/perfil.gd) é dono do arquivo `user://perfil.cfg`. O menu chama `load_nickname` na abertura e `save_nickname` ao criar ou buscar uma sala e ao fechar a janela. Um arquivo ausente, ilegível ou com apelido inválido deixa o campo vazio. Uma edição inválida preserva a última gravação válida. Uma falha de escrita gera um aviso no log e permite continuar usando o apelido na sessão. O [teste de perfil](../../tests/perfil.gd) cobre a leitura, a gravação e o preenchimento do campo.
+O [perfil local](../perfil/perfil.gd) guarda o apelido e as distribuições das duas funções em `user://perfil.cfg`. O menu carrega o apelido na abertura, grava alterações ao criar ou buscar uma sala e ao fechar a janela. As distribuições são carregadas ao entrar em uma sala e gravadas após a confirmação do anfitrião. Um perfil ausente ou ilegível inicia com o apelido vazio e as árvores livres para editar. O [teste de perfil](../../tests/perfil.gd) cobre a leitura, a gravação e o preenchimento ao reabrir.
 
 **Teste** em [menu.gd](../../tests/menu.gd), [integracao.gd](../../tests/integracao.gd) e F5. Verifique as opções de anfitrião e visitante, o retorno ao menu e a troca de abas com o combate em andamento.
 

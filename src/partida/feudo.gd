@@ -11,7 +11,8 @@ var shipments := {}
 var paid := 0
 var workers := 0
 
-func mount(parent, simulation_only := false):
+func mount(parent, simulation_only := false, effects: Dictionary = {}):
+	view.skill_effects=effects
 	if simulation_only:
 		view.simulation_only=true
 		view.hide()
@@ -27,6 +28,10 @@ func present(shown: bool, enabled: bool):
 	view.process_mode=Node.PROCESS_MODE_INHERIT if enabled else Node.PROCESS_MODE_DISABLED
 	view.set_process_unhandled_input(enabled and shown)
 	if not enabled or not shown: view.dragging=false
+
+func sync_day_time(elapsed: float) -> void:
+	view.match_day_time=elapsed
+	view.update_daylight()
 
 static func valid(data: Variant) -> bool:
 	if not data is Dictionary: return false

@@ -1,5 +1,53 @@
 # Batalha do Fim
 
+## Utilitários do Combatente
+
+Objetivo — abrir a aba Utilitários com um pergaminho de Congelar, um de Queimar e um de Explosão de vento. A seleção destaca o pergaminho e mostra o raio na arena. O botão esquerdo lança e o direito cancela. O modelo valida o ponto, a fase e o estoque. O anfitrião confirma o consumo e transmite os efeitos. Verificar pausa, reconexão, cliques repetidos, fogo amigo, colisões no empurrão e as animações na janela.
+
+No Godot 4.8, passaram `godot --headless -s tests/<nome>.gd` para `pergaminhos`, `combate`, `cerco`, `menu`, `movimento`, `integracao`, `visual`, `projecao`, `bots_lan` e `local`. Na janela aberta pela cena principal, foram confirmados a borda, a mira, o cancelamento sem consumo e os três efeitos. O cliente da sala mista confirmou o consumo e recebeu a área ativa. O teste de quatro processos registrou uma falha de retomada quando rodou em paralelo com a suíte e passou na repetição isolada. A rede foi validada em uma máquina. O protocolo 7 acrescentou as cargas e os efeitos aos quadros.
+
+## Mapa das árvores de habilidades
+
+Objetivo — substituir os cartões por nós circulares com informações ao passar o mouse e estender cada caminho para cinco profundidades. O mapa mostra a árvore da função atual. As ligações laterais permitem entrar em outro ramo a partir de um pré-requisito alternativo. O catálogo define as ligações e a sala valida cada distribuição. Verificar a travessia lateral, os cinco níveis, o reembolso e a edição da função ativa no lobby.
+
+O mesmo perfil do apelido guarda as duas distribuições confirmadas. Ao criar ou entrar em uma sala, o anfitrião valida o perfil antes de aplicar os níveis. A retomada usa a distribuição congelada no elenco da partida.
+
+No Godot 4.8, a janela aberta pelo menu confirmou a troca de função, a passagem de Manobra tática para Portão fortificado, o reembolso por clique direito e a recuperação das duas árvores ao reabrir o jogo. Passaram `godot --headless -s tests/<nome>.gd` para `habilidades`, `perfil`, `menu`, `regras`, `erros`, `combate`, `integracao`, `bots_lan` e `local`. A rede foi validada com processos na mesma máquina, incluindo o carregamento do perfil de um cliente ao entrar na sala. O protocolo 6 leva as distribuições no pedido de entrada.
+
+## Árvores de habilidades da sala
+
+Objetivo — mostrar à direita da sala a prévia clicável da árvore da função atual. Cada função tem 20 pontos e três caminhos com níveis e pré-requisitos. O participante revisa a distribuição no popup e o anfitrião valida antes de atualizar a sala. Ao iniciar, a partida entrega os efeitos confirmados aos motores. Verificar limites, troca de função, pedidos atrasados, economia inicial e atributos do combate em uma sala local e com cliente separado.
+
+Cada árvore tem nove habilidades com limites de 5, 4 ou 3 níveis. Cada nível custa um ponto, e os nós seguintes exigem nível 2 no anterior. Os bônus iniciais são aplicados uma vez, na criação da partida. O protocolo 5 transmite as distribuições na sala.
+
+No Godot 4.8, passaram `godot --headless -s tests/<nome>.gd` para `habilidades`, `menu`, `regras`, `erros`, `combate`, `modulos`, `integracao`, `movimento`, `projecao`, `cerco`, `bots_lan` e `local`. Pela janela aberta na cena principal, foram verificados o clique na prévia, os pré-requisitos, a edição das duas funções e os efeitos no início da partida. O teste com processos separados confirmou a aplicação do cliente no anfitrião e o mesmo efeito na projeção. A validação de rede usou uma máquina.
+
+## Ciclo de dia e noite
+
+Objetivo — mostrar Amanhecer (1 min), Dia (2 min), Anoitecer (1 min) e Noite (2 min) nos dois mapas e na barra da HUD. O relógio de combate já sincronizado pelo anfitrião determina a fase em partida. As fichas das tropas definem o alinhamento e a arena aplica o bônus ao dano. Amanhecer e Anoitecer têm dano base. Verificar todas as transições, dano e cura, pausa, projeção e troca de mapa no feudo.
+
+No Godot 4.8, passaram `godot --headless -s tests/<nome>.gd` para `combate`, `cerco`, `modulos`, `integracao`, `menu`, `movimento`, `projecao`, `visual`, `bots_lan` e `local`. Na janela aberta pela cena principal, foram conferidas as quatro fases no feudo e no reino, a barra de progresso, a troca de mapa e a arena à noite. A rede foi validada em processos separados na mesma máquina. O teste de menu mostrou uma mensagem de recurso de áudio ainda em uso no encerramento. A importação gerou os UIDs e registrou o aviso de salvamento seguro do editor.
+
+## Velocidade de marcha pela composição do batalhão
+
+Objetivo — calcular a velocidade entre campos pela média das velocidades das unidades vivas. A marcha de infantaria conserva o ritmo anterior e a cavalaria deve chegar claramente mais cedo na mesma rota. O modelo de combate aplica a escala do mapa configurada no catálogo, e os clientes recebem a posição do anfitrião. Verificar batalhões lentos, rápidos e mistos na mesma rota.
+
+Do Castelo Sul ao primeiro campo, quatro lanceiros chegaram em 6,70 s, três lanceiros com um cavaleiro em 5,60 s e quatro cavaleiros em 3,75 s. Na janela do Godot 4.8, a distância entre os dois batalhões puros passou de 100 pixels após dois segundos. Passaram `godot --headless -s tests/<nome>.gd` para `combate`, `movimento`, `integracao`, `modulos`, `projecao`, `bots`, `bots_lan` e `local`. A LAN foi exercitada em processos na mesma máquina. O formato dos pacotes é o mesmo. A nova escala de marcha altera a assinatura do catálogo usada na admissão.
+
+## Navegação tática e previsão dos campos
+
+Objetivo — permitir deslocamentos durante a renovação, mostrar os três próximos tipos no campo sob o cursor, usar Espaço para voltar ao mapa e contornar tropas sem deslocar aliados parados. A arena controla o movimento e a partida mantém a fila de cada campo. O adaptador transmite a previsão do anfitrião, e a interface exibe a mesma ordem. Verificar movimento e divisão durante a renovação, pausa da captura e dos ataques, correspondência entre previsão e transformação, projeção no cliente, atalho e desvios com bloqueios simples e compostos.
+
+No Godot 4.8, passaram `godot --headless -s tests/<nome>.gd` para `combate`, `movimento`, `projecao`, `integracao`, `cerco`, `visual`, `menu`, `regras`, `bots_lan` e `local`. A partir da cena principal, o teste em janela confirmou movimento durante a renovação e retorno com Espaço e renderizou a previsão no mapa e no minimapa. A rede foi validada em processos na mesma máquina. A LAN entre dispositivos ficou pendente.
+
+Em partidas sintéticas com ordens de cruzamento, a média da simulação passou de 0,42 para 1,43 ms por passo com 64 tropas e de 2,73 para 5,46 ms com 320 tropas. A medição headless usou 150 passos após 20 de aquecimento e excluiu renderização e rede. O passo do anfitrião é de 50 ms. O protocolo LAN passou à versão 4 para transmitir a previsão.
+
+## Troca de time e retorno ao mapa
+
+Objetivo — alinhar o botão com ícone de troca de time à função do jogador, mostrar o aviso somente quando faltar a composição exigida e colocar **Voltar ao mapa** no cabeçalho do combate. O lobby usa a composição confirmada pela sala, e a HUD navega pelo controlador de combate. Verificar o aviso em salas incompletas e completas, a troca de time e o retorno ao mapa a partir das três abas.
+
+No Godot 4.8, passaram `godot --headless -s tests/<nome>.gd` para `menu`, `regras`, `erros`, `combate`, `integracao`, `bots_lan` e `local`. Na janela aberta pela cena principal, foram confirmados a troca de time nos dois sentidos, o aviso com vagas ou funções duplicadas e o retorno ao mapa pelas três abas, com o rascunho preservado. A rede foi validada com host e clientes em processos separados na mesma máquina. Fica pendente a LAN entre dispositivos. O editor registrou um erro de salvamento seguro durante a importação, e o jogo carregou e exibiu o ícone importado.
+
 ## Abas da HUD de combate e menu da sala
 
 Objetivo — usar a lateral direita para recrutar, acompanhar e dividir os batalhões aliados e consultar o estoque e o relatório do feudo aliado. Os comandos de cada aba preservam o rascunho de recrutamento e a batalha segue visível. Uma engrenagem no alto à esquerda abre as opções da sala, com o fechamento restrito ao anfitrião. A interface de combate recebe os mesmos dados da partida, e a opção de saída chama o fluxo da sessão já existente. Verificar em `combate`, `integracao`, `menu` e `local`.

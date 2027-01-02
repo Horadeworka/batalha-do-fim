@@ -14,6 +14,8 @@ var market_window: MarketWindow
 var gathering: Gathering
 var status: Label
 const Hud = preload("res://src/ui/hud.gd")
+const DayView = preload("res://src/ui/relogio_dia.gd")
+var day_clock: DayView
 var inventory: Hud
 var workers := []
 var idle_label: Label
@@ -83,6 +85,12 @@ func build_ui() -> void:
 	gathering.setup(feudo)
 	add_child(market_window)
 	market_window.setup(feudo.market)
+	day_clock=DayView.new()
+	add_child(day_clock)
+
+func set_daylight(elapsed: float, light: Color) -> void:
+	day_clock.update_time(elapsed)
+	gathering.terrain_map.self_modulate=Color.WHITE.lerp(light,0.7)
 
 func background(pos: Vector2, dimensions: Vector2):
 	var panel=ColorRect.new()

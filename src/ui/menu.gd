@@ -3,6 +3,9 @@ extends Control
 const ErrorDialog = preload("erro.gd")
 const Nickname = preload("../perfil/apelido.gd")
 const Profile = preload("../perfil/perfil.gd")
+const Skills = preload("../balanceamento/habilidades.gd")
+const SkillsPreview = preload("arvore_resumo.gd")
+const SkillsEditor = preload("arvore_habilidades.gd")
 
 const Catalog = preload("../balanceamento/catalogo.gd")
 const GOLD = Color("efc47b")
@@ -11,6 +14,7 @@ const MUTED = Color("b6c7cf")
 const TEAMS = ["Time Azul","Time Vermelho"]
 const COLORS = [Color("85caff"),Color("ff9788")]
 const ROLES = {"CombatPlayer":"Combatente","MngPlayer":"Gerenciador"}
+const SWITCH_TEAM_ICON = preload("res://art/hud/trocar_time.svg")
 const EstateTest = preload("../partida/feudo.gd")
 const CombatTest = preload("res://src/partida/combate.gd")
 var feudo_test: EstateTest
@@ -30,6 +34,7 @@ var volume := preload("volume.gd").new()
 var status: Label
 var art := {}
 var room_menu := preload("menu_sala.gd").new()
+@onready var skills_editor := SkillsEditor.new()
 var backdrop := TextureRect.new()
 const Style = preload("estilo.gd")
 
@@ -37,10 +42,11 @@ func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	get_tree().auto_accept_quit = false
 	nick = profile.load_nickname()
+	session.preferred_skills=profile.load_skills()
 	_saved_nick = nick
 	add_child(session)
 	session.changed.connect(render)
-	session.problem.connect(func(id,subject,reason,log_text): ErrorDialog.present(self,id,subject,reason,log_text))
+	session.problem.connect(show_problem)
 	session.opened.connect(show_room)
 	session.closed.connect(home)
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -51,10 +57,20 @@ func _ready():
 	add_child(panel)
 	add_child(volume)
 	add_child(room_menu)
+	skills_editor.hide()
+	add_child(skills_editor)
+	skills_editor.applied.connect(func(role: String,ranks: Dictionary):
+		session.act("skills",{role=role,ranks=ranks}))
 	room_menu.exit_requested.connect(home)
 	panel.add_child(body)
 	body.add_theme_constant_override("separation",10)
 	render()
+
+func show_problem(id: String, subject: String, reason: String, log_text: String) -> void:
+	if skills_editor.visible and skills_editor.waiting and id in ["SALA-402","SALA-403"]:
+		skills_editor.rejected(reason)
+	else:
+		ErrorDialog.present(self,id,subject,reason,log_text)
 
 func texture(path: String) -> Texture2D:
 	if not art.has(path):
@@ -117,6 +133,7 @@ func render():
 	if page in ["room","loading","match"]:
 		page = "loading" if session.room.phase=="loading" else "room"
 		if session.room.phase in ["playing","paused"]: page="match"
+	if page!="room" or session.room.phase!="lobby" or session.lost: skills_editor.hide()
 	panel.visible=page!="match"
 	for child in body.get_children():
 		body.remove_child(child)
@@ -140,7 +157,7 @@ func render():
 		frame.shadow_size=16
 	panel.add_theme_stylebox_override("panel",frame)
 	body.add_theme_constant_override("separation",14 if initial else 10)
-	panel.custom_minimum_size.x = {"menu":408,"help":820,"search":720,"room":942,"loading":600}[page]
+	panel.custom_minimum_size.x = {"menu":408,"help":820,"search":720,"room":1210,"loading":600}[page]
 	match page:
 		"menu": menu()
 		"help": help_page()
@@ -216,7 +233,7 @@ func show_test_view(show_combat: bool) -> void:
 	feudo_test.present(not show_combat,true)
 	combat_test.present(show_combat, show_combat)
 	test_toggle.text = "Voltar ao feudo" if show_combat else "Ir para o combate"
-	test_toggle.position = Vector2(646, 8)
+	test_toggle.position = Vector2(740 if show_combat else 646, 8)
 	test_back.position = Vector2(890, 8)
 
 func toggle_test_view() -> void:
@@ -226,11 +243,14 @@ func submit_test_combat(command: Dictionary) -> void:
 	if not combat_test.execute(0, command):
 		if command.op=="form": combat_test.cancel_pending_formation()
 		if command.op=="split_order": combat_test.finish_split(false)
+		if command.op=="scroll": combat_test.finish_scroll(false)
 		ErrorDialog.present(self,CombatTest.error_id(command),"Ordem de combate recusada",CombatTest.REJECTED)
 	elif command.op=="form":
 		combat_test.formed(combat_test.last_group,command.counts)
 	elif command.op=="split_order":
 		combat_test.finish_split(true)
+	elif command.op=="scroll":
+		combat_test.finish_scroll(true)
 
 func reinforce_test_combat(kind: String) -> void:
 	combat_test.reinforce(0, kind, 1)
@@ -238,6 +258,7 @@ func reinforce_test_combat(kind: String) -> void:
 func _process(delta: float) -> void:
 	if combat_test:
 		combat_test.advance(delta)
+		feudo_test.sync_day_time(combat_test.model.elapsed)
 		feudo_test.rewards(combat_test.benefits(0))
 		if combat_test.view.allied_report.is_visible_in_tree():
 			combat_test.show_estate(feudo_test.summary(),feudo_test.view.resource_totals())
@@ -261,6 +282,7 @@ func choose(create: bool):
 		return
 	save_nickname()
 	if not balance_ready(): return
+	session.preferred_skills=profile.load_skills()
 	if create:
 		session.create(nick)
 	else:
@@ -275,6 +297,15 @@ func save_nickname() -> void:
 		_saved_nick = nick
 	elif result != ERR_INVALID_PARAMETER:
 		push_warning("Não foi possível salvar o apelido no perfil local: %s" % error_string(result))
+
+func save_confirmed_skills(builds: Dictionary) -> void:
+	var allocations := Skills.profile_allocations(builds)
+	if allocations==session.preferred_skills: return
+	var result := profile.save_skills(allocations)
+	if result==OK:
+		session.preferred_skills=allocations
+	else:
+		push_warning("Não foi possível salvar as árvores no perfil local: %s" % error_string(result))
 
 func scroll_list(height: int) -> VBoxContainer:
 	var frame:=PanelContainer.new()
@@ -391,10 +422,8 @@ func player_slot(column: Control, team: int, seat: int, locked: bool):
 	var p=room.players[id]
 	var bot=p.get("bot",false)
 	var editable=(id==session.me or (session.host and bot)) and room.phase=="lobby"
-	var line=row(card)
 	var info=VBoxContainer.new()
-	info.size_flags_horizontal=SIZE_EXPAND_FILL
-	line.add_child(info)
+	card.add_child(info)
 	var title=row(info)
 	var name_label=label(title,p.nick,20,Color("ffdf52") if id==session.me else PAPER)
 	name_label.size_flags_horizontal=SIZE_EXPAND_FILL
@@ -424,13 +453,17 @@ func player_slot(column: Control, team: int, seat: int, locked: bool):
 			remove.custom_minimum_size.y=40
 			remove.add_theme_font_size_override("font_size",15)
 		var move=session.edit_bot.bind("team",id,room.revision) if bot else session.act.bind("team")
-		var arrow=button(line,"→" if team==0 else "←",move,locked)
+		var arrow=button(controls,"",move,locked)
 		arrow.name="Move"+str(id)
 		arrow.tooltip_text="Mover para "+TEAMS[1-team]
-		arrow.size_flags_horizontal=SIZE_SHRINK_CENTER
-		arrow.size_flags_vertical=SIZE_SHRINK_CENTER
-		arrow.add_theme_font_size_override("font_size",26)
-		if team==1: line.move_child(arrow,0)
+		arrow.theme=Style.theme()
+		arrow.icon=SWITCH_TEAM_ICON
+		arrow.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		arrow.size_flags_horizontal=SIZE_SHRINK_END
+		arrow.custom_minimum_size=Vector2(44,40)
+		arrow.add_theme_color_override("icon_normal_color",COLORS[1-team])
+		arrow.add_theme_stylebox_override("normal",Style.box("3d2832" if team==0 else "19374e","854f50" if team==0 else "496783",8))
+		arrow.add_theme_stylebox_override("hover",Style.box("623943" if team==0 else "29516e","edca84",8))
 	else:
 		label(controls,ROLES[p.role],17,MUTED)
 
@@ -439,7 +472,9 @@ func lobby():
 	var locked=session.pending or session.lost
 	label(body,"Sala de "+session.host_nick,30,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	label(body,"ID   "+session.code+"     •     %d / 4 jogadores" % room.players.size(),16,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var teams=row(body)
+	var layout=row(body)
+	var teams=row(layout)
+	teams.size_flags_horizontal=SIZE_EXPAND_FILL
 	for team in 2:
 		var column=VBoxContainer.new()
 		teams.add_child(column)
@@ -449,6 +484,18 @@ func lobby():
 		# Trocas temporárias podem concentrar mais de dois jogadores no mesmo time.
 		for seat in 4:
 			if seat<2 or room.occupant(team,seat): player_slot(column,team,seat,locked)
+	if room.players.has(session.me):
+		var player: Dictionary = room.players[session.me]
+		var current_role: String = player.role
+		var builds: Dictionary = player.get("skills",{})
+		if session.active: save_confirmed_skills(builds)
+		var preview := SkillsPreview.new()
+		preview.name="SkillTreePreview"
+		var ranks: Dictionary = builds.get(current_role,{})
+		preview.setup(current_role,ranks,locked or player.offline or room.phase!="lobby")
+		layout.add_child(preview)
+		preview.pressed.connect(func(): skills_editor.open(current_role,ranks))
+		skills_editor.sync(current_role,ranks,locked or player.offline)
 	message()
 	status.visible=not session.notice.is_empty()
 	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -456,7 +503,8 @@ func lobby():
 		label(body,"Início em %d segundos" % session.countdown,21,GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		button(body,"Cancelar início",session.act.bind("cancel"),locked,true)
 	else:
-		label(body,"Cada time precisa de um Combatente e um Gerenciador.",16,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		if not room.has_required_roles(room.players):
+			label(body,"Cada time precisa de um Combatente e um Gerenciador.",16,MUTED).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		if session.host:
 			button(body,"Iniciar partida",session.act.bind("start"),locked or not room.complete(room.players),true)
 

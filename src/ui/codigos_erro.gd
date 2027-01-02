@@ -51,6 +51,7 @@ const ORIGINS = {
 	"COMB-104": COMBAT+" • execute / transferir unidades",
 	"COMB-105": COMBAT+" • execute / reunir batalhões",
 	"COMB-106": COMBAT+" • execute / dividir batalhão",
+	"COMB-107": COMBAT+" • execute / lançar pergaminho",
 	"COMB-103": COMBAT+" • execute / ordem tática",
 	"FEUDO-101": ESTATE+" • _ready / validar catálogo",
 	"FEUDO-102": ESTATE+" • affordable / recursos insuficientes",

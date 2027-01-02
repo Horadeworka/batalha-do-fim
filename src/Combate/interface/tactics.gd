@@ -1,4 +1,5 @@
 extends "res://src/Combate/interface/canvas.gd"
+const DayView = preload("../../ui/relogio_dia.gd")
 var visuals=preload("res://src/Combate/visual/combate_visual.gd").new()
 var selection = []
 var drag = null
@@ -35,10 +36,11 @@ func command(event,arena,team):
 					selection.append(u)
 			drag=null
 
-func tactics(arena,team):
+func tactics(arena,team,day_time: float,effect_time: float,utilities,show_aim: bool):
 	selection=selection.filter(func(u): return u in arena.units)
 	var hover=cell_at(arena,get_local_mouse_position())
-	visuals.draw(self,hover)
+	visuals.draw(self,hover,day_time,effect_time)
+	if show_aim: utilities.draw_aim(self,get_local_mouse_position())
 	if drag!=null: draw_rect(Rect2(drag,get_local_mouse_position()-drag).abs(),GOLD,false,2)
 	var info="Selecione suas unidades • Arraste para selecionar várias"
 	if arena.gate_team>=0: info="Duas torres defensivas   /   As tropas atacam a muralha após vencer a guarnição."
@@ -47,7 +49,12 @@ func tactics(arena,team):
 		info=T.CATALOG.terrains[kind].title
 		var u=under_cursor(arena,get_local_mouse_position())
 		if not u and selection: u=selection.front()
-		if u: info+="   /   %s   %d PV   /   Defesa neste terreno +%d%%" % [u.definition.title,ceil(u.hp),u.stats.defense_at(kind)]
+		if u:
+			var cycle := DayView.Cycle.damage_bonus(day_time)
+			var bonus: float = u.stats.day_damage_multiplier(cycle)-1.0
+			info+="   /   %s   %d PV   /   Defesa +%d%%   /   Dano %+d%%" % [u.definition.title,ceil(u.hp),u.stats.defense_at(kind),roundi(bonus*100)]
 	draw_rect(Rect2(0,867,1090,33),INK)
 	label(34,892,info,16,GOLD)
-	label(795,892,"Botão direito • mover ou atacar",16,DIM)
+	var actions := "Espaço · Mapa    •    Botão direito · Mover ou atacar"
+	if utilities.selected>=0: actions="Esquerdo · Lançar    •    Direito · Cancelar mira"
+	label(674,892,actions,16,DIM)

@@ -37,6 +37,7 @@ percent = 20
 resource_name = "Combate"
 script = ExtResource("combat")
 index = 3
+alignment = 1
 power = 19
 reach = 1
 mounted = true

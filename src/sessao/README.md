@@ -22,4 +22,8 @@ Separe anúncio de sala, conexão ENet e admissão. A sala pode desaparecer entr
 
 Rode [regras](../../tests/regras.gd) antes de [rede local](../../tests/local.gd). Verifique apelido repetido, sala cheia, anúncio expirado, cancelamento, confirmação em atraso, reconexão e saída do host. Registre o código, a tela e o caminho para tentar novamente.
 
+O pedido `skills` inclui a função, os níveis por ID e a revisão do lobby. A sala valida a função, a fase, o orçamento e os pré-requisitos. A sessão identifica o participante pelo remetente. O elenco confirmado mantém uma distribuição por função, preservada nas trocas de time e na retomada da mesma partida. [Testes de habilidades](../../tests/habilidades.gd).
+
+A entrada de um novo participante aceita as duas distribuições do perfil. O anfitrião reaplica a validação e ignora distribuições incompatíveis. Uma reconexão recupera o elenco confirmado da sala. [Teste do perfil](../../tests/perfil.gd).
+
 **Decisão relacionada** — [Tabela de transições e rejeições do lobby](../../padroes/DESIGN.md).

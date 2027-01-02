@@ -30,6 +30,7 @@ const Madeira = preload("res://src/balanceamento/gerenciamento/madeira.gd")
 @export var madeira: Madeira
 const Coleta = preload("res://src/balanceamento/gerenciamento/coleta.gd")
 @export var coleta: Coleta
+const Skills = preload("../habilidades.gd")
 
 # A ordem é parte do protocolo, do atlas e das habilidades especiais.
 const CLASSES = ["fencer","bowman","spearman","cavalryman","mage","healer","guardian","heavyinfantry","sergeant","horseman"]
@@ -43,7 +44,7 @@ func validate() -> String:
 		return "Capacidade inválida para a interface de batalhões."
 	for id in CLASSES:
 		if partida.SIM_BOT_COUNTS.get(id,-1)<0: return "Composição inválida na simulação: "+id
-	for value in [partida.CAPTURE_SECONDS,partida.RESET_SECONDS,partida.COMBAT_RATE,partida.MARCH_SPEED,partida.CART_SPEED,partida.SIM_BOT_INTERVAL,cerco.CASTLE_HP,cerco.RELOAD,simulacao.INTERVAL,bots.DECISION_INTERVAL,madeira.LOAD]:
+	for value in [partida.CAPTURE_SECONDS,partida.RESET_SECONDS,partida.COMBAT_RATE,partida.MARCH_STEP_PIXELS,partida.CART_SPEED,partida.SIM_BOT_INTERVAL,cerco.CASTLE_HP,cerco.RELOAD,simulacao.INTERVAL,bots.DECISION_INTERVAL,madeira.LOAD]:
 		if value<=0 or not is_finite(value): return "Velocidade, duração ou capacidade inválida nas configurações."
 	if goods.size()!=GOODS.size() or not feudo.house or feudo.house.vagas<1:
 		return "Estoque e custos devem conter os quatro recursos."
@@ -75,6 +76,7 @@ func validate() -> String:
 			return "Índice de combate inválido em "+unit.id
 		if stats.reach<=0 or stats.power<0 or stats.attack_delay<=0 or stats.damage_factor<0 or stats.against_mounted<0:
 			return "Atributos de combate inválidos em "+unit.id
+		if stats.alignment not in stats.Day.Alignment.values(): return "Alinhamento inválido em "+unit.id
 		var covered := {}
 		for defense in stats.defenses:
 			if not defense or defense.terrain not in terrains or covered.has(defense.terrain) or defense.percent<0 or defense.percent>100:
@@ -108,7 +110,8 @@ func validate() -> String:
 
 # Somente dados exportados. UIDs locais e IDs de instância não entram no protocolo.
 func signature() -> String:
-	return JSON.stringify(_snapshot(self),"",true,true).sha256_text()
+	var rules := {catalog=_snapshot(self),skills=Skills.TREES,bridges=Skills.BRIDGES,points=Skills.POINTS,prerequisite=Skills.REQUIRED_RANK}
+	return JSON.stringify(rules,"",true,true).sha256_text()
 
 static func _snapshot(value: Variant) -> Variant:
 	if value is Texture2D: return null

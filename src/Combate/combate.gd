@@ -1,11 +1,11 @@
 extends "res://src/Combate/interface/tactics.gd"
 const Fields = preload("res://src/Combate/interface/campos.gd")
 const EstateReport = preload("../ui/relatorio_feudo.gd")
-enum SidebarTab { RECRUIT, BATTALIONS, ESTATE }
-const TAB_LABELS = ["Recrutar","Batalhões","Feudo"]
+enum SidebarTab { RECRUIT, BATTALIONS, ESTATE, UTILITIES }
+const TAB_LABELS = ["Recrutar","Batalhões","Feudo","Utilitários"]
 const TAB_TOP = 10
-const TAB_WIDTH = 100
-const TAB_STEP = 106
+const TAB_WIDTH = 79
+const TAB_STEP = 83
 var sidebar_tab := SidebarTab.RECRUIT
 var allied_report: EstateReport
 var show_fields=false
@@ -27,6 +27,7 @@ var chosen=null:
 var origin=-1
 var field=-1
 var picker=preload("res://src/Combate/interface/batalhao.gd").new()
+var utilities := preload("interface/utilitarios.gd").new()
 var forming := false
 var splitting := false
 var draft=[]:
@@ -37,16 +38,21 @@ var bot=false
 var speed=1
 var linked := false
 var observer := false
+@onready var day_clock := DayView.new()
 signal intent(action: Dictionary)
 signal ui_clicked
 
 func _ready() -> void:
+	day_clock.combat_rules=true
+	add_child(day_clock)
+	day_clock.hide()
 	allied_report=EstateReport.new()
 	allied_report.visible=sidebar_tab==SidebarTab.ESTATE
 	add_child(allied_report)
 
 func set_sidebar_tab(tab: SidebarTab) -> void:
 	picker.cancel_repeat()
+	if tab!=SidebarTab.UTILITIES: utilities.selected=-1
 	division.held=-1
 	sidebar_tab=tab
 	if allied_report: allied_report.visible=tab==SidebarTab.ESTATE
@@ -80,6 +86,9 @@ func start():
 	reset_ui()
 
 func reset_ui():
+	utilities.finish(true)
+	day_clock.visible=game!=null
+	if game: day_clock.update_time(game.elapsed)
 	set_sidebar_tab(SidebarTab.RECRUIT)
 	division.reset()
 	forming=false
@@ -98,6 +107,7 @@ func _process(dt):
 			game.tick(0.05)
 			accumulator-=0.05
 		if chosen and chosen not in game.groups: chosen=null
+	if game: day_clock.update_time(game.elapsed)
 	if game and game.winner<0:
 		picker.advance_repeat(self,dt)
 		# Suaviza a queda entre os quadros enviados pelo anfitrião a cada 100 ms.
@@ -121,6 +131,7 @@ func _process(dt):
 
 func switch():
 	if linked: return
+	utilities.finish(true)
 	origin=-1
 	team=1-team
 	if team==1: game.auto_enemy=false
@@ -165,9 +176,14 @@ func shortcut(event):
 		drag=null
 		return true
 	if not event.pressed or event.echo: return false
+	if event.keycode==KEY_SPACE and field>=0:
+		show_fields=false
+		watch(-1)
+		return true
 	if event.keycode==KEY_ESCAPE:
 		if show_fields: show_fields=false
-		else: close()
+		elif utilities.selected>=0: utilities.selected=-1
+		elif recruiting() or field<0: close()
 		return true
 	if recruiting() or event.alt_pressed or event.meta_pressed: return false
 	if event.keycode==KEY_F6 and not linked:
@@ -199,6 +215,9 @@ func _input(event):
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
+		if game and game.winner<0 and (not show_fields or event.button_index==MOUSE_BUTTON_RIGHT) and utilities.handle_click(self,event):
+			get_viewport().set_input_as_handled()
+			return
 		if show_fields and game and game.winner<0:
 			if event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 				if Fields.click(self,event.position): ui_clicked.emit()
@@ -254,7 +273,6 @@ func group_for(unit):
 	return null
 
 func order_troops(arena, destination: Vector2) -> void:
-	if game.sites[field].locked>0: return
 	var split_group: int = 0
 	var troops: Array = selection
 	if chosen and division.has_subset(chosen):
@@ -262,7 +280,7 @@ func order_troops(arena, destination: Vector2) -> void:
 		troops=division.selected_units(chosen)
 		split_group=chosen.id
 	if troops.is_empty(): return
-	var target=under_cursor(arena,destination)
+	var target=under_cursor(arena,destination) if game.sites[field].locked<=0 else null
 	if target and target.team==team: target=null
 	var point=target.location if target else destination
 	if not arena.motion.valid(point): return
@@ -281,6 +299,16 @@ func order_troops(arena, destination: Vector2) -> void:
 		splitting=true
 		finish_split(true)
 	visuals.feedback(point)
+
+func launch_scroll(kind: int, point: Vector2) -> void:
+	if observer or utilities.pending or field<0: return
+	if linked:
+		utilities.pending=true
+		ui_clicked.emit()
+		intent.emit({op="scroll",site=field,kind=kind,point=point})
+	elif game.cast_scroll(team,field,kind,point):
+		ui_clicked.emit()
+		utilities.finish(true)
 
 func finish_split(accepted: bool) -> void:
 	if splitting and accepted:
@@ -354,12 +382,15 @@ func send_to(id):
 const Kingdom=preload("res://src/Combate/interface/reino.gd")
 
 func world():
-	draw_texture_rect(Kingdom.VALLEY,Rect2(0,0,1090,900),false)
+	var landscape := Rect2(0,0,1090,900)
+	var light := DayView.terrain_tint(game.elapsed)
+	draw_texture_rect(Kingdom.VALLEY,landscape,false,light)
+	DayView.sky_wash(self,landscape,game.elapsed)
 	for g in game.groups:
 		if g.at>=0: continue
 		draw_dashed_line(g.pos,Game.POS[g.dest],TEAM[g.team],2,7)
 	for id in Game.POS.size():
-		Kingdom.place(self,id)
+		Kingdom.place(self,id,light)
 	for c in game.carts:
 		var p=c.pos
 		box(p.x-17,p.y-12,34,22,Color("a77142"),3)
@@ -377,7 +408,8 @@ func world():
 	label(25,886,hint,16,DIM)
 
 func watch(id):
-	if recruiting(): return
+	if id>=0 and recruiting(): return
+	if field>=0 and id!=field: utilities.selected=-1
 	drag=null
 	origin=-1
 	chosen=null
@@ -478,7 +510,7 @@ func confirm_formation(counts: Array):
 func sidebar():
 	box(Hud.X,0,Hud.WIDTH,900,INK,0)
 	for tab in TAB_LABELS.size():
-		button(Hud.X+19+tab*TAB_STEP,TAB_TOP,TAB_WIDTH,38,TAB_LABELS[tab],set_sidebar_tab.bind(tab),sidebar_tab==tab)
+		button(Hud.X+11+tab*TAB_STEP,TAB_TOP,TAB_WIDTH,38,TAB_LABELS[tab],set_sidebar_tab.bind(tab),sidebar_tab==tab)
 	draw_line(Vector2(1109,59),Vector2(1431,59),Color("8e774e"))
 	match sidebar_tab:
 		SidebarTab.RECRUIT:
@@ -491,6 +523,8 @@ func sidebar():
 			if chosen: division.draw(self,chosen)
 			if not observer and field>=0 and not selection.is_empty():
 				button(Hud.X+18,837,314,42,"Enviar seleção (%d) →" % selection.size(),choose_destination)
+		SidebarTab.UTILITIES:
+			utilities.draw(self)
 
 func return_to_menu() -> void:
 	game=null
@@ -505,25 +539,34 @@ func _draw():
 	if field<0: world()
 	else:
 		draw_rect(Rect2(0,0,1440,900),INK)
-		tactics(game.sites[field].arena,team)
-		mini_map.draw(self)
+		tactics(game.sites[field].arena,team,game.elapsed,visual_time,utilities,not show_fields)
+		mini_map.draw(self,DayView.terrain_tint(game.elapsed))
 		if field<2:
 			box(367,63,348,28,INK,5)
 			label(374,82,"Muralha",15,GOLD)
 			box(450,73,166,8,PANEL,3)
-			box(450,73,166*game.health[field]/Game.CASTLE_HP,8,TEAM[field],3)
+			box(450,73,166*game.health[field]/game.max_gate_health[field],8,TEAM[field],3)
 			label(622,82,"%d PV"%ceili(game.health[field]),15,TEXT,86)
 	sidebar()
 	box(0,0,1090,60,INK,0)
 	label(76,38,game.site_name(field) if field>=0 else "Batalha do Fim",22)
 	label(273,38,"%02d:%02d" % [int(game.elapsed/60),int(game.elapsed)%60],19,GOLD)
+	if field>=0 and game.winner<0:
+		var map_x := 825 if observer else 580
+		if not linked: map_x=921
+		button(map_x,10,150,40,"Voltar ao mapa",watch.bind(-1),false,not forming and not splitting)
 	badges.tooltip(self)
-	if show_fields and game.winner<0: Fields.draw(self)
+	if show_fields and game.winner<0:
+		Fields.draw(self)
+	else:
+		var pointer := get_local_mouse_position()
+		var site := mini_map.hovered_site(game,pointer) if field>=0 else Kingdom.hovered_site(pointer)
+		Kingdom.draw_forecast(self,site,pointer)
 	if linked: return
-	button(345,10,196,40,"Trocar lado   ·   F6",switch)
-	button(552,10,180,40,"Norte automático" if game.auto_enemy else "Norte manual",func(): game.auto_enemy=not game.auto_enemy,game.auto_enemy,team==0)
-	button(744,10,152,40,"Velocidade %d×" % speed,func(): speed=3-speed)
-	button(910,10,155,40,"Menu",return_to_menu)
+	button(345,10,150,40,"Trocar lado   ·   F6",switch)
+	button(505,10,158,40,"Norte automático" if game.auto_enemy else "Norte manual",func(): game.auto_enemy=not game.auto_enemy,game.auto_enemy,team==0)
+	button(673,10,140,40,"Velocidade %d×" % speed,func(): speed=3-speed)
+	button(823,10,88,40,"Menu",return_to_menu)
 	if game.winner>=0:
 		buttons.clear()
 		box(450,340,540,220,INK)

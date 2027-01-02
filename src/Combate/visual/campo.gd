@@ -1,6 +1,7 @@
 extends RefCounted
 const C = preload("res://src/Combate/visual/catalogo.gd")
 const Kingdom=preload("../interface/reino.gd")
+const DayView = preload("../../ui/relogio_dia.gd")
 const MEADOW=preload("res://art/batalha/pradaria.png")
 const HILLS=preload("res://art/batalha/serra.png")
 const Place = preload("../modelo/match.gd").Place
@@ -82,23 +83,25 @@ func sprite(canvas,key,p,w,color=Color.WHITE,rotation=0.0):
 	canvas.draw_texture_rect_region(atlas,Rect2(-size/2,size),r,color)
 	canvas.draw_set_transform(Vector2.ZERO)
 
-func draw(canvas,a,time,_hover):
-	canvas.draw_mesh(mesh,THEMES[theme].land)
+func draw(canvas,a,time,day_time: float):
+	var light := DayView.terrain_tint(day_time)
+	canvas.draw_mesh(mesh,THEMES[theme].land,Transform2D.IDENTITY,light)
 	for item in details:
 		var p=item[0]
 		var fade=0.18 if a.occupied.has(item[3]) else 0.68
-		sprite(canvas,item[1],p,item[2],Color(1,1,1,fade),0.016*sin(time*1.8+p.x+p.y))
+		sprite(canvas,item[1],p,item[2],Color(light,fade),0.016*sin(time*1.8+p.x+p.y))
 	if theme<2:
 		var x=a.motion.center(a.towers[0].cell).x
 		var wall=Rect2(x-(49 if theme==0 else 60),60,109,807)
 		canvas.draw_texture_rect_region(Kingdom.FORTS,Rect2(wall.position+Vector2(5,3),wall.size),Kingdom.WALLS[theme],Color("11162260"))
-		canvas.draw_texture_rect_region(Kingdom.FORTS,wall,Kingdom.WALLS[theme])
+		canvas.draw_texture_rect_region(Kingdom.FORTS,wall,Kingdom.WALLS[theme],light)
 	else:
 		var center=landmark.get_center()
 		sprite(canvas,"shadow",center+Vector2(4,52),174,Color(1,1,1,0.75))
-		Kingdom.building(canvas,theme,landmark)
+		Kingdom.building(canvas,theme,landmark,light)
 		if theme==Place.SHRINE:
 			sprite(canvas,"halo"+str(1+int(time*7)%6),center+Vector2(-1,11),48+5*sin(time*3),Color(0.6,0.88,1,0.8))
+	DayView.sky_wash(canvas,Rect2(0,60,1090,807),day_time)
 	for t in a.towers:
 		var pos=a.motion.center(t.cell)+Vector2(-38 if theme==0 else 0,23)
 		canvas.draw_rect(Rect2(pos,Vector2(40,4)),canvas.INK)

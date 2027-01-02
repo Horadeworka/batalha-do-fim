@@ -5,6 +5,9 @@ const AREA=Rect2(12,70,216,170)
 const BAR=Rect2(12,70,216,26)
 var folded=false
 
+func blocks(pointer: Vector2) -> bool:
+	return (BAR if folded else AREA).has_point(pointer)
+
 func point(p: Vector2) -> Vector2:
 	return Vector2(12,84)+p*Vector2(0.198,0.188)
 
@@ -17,6 +20,10 @@ func site_at(game,pos: Vector2) -> int:
 			best=d
 			id=i
 	return id
+
+func hovered_site(game, pointer: Vector2) -> int:
+	if folded or not AREA.has_point(pointer) or BAR.has_point(pointer): return -1
+	return site_at(game,pointer)
 
 func click(v,event) -> bool:
 	if not event.pressed or event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]: return false
@@ -32,12 +39,12 @@ func click(v,event) -> bool:
 		v.send_to(id)
 	return true
 
-func draw(v):
+func draw(v,light: Color):
 	var rect=BAR if folded else AREA
 	v.draw_rect(rect.grow(2),Kingdom.BRASS)
 	var hot=-1
 	if not folded:
-		v.draw_texture_rect(Kingdom.VALLEY,AREA,false,Color("878f89"))
+		v.draw_texture_rect(Kingdom.VALLEY,AREA,false,Color("878f89")*light)
 		for g in v.game.groups:
 			if g.at>=0: continue
 			var start=point(g.pos)

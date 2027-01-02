@@ -6,12 +6,12 @@ const Scene = preload("res://src/Combate/combate.tscn")
 const Game = preload("res://src/Combate/modelo/match.gd")
 # Índices estáveis do protocolo. Os últimos campos de Site e Soldier são opcionais.
 enum SideField { STOCK, EXTRA, GOLD, WORKER, QUARRY }
-enum SiteField { KIND, PROGRESS, CLAIM, LOCKED, CONTESTED, TOWERS, EVENTS, SPAWNED, TERRAIN }
+enum SiteField { KIND, PROGRESS, CLAIM, LOCKED, CONTESTED, TOWERS, EVENTS, SPAWNED, FORECAST, SPELLS, TERRAIN }
 enum GroupField { ID, TEAM, POS, DEST, AT, UNITS, SLOT }
-enum SoldierField { NET_ID, KIND, HP, POSITION, GOAL, TARGET }
+enum SoldierField { NET_ID, KIND, HP, POSITION, GOAL, FROZEN_UNTIL, TARGET }
 
 static var TROOPS = Game.T.TROOPS
-const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103","dispatch":"COMB-104","merge":"COMB-105","split":"COMB-106","split_order":"COMB-106"}
+const ORDER_ERRORS = {"form":"COMB-101","send":"COMB-102","order":"COMB-103","dispatch":"COMB-104","merge":"COMB-105","split":"COMB-106","split_order":"COMB-106","scroll":"COMB-107"}
 const REJECTED = "Ordem recusada. Confira o batalhão e a reserva."
 
 static func error_id(command: Dictionary) -> String:
@@ -30,6 +30,7 @@ func present(shown: bool, enabled: bool):
 	if not shown or not enabled:
 		view.show_fields=false
 		view.picker.cancel_repeat()
+		view.utilities.finish(true)
 	if (not shown or not enabled) and view.visuals.arena: view.visuals.clear()
 	view.visible=shown
 	view.process_mode=Node.PROCESS_MODE_INHERIT if shown and enabled else Node.PROCESS_MODE_DISABLED
@@ -79,6 +80,10 @@ func execute(team: int, cmd: Dictionary) -> bool:
 		return model.join_groups(team,cmd.group,cmd.target)
 	var site = cmd.get("site")
 	if not model.valid_destination(site): return false
+	if cmd.get("op")=="scroll":
+		var kind = cmd.get("kind")
+		var point = cmd.get("point")
+		return kind is int and point is Vector2 and model.cast_scroll(team,site,kind,point)
 	if cmd.get("op")=="split" and cmd.get("group") is int and cmd.get("ids") is Array:
 		return model.split(team,cmd.group,site,cmd.ids)
 	if cmd.get("op")=="dispatch" and cmd.get("origin") is int and cmd.get("ids") is Array:
@@ -100,7 +105,7 @@ func execute(team: int, cmd: Dictionary) -> bool:
 
 func snapshot(full: bool) -> Dictionary:
 	var result := {elapsed=model.elapsed,health=model.health,news=model.news,winner=model.winner,
-		carts=model.carts,sites=[],groups=[],sides=[]}
+		carts=model.carts,sites=[],groups=[],sides=[],scroll_stock=model.scroll_stock.duplicate(true)}
 	for side in model.sides:
 		var values := []
 		values.resize(SideField.size())
@@ -122,6 +127,8 @@ func snapshot(full: bool) -> Dictionary:
 		data[SiteField.TOWERS] = a.towers
 		data[SiteField.EVENTS] = a.events
 		data[SiteField.SPAWNED] = site.spawned
+		data[SiteField.FORECAST] = site.forecast.duplicate()
+		data[SiteField.SPELLS] = a.scrolls.active.duplicate()
 		if full: data.append(PackedByteArray(a.terrain.values()))
 		result.sites.append(data)
 	for g in model.groups:
@@ -134,6 +141,7 @@ func snapshot(full: bool) -> Dictionary:
 			item[SoldierField.HP] = u.hp
 			item[SoldierField.POSITION] = u.location if g.at>=0 else null
 			item[SoldierField.GOAL] = u.goal
+			item[SoldierField.FROZEN_UNTIL] = u.frozen_until
 			if u.target: item.append(u.target.net_id)
 			soldiers.append(item)
 		var group := []
@@ -154,6 +162,7 @@ func display(data: Dictionary):
 	model.news=data.news
 	model.winner=data.winner
 	model.carts=data.carts
+	model.scroll_stock=data.scroll_stock.duplicate(true)
 	for t in 2:
 		var side = model.sides[t]
 		var values = data.sides[t]
@@ -166,6 +175,7 @@ func display(data: Dictionary):
 		var s = model.sites[i]
 		var row = data.sites[i]
 		s.kind=row[SiteField.KIND]
+		s.forecast=row[SiteField.FORECAST]
 		s.spawned=row[SiteField.SPAWNED]
 		s.progress=row[SiteField.PROGRESS]
 		s.claim=row[SiteField.CLAIM]
@@ -174,6 +184,8 @@ func display(data: Dictionary):
 		var a = s.arena
 		a.towers=row[SiteField.TOWERS]
 		a.events=row[SiteField.EVENTS]
+		a.scrolls.active=row[SiteField.SPELLS]
+		a.scrolls.now=model.elapsed
 		if a.events: a.serial=a.events.back()[Game.Arena.Event.SERIAL]
 		a.units.clear()
 		a.occupied.clear()
@@ -198,7 +210,7 @@ func display(data: Dictionary):
 		if chosen_id==g.id: projected_selection=g
 		for item in row[GroupField.UNITS]:
 			var u = units.get(item[SoldierField.NET_ID])
-			if not u: u=Game.T.create(item[SoldierField.KIND],g.team)
+			if not u: u=model.create_soldier(item[SoldierField.KIND],g.team)
 			u.net_id=item[SoldierField.NET_ID]
 			u.hp=item[SoldierField.HP]
 			var point=item[SoldierField.POSITION]
@@ -210,6 +222,7 @@ func display(data: Dictionary):
 				u.cell=model.sites[g.at].arena.motion.sample(point)
 			else: u.cell=null
 			u.goal=item[SoldierField.GOAL]
+			u.frozen_until=item[SoldierField.FROZEN_UNTIL]
 			u.target=null
 			if item.size()>SoldierField.TARGET: targets[u]=item[SoldierField.TARGET]
 			g.units.append(u)
@@ -230,3 +243,6 @@ func cancel_pending_formation():
 
 func finish_split(accepted: bool) -> void:
 	view.finish_split(accepted)
+
+func finish_scroll(accepted: bool) -> void:
+	view.utilities.finish(accepted)

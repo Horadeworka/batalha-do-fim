@@ -20,15 +20,18 @@ const SOURCE_ART = {
 
 var feudo: Node
 var badge_styles := {}
+@onready var landscape := Landscape.new()
 
 
 func _ready() -> void:
 	position=Vector2(-15,92)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var landscape := Landscape.new()
 	landscape.show_behind_parent = true
 	add_child(landscape)
 
+func set_daylight(light: Color) -> void:
+	landscape.modulate=light
+	self_modulate=Color.WHITE.lerp(light,0.40)
 func _draw() -> void:
 	if feudo == null:
 		return

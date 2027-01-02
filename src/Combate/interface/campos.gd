@@ -57,10 +57,13 @@ static func draw(view):
 	elif view.selection: caption="Seleção  ·  %d unidades" % view.selection.size()
 	view.label(X+202,Y+36,caption,16,view.TEXT)
 	var game=view.game
+	var pointer: Vector2 = view.get_local_mouse_position()
+	var hovered := -1
 	for i in 8:
 		var id=destination(view,i)
 		var site=game.sites[id]
 		var rect=row(i)
+		if rect.has_point(pointer): hovered=id
 		var p=rect.position
 		var locked=site.locked>0
 		var c=view.DIM if locked else view.TEXT
@@ -80,7 +83,7 @@ static func draw(view):
 		else:
 			view.Kingdom.building(view,site.kind,Rect2(p+Vector2(50,5),Vector2(50,48)),Color("ffffff66") if locked else Color.WHITE)
 			if locked:
-				detail="Tropas aguardam aqui"
+				detail="Renovação · movimento livre"
 				state="%d s" % ceili(site.locked)
 				tint=view.GOLD
 				view.box(p.x+300,p.y+45,100*site.locked/game.RESET_SECONDS,3,tint,1)
@@ -95,3 +98,4 @@ static func draw(view):
 		view.label(p.x+285,p.y+35,state,15,tint,130)
 		draw_gate(view,gate(i),available(view,id))
 	view.label(X,Y+586,"Clique direito na porta para enviar  ·  Solte Tab para fechar",15,view.DIM,WIDTH)
+	view.Kingdom.draw_forecast(view,hovered,pointer)

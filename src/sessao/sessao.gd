@@ -8,9 +8,10 @@ const Sala = preload("sala.gd")
 const MatchState = preload("../partida/partida.gd")
 var port := 38427
 const Catalog = preload("res://src/balanceamento/catalogo.tres")
-# Posições, destinos e eventos de combate agora usam pixels contínuos.
-const PROTOCOL_VERSION = "3"
+# Inclui estoque e efeitos de pergaminhos nos quadros de combate.
+const PROTOCOL_VERSION = "7"
 var balance_version := PROTOCOL_VERSION + "/" + Catalog.signature()
+var preferred_skills := {}
 const SILENCE_MS = 3000
 const TIMEOUT_MS = 10000
 var lan := preload("lan.gd").new()
@@ -118,7 +119,7 @@ func create(name_input: String):
 	code = Crypto.new().generate_random_bytes(8).hex_encode()
 	multiplayer.server_relay = false
 	multiplayer.multiplayer_peer = peer
-	room.join(1,nick,lan.ip)
+	room.join(1,nick,lan.ip,preferred_skills)
 	notice = "Sem rede LAN. Sala local disponível para testes com bots." if lan.ip=="127.0.0.1" else ""
 	opened.emit()
 
@@ -174,7 +175,7 @@ func _connected():
 	if joining:
 		me = multiplayer.get_unique_id()
 		awaiting_reply=true
-		var err := rpc_id(1,&"_join",code,nick,balance_version)
+		var err := rpc_id(1,&"_join",code,nick,balance_version,preferred_skills)
 		if err!=OK: _connection_error("LAN-203","Não foi possível enviar o pedido de entrada.","Enviar pedido",err)
 
 func _incoming(id: int):
@@ -209,7 +210,7 @@ func _finish(reason: String, error_id := "SALA-200"):
 	problem.emit(error_id,"Conexão com a sala encerrada",reason,log_text)
 
 @rpc("any_peer","reliable")
-func _join(key: String, name_input: String, version: String = ""):
+func _join(key: String, name_input: String, version: String = "", preferred: Dictionary = {}):
 	if not host or leaving:
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -218,7 +219,7 @@ func _join(key: String, name_input: String, version: String = ""):
 	if code == key and version!=balance_version:
 		error={code="SALA-107",reason="Balanceamento incompatível. Atualize o jogo para a mesma versão do anfitrião e tente novamente."}
 	elif code == key:
-		error = room.admit(id,name_input,peer.get_peer(id).get_remote_address())
+		error = room.admit(id,name_input,peer.get_peer(id).get_remote_address(),preferred)
 	if not error.is_empty():
 		_finish.rpc_id(id,error.reason,error.code)
 	else:
@@ -262,25 +263,28 @@ func edit_bot(action: String, target: int, version: int, slot := -1):
 		if room.edit_bot(me,action,target,version,slot): _sync()
 		else: problem.emit("SALA-401","Falha ao alterar bot","Confira as vagas e a composição atual da sala.",_diagnostic("Editar bot: "+action))
 
-func act(action: String):
+func act(action: String, payload: Dictionary = {}):
 	if not active or pending or lost:
 		return
 	if host:
-		_apply(1,action,room.revision)
+		_apply(1,action,room.revision,payload)
 	else:
 		pending = true
-		_request.rpc_id(1,action,room.revision)
+		var error := rpc_id(1,&"_request",action,room.revision,payload)
+		if error!=OK:
+			pending=false
+			problem.emit("SALA-403","Pedido não enviado","Confira a conexão com a sala e tente novamente.",_diagnostic("Alterar sala: "+action,error))
 		changed.emit()
 
 @rpc("any_peer","reliable")
-func _request(action: String, version: int):
+func _request(action: String, version: int, payload: Dictionary):
 	if host:
-		_apply(multiplayer.get_remote_sender_id(),action,version)
+		_apply(multiplayer.get_remote_sender_id(),action,version,payload)
 
-func _apply(id: int, action: String, version: int):
+func _apply(id: int, action: String, version: int, payload: Dictionary):
 	if not room.players.has(id) or room.phase in ["playing","paused"]:
 		return
-	var ok := room.act(id,action,version)
+	var ok := room.act(id,action,version,payload)
 	if ok and action == "start":
 		deadline = Time.get_ticks_msec()+5000
 		countdown = 5

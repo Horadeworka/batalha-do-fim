@@ -101,9 +101,19 @@ func run():
 	var send={op="send",site=2,group=g.id}
 	assert(not game.receive(2,game.token,game.epoch,send))
 	assert(game.receive(3,game.token,game.epoch,send))
+	var scroll := {op="scroll",site=0,kind=battle.Scrolls.Kind.BURN,point=Vector2(530,430)}
+	assert(not game.receive(1,game.token,game.epoch,scroll))
+	assert(game.receive(3,game.token,game.epoch,scroll))
+	assert(not game.receive(3,game.token,game.epoch,scroll))
+	assert(battle.scroll_stock[0][battle.Scrolls.Kind.BURN]==0 and battle.sites[0].arena.scrolls.active.size()==1)
+	battle.elapsed=240.0
+	game.broadcast()
+	assert(f.match_day_time==240.0 and f.hud.day_clock.elapsed==240.0)
 	game.state(room.players,room.revision+1,true,"queda")
 	assert(not game.receive(3,game.token,game.epoch,formation))
 	assert(not game.running and not f.can_process())
+	game._process(5.0)
+	assert(battle.elapsed==240.0 and f.hud.day_clock.elapsed==240.0)
 	game.state(room.players,room.revision+2,false,"")
 	battle.sides[0].gold=200
 	battle.sides[0].worker=1
@@ -133,6 +143,16 @@ func run():
 	view.set_sidebar_tab(view.SidebarTab.RECRUIT)
 	assert(not view.allied_report.is_visible_in_tree() and view.can_process())
 	client.free()
+	var remote_manager=SessionGame.new("local",1,room.players,4)
+	# O cliente usa o relógio projetado, independentemente do relógio das filas locais.
+	root.add_child(remote_manager)
+	remote_manager.state(room.players,room.revision,false,"")
+	var remote_frame=remote_manager.battle.snapshot(true)
+	remote_frame.elapsed=180.0
+	remote_manager.consume({frame=remote_frame})
+	assert(remote_manager.estate.view.match_day_time==180.0)
+	assert(remote_manager.estate.view.hud.day_clock.elapsed==180.0)
+	remote_manager.free()
 	var next=SessionGame.new("local",2,room.players,1)
 	root.add_child(next)
 	assert(next.battle.model.groups.is_empty() and next.estate.view.dispatched==0)

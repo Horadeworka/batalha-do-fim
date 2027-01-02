@@ -92,8 +92,8 @@ func test_combat(troops):
 	lancer.apply_attack(rider, terrain)
 	assert(is_equal_approx(rider.hp, rider.definition.health - expected))
 	var injured = rider.hp
-	healer.apply_attack(rider, terrain)
-	assert(rider.hp > injured)
+	healer.apply_attack(rider, terrain,0.25)
+	assert(rider.hp==minf(rider.definition.health,injured+healer.stats.power))
 	rider.hp = rider.definition.health - 1
 	healer.apply_attack(rider, terrain)
 	assert(rider.hp == rider.definition.health)

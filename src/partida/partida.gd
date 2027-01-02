@@ -7,6 +7,7 @@ signal exit_requested
 const Battle = preload("combate.gd")
 const Estate = preload("feudo.gd")
 const Bots = preload("bots.gd")
+const Skills = preload("../balanceamento/habilidades.gd")
 var bots: Bots
 const Overlay = preload("../ui/partida.gd")
 var token: String
@@ -36,6 +37,9 @@ func _init(room: String, generation: int, players: Dictionary, local_id: int):
 	team=roster[me].team
 	manager=roster[me].role=="MngPlayer"
 	at_home=manager
+	for player in roster.values():
+		if player.role=="CombatPlayer":
+			battle.model.setup_skills(player.team,Skills.effects(player))
 
 func _ready():
 	stage.layer=3
@@ -45,7 +49,7 @@ func _ready():
 		bots=Bots.new(stage,roster)
 	if manager:
 		estate=Estate.new()
-		estate.mount(stage)
+		estate.mount(stage,false,Skills.effects(roster[me]))
 	add_child(overlay)
 	overlay.toggle_requested.connect(_toggle)
 	overlay.exit_requested.connect(exit_requested.emit)
@@ -68,6 +72,7 @@ func state(players: Dictionary, revision: int, paused: bool, reason: String):
 	if epoch != revision:
 		battle.cancel_pending_formation()
 		battle.finish_split(false)
+		battle.finish_scroll(true)
 	epoch=revision
 	started=true
 	running=not paused and battle.winner<0
@@ -105,13 +110,16 @@ func receive(source: int, key: String, version: int, action: Dictionary) -> bool
 		return true
 	if not accepts(source,"CombatPlayer",key): return false
 	if not battle.execute(roster[source].team,action):
-		_send(source,{error=Battle.REJECTED,error_id=Battle.error_id(action)})
+		var reason := "Confira o pergaminho, a área da batalha e a renovação do campo." if action.get("op")=="scroll" else Battle.REJECTED
+		_send(source,{error=reason,error_id=Battle.error_id(action)})
 		return false
 	if not roster[source].get("bot",false):
 		if action.op=="form":
 			_send(source,{frame=battle.snapshot(false),formed=battle.last_group,counts=action.counts})
 		elif action.op=="split_order":
 			_send(source,{frame=battle.snapshot(false),split_applied=true})
+		elif action.op=="scroll":
+			_send(source,{frame=battle.snapshot(false),scroll_cast=true})
 	return true
 
 func _send(id: int, packet: Dictionary):
@@ -134,11 +142,13 @@ func consume(packet: Dictionary):
 	if packet.has("error"):
 		if packet.get("error_id") == Battle.ORDER_ERRORS.form: battle.cancel_pending_formation()
 		if packet.get("error_id") == Battle.ORDER_ERRORS.split_order: battle.finish_split(false)
+		if packet.get("error_id") == Battle.ORDER_ERRORS.scroll: battle.finish_scroll(false)
 		overlay.warn(packet.get("error_id","COMB-100"),packet.error)
 		return
 	if me!=1: battle.display(packet.frame)
 	if packet.has("formed"): battle.formed(packet.formed,packet.counts)
 	if packet.get("split_applied",false): battle.finish_split(true)
+	if packet.get("scroll_cast",false): battle.finish_scroll(true)
 	if packet.has("summary") and packet.has("resources"):
 		battle.show_estate(packet.summary,packet.resources)
 	if estate:
@@ -146,6 +156,7 @@ func consume(packet: Dictionary):
 			estate.restore(packet.restore)
 			restored=true
 		estate.rewards(battle.benefits(team))
+		estate.sync_day_time(battle.model.elapsed)
 	if battle.winner>=0:
 		running=false
 		overlay.show_status("Vitória do Time %s\nO portão inimigo caiu." % ["Azul","Vermelho"][battle.winner])

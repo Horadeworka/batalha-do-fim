@@ -20,4 +20,16 @@
 
 Em [match.gd](match.gd), `arrive` reúne todos os batalhões aliados presentes, inclusive ao criar defensores na base. A ordem tática com seleção parcial valida o ponto, o alvo e os soldados antes de criar e mover o destacamento no mesmo passo. O anfitrião rejeita a ordem com COMB-106 se a vaga ou a seleção já não forem válidas. Entre campos, `dispatch` separa e envia os soldados quando a seleção ocupa só parte do batalhão de origem. Confira [test_division](../../../tests/combate.gd).
 
-Em [arena.gd](arena.gd), a ordem cancela a espera ociosa. A recarga do golpe continua valendo. [movimento.gd](movimento.gd) calcula o avanço em pixels, separa vizinhos e distribui destinos de grupo. A simulação usa a posição contínua e a apresentação interpola o deslocamento. O índice retangular serve para consultar o terreno e posicionar reforços. Os ataques usam distância euclidiana. [O teste de movimento](../../../tests/movimento.gd) confere trajetos retos e o ponto final fracionário no cliente e no anfitrião.
+No mapa estratégico, cada batalhão marcha à média das velocidades de seus integrantes vivos. A velocidade individual usa o tempo base da ficha da tropa e a escala `MARCH_STEP_PIXELS` do [balanceamento da partida](../../balanceamento/configuracoes/partida.tres). Divisão e reunião de tropas passam a valer no próximo passo da marcha.
+
+Em [arena.gd](arena.gd), a ordem cancela a espera ociosa. A recarga do golpe continua valendo. [movimento.gd](movimento.gd) testa o segmento de cada passo contra unidades próximas e usa A* quando o caminho direto está bloqueado. A arena limita as buscas por passo, reaproveita a grade e mantém cada rota enquanto seus pontos intermediários continuam acessíveis. A simulação usa posições contínuas e a apresentação interpola o deslocamento. [O teste de movimento](../../../tests/movimento.gd) confere o contorno de um bloqueio em U, o destino ocupado e o ponto final fracionário no cliente e no anfitrião.
+
+Durante a renovação, [match.gd](match.gd) continua avançando as ordens de deslocamento, inclusive as de destacamentos. A arena aguarda o fim da renovação para retomar ataques, e o campo retoma a disputa no passo seguinte à transformação. A partida consome o primeiro tipo de uma fila de três e sorteia um novo para o fim da fila.
+
+### Dia e noite
+
+O [ciclo](../../tempo/ciclo_dia.gd) usa o tempo da partida e repete Amanhecer (1 min), Dia (2 min), Anoitecer (1 min) e Noite (2 min). A arena consulta o alinhamento de cada tropa na ficha e aplica o multiplicador ao dano de ataques e cerco no momento do golpe. Cura e torres usam seus valores habituais. Confira fases, dano e retorno ao amanhecer em [combate.gd](../../../tests/combate.gd).
+
+### Pergaminhos
+
+[match.gd](match.gd) valida a arena, a renovação e a carga da equipe antes de lançar. [pergaminhos.gd](pergaminhos.gd) aplica a área a aliados e inimigos. Congelar suspende movimento, ataques e transferências das tropas atingidas por 3 s. Queimar causa até 8 de dano por segundo por 4 s enquanto cada tropa está na área, com a defesa do terreno. A explosão de vento empurra instantaneamente para fora do centro e usa as colisões do movimento tático. A pausa da partida congela a duração dos efeitos. O [teste](../../../tests/pergaminhos.gd) cobre consumo, efeitos, limites e projeção.

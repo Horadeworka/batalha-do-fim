@@ -6,7 +6,8 @@ extends Resource
 @export var COMBAT_RATE: float
 @export var NORMAL_GROUPS: int
 @export var EXTRA_GROUPS: int
-@export var MARCH_SPEED: int
+## Distância no mapa estratégico por passo base de uma unidade.
+@export var MARCH_STEP_PIXELS: float
 @export var CART_SPEED: int
 @export var SIM_BOT_INTERVAL: int
 @export var SIM_BOT_COUNTS: Dictionary[String,int] = {}

@@ -2,6 +2,7 @@ extends RefCounted
 const C=preload("res://src/Combate/visual/catalogo.gd")
 const T=preload("res://src/Combate/modelo/troops.gd")
 const Field=preload("res://src/Combate/visual/campo.gd")
+const SpellArt = preload("pergaminhos.gd")
 enum State { IDLE, MOVE, ATTACK_MELEE, ATTACK_RANGED, CAST, HEAL, HIT, DEFEND, DEATH }
 # Uma instância por soldado visível. O modelo pode removê-lo antes da queda.
 class Actor:
@@ -229,9 +230,10 @@ func attack_frame(s:Actor,d:Dictionary) -> int:
 func ellipse(c,p,r,color):
 	ground.sprite(c,"ring",p,2*r,color)
 
-func draw(c,hover):
+func draw(c,hover,day_time: float,effect_time: float):
 	if not ground.mesh: return
-	ground.draw(c,arena,clock,hover)
+	ground.draw(c,arena,clock,day_time)
+	SpellArt.draw_zones(c,arena.scrolls.active,effect_time)
 	var mouse=c.under_cursor(arena,c.get_local_mouse_position())
 	for s in active:
 		var u:=s.unit
@@ -245,7 +247,9 @@ func draw(c,hover):
 			if u in c.selection and u.goal!=null:
 				ellipse(c,u.goal,13,c.GOLD)
 			if u in c.selection and u.target: ellipse(c,u.target.pos,22,Color.ORANGE_RED)
-	for s in active: soldier(c,s,mouse)
+	for s in active:
+		soldier(c,s,mouse)
+		if s.state!=State.DEATH and s.unit.frozen_until>day_time: SpellArt.frozen(c,s.pos+s.advance)
 	for shot in shots: projectile(c,shot)
 	for hit in strikes:
 		var t=(clock-hit.time)/0.36
@@ -307,10 +311,10 @@ func soldier(c:CanvasItem,s:Actor,mouse):
 		for j in (4 if active.size()>140 else 7):
 			var point=p+Vector2.from_angle(j*2.4)*f*21-Vector2(0,24*f if s.heal else 12*f*(1-f))
 			c.draw_circle(point,1.6,Color(Color.GREEN_YELLOW if s.heal else Color.GOLD,1-f))
-	if not dead and (u in c.selection or s.hp<u.definition.health or u==mouse):
+	if not dead and (u in c.selection or s.hp<u.max_health or u==mouse):
 		var bar=(s.pos+s.advance).round()-Vector2(13,23)
 		c.draw_rect(Rect2(bar,Vector2(26,5)),Color("191817"))
-		c.draw_rect(Rect2(bar+Vector2.ONE,Vector2(24*s.hp/u.definition.health,3)),c.TEAM[u.team])
+		c.draw_rect(Rect2(bar+Vector2.ONE,Vector2(24*s.hp/u.max_health,3)),c.TEAM[u.team])
 
 func projectile(c,b):
 	var t=(clock-b.launch)/b.travel

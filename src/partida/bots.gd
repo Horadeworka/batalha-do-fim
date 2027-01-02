@@ -4,6 +4,7 @@ static var Rules = preload("res://src/balanceamento/catalogo.tres").bots
 # Somente o anfitrião mantém estes controladores. O relógio vem da partida.
 const Estate = preload("feudo.gd")
 const Battle = preload("combate.gd")
+const Skills = preload("../balanceamento/habilidades.gd")
 var teams := {}
 var estates := {}
 var decision_in := 0.0
@@ -15,7 +16,7 @@ func _init(parent: Node, players: Dictionary):
 		teams[id]=p.team
 		if p.role=="MngPlayer":
 			var estate=Estate.new()
-			estate.mount(parent,true)
+			estate.mount(parent,true,Skills.effects(p))
 			estates[id]=estate
 
 func controls(id: int) -> bool:

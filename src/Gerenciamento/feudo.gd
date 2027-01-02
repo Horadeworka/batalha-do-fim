@@ -5,6 +5,8 @@ var simulation_only := false
 
 static var Reward = preload("res://src/balanceamento/catalogo.tres").beneficios
 const Settings = preload("res://src/Gerenciamento/configuracao.gd")
+const DayView = preload("res://src/ui/relogio_dia.gd")
+const Skills = preload("res://src/balanceamento/habilidades.gd")
 const Economy = preload("res://src/Gerenciamento/economia/estoque.gd")
 
 const Catalog = preload("res://src/balanceamento/catalogo/catalogo.gd")
@@ -37,8 +39,11 @@ var houses: Array[Vector2] = []
 var grid := preload("res://src/Gerenciamento/mapa/navegacao.gd").new()
 
 var clock_time := 0.0
+var match_day_time := -1.0
 var dispatched := 0
 var quarry_bonus := false
+var skill_effects := {}
+var gathering_factors: Array[float] = [1.0,1.0,1.0,1.0]
 
 var placing_house := false
 const DEFAULT_MESSAGE = "Selecione trabalhadores e clique com o botão direito em uma fonte."
@@ -58,17 +63,27 @@ func _ready() -> void:
 	studies = Studies.new(CATALOG, economy)
 	worker_queue = Production.new(CATALOG, studies, free_slots, false)
 	barracks_queue = Production.new(CATALOG, studies, free_slots, true)
+	barracks_queue.military_time_factor=Skills.factor(skill_effects,"training",-1.0)
+	studies.research_factor=Skills.factor(skill_effects,"research",-1.0)
+	for i in stock.size():
+		stock[i]+=skill_effects.get("supplies",0)
+		gathering_factors[i]=Skills.factor(skill_effects,"gathering")
+	economy.gold+=skill_effects.get("treasury",0)
+	gathering_factors[Settings.ResourceKind.WOOD]+=skill_effects.get("logging",0)/100.0
+	gathering_factors[Settings.ResourceKind.IRON]+=skill_effects.get("mining",0)/100.0
+	gathering_factors[Settings.ResourceKind.STONE]+=skill_effects.get("mining",0)/100.0
 	worker_queue.trained.connect(spawn_trained)
 	barracks_queue.trained.connect(spawn_trained)
 	houses.append(Settings.STARTER_HOUSE)
 	grid.rebuild(houses,units)
-	for i in range(Settings.Balance.INITIAL_WORKERS):
+	for i in range(Settings.Balance.INITIAL_WORKERS+skill_effects.get("settlers",0)):
 		add_unit(worker_queue.definitions.worker, Settings.WORK_POST + Vector2(45, (i - 1) * 30))
 	add_unit(barracks_queue.definitions[Settings.Balance.INITIAL_SOLDIER], Settings.BUILDINGS["Quartel"] + Vector2(46, 24))
 	if simulation_only: return
 	map.feudo = self
 	hud.feudo = self
 	hud.build_ui()
+	update_daylight()
 
 func add_unit(definition: Catalog.Unit, pos: Vector2) -> void:
 	var unit := {"id": next_unit_id, "gathered": 0, "worksite": Vector2i(-1, -1), "specialized": false, "source": -1, "carry": 0.0,
@@ -79,7 +94,7 @@ func add_unit(definition: Catalog.Unit, pos: Vector2) -> void:
 	next_unit_id += 1
 
 func capacity() -> int:
-	return Settings.Balance.BASE_HOUSING + (Settings.Balance.house.vagas + studies.extra_housing) * houses.size()
+	return Settings.Balance.BASE_HOUSING + skill_effects.get("housing",0) + (Settings.Balance.house.vagas + studies.extra_housing) * houses.size()
 
 func resource_totals() -> Dictionary:
 	return {stock=stock, gold=economy.gold, population=population(), capacity=capacity()}
@@ -251,8 +266,15 @@ func command(pos: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+	if not simulation_only and match_day_time<0.0: update_daylight()
 	if hud.visible and not simulation_only: hud.update_ui()
 	if not simulation_only and not hud.gathering.visible: map.queue_redraw()
+
+func update_daylight() -> void:
+	var elapsed := match_day_time if match_day_time>=0.0 else clock_time
+	var light := DayView.terrain_tint(elapsed)
+	map.set_daylight(light)
+	hud.set_daylight(elapsed,light)
 
 func advance(delta: float) -> void:
 	clock_time += delta
@@ -366,7 +388,8 @@ func dispatch() -> void:
 	message = "%d soldado(s) seguindo para fora do feudo." % count
 
 func worker_rate(unit: Dictionary) -> float:
-	return gathering_rate(unit.source) + worksites.bonus(unit)
+	var kind: int = sources[unit.source].kind
+	return (gathering_rate(unit.source) + worksites.bonus(unit))*gathering_factors[kind]
 
 func worksite_workers(source_id: int, tile: Vector2i) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []

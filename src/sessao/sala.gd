@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Nickname = preload("../perfil/apelido.gd")
+const Skills = preload("../balanceamento/habilidades.gd")
 const ROLES = ["CombatPlayer", "MngPlayer"]
 var players := {}
 var phase := "lobby"
@@ -72,10 +73,10 @@ func recovered(id: int):
 static func valid(name: String) -> bool:
 	return Nickname.valid(name)
 
-func join(id: int, nick: String, ip: String) -> String:
-	return admit(id,nick,ip).get("reason","")
+func join(id: int, nick: String, ip: String, preferred: Dictionary = {}) -> String:
+	return admit(id,nick,ip,preferred).get("reason","")
 
-func admit(id: int, nick: String, ip: String) -> Dictionary:
+func admit(id: int, nick: String, ip: String, preferred: Dictionary = {}) -> Dictionary:
 	if not valid(nick):
 		return {code="SALA-101",reason="Use de 3 a 16 letras ou números."}
 	if phase == "paused" and reserved.has(nick.to_lower()):
@@ -110,18 +111,27 @@ func admit(id: int, nick: String, ip: String) -> Dictionary:
 			slot=candidate
 			break
 	players[id] = {nick=nick, ip=ip, team=slot%2, seat=free_seat(slot%2), role=ROLES[slot/2], offline=false}
+	var saved := Skills.profile_allocations(preferred)
+	if not saved.is_empty(): players[id].skills=saved
 	revision += 1
 	return {}
 
-static func complete(roster: Dictionary) -> bool:
+static func has_required_roles(roster: Dictionary) -> bool:
+	if roster.size()!=4: return false
 	var slots := {}
 	for p in roster.values():
-		if p.offline or p.team not in [0,1] or p.role not in ROLES:
+		if p.team not in [0,1] or p.role not in ROLES:
 			return false
 		slots[[p.team,p.role]] = true
-	return roster.size() == 4 and slots.size() == 4
+	return slots.size()==4
 
-func act(id: int, action: String, version: int) -> bool:
+static func complete(roster: Dictionary) -> bool:
+	if not has_required_roles(roster): return false
+	for p in roster.values():
+		if p.offline: return false
+	return true
+
+func act(id: int, action: String, version: int, payload: Dictionary = {}) -> bool:
 	if not players.has(id) or players[id].offline:
 		return false
 	if action == "cancel" and phase == "countdown" and version == revision:
@@ -135,6 +145,10 @@ func act(id: int, action: String, version: int) -> bool:
 			p.seat=free_seat(1-p.team)
 			p.team=1-p.team
 		"role": p.role = ROLES[1-ROLES.find(p.role)]
+		"skills":
+			if payload.get("role")!=p.role or not Skills.valid(p.role,payload.get("ranks")): return false
+			if not p.has("skills"): p.skills={}
+			p.skills[p.role]=payload.ranks.duplicate()
 		"start":
 			if id != 1 or not complete(players):
 				return false

@@ -16,9 +16,11 @@ Troque o último argumento pelo script desejado. Confira o marcador final de suc
 | --- | --- |
 | Dependências, definições, defesa, cura e mercado | [modulos.gd](modulos.gd) |
 | Composição, ordens, atalhos e cerco | [combate.gd](combate.gd) e [cerco.gd](cerco.gd) |
+| Consumo, efeitos de área e sincronização dos pergaminhos | [pergaminhos.gd](pergaminhos.gd), [integracao.gd](integracao.gd) e [bots_lan.gd](bots_lan.gd) |
 | Marcha, mapa, coleta e animação | [movimento.gd](movimento.gd) e [visual.gd](visual.gd) |
 | Reforços, projeção e estado de cliente | [integracao.gd](integracao.gd) e [projecao.gd](projecao.gd) |
 | Menu, permissões, catálogo e avisos | [menu.gd](menu.gd), [regras.gd](regras.gd) e [erros.gd](erros.gd) |
+| Árvores de habilidades e efeitos de início | [habilidades.gd](habilidades.gd) e [bots_lan.gd](bots_lan.gd) |
 | Cliques, volumes e mudo | [audio.gd](audio.gd) usa uma configuração temporária na pasta .godot. |
 | Decisões de bots e sala mista | [bots.gd](bots.gd) e [bots_lan.gd](bots_lan.gd) |
 | Partida com processos separados | [local.gd](local.gd) inicia quatro instâncias de [lan.gd](lan.gd) com argumentos e logs próprios. Execute o lançador. |

@@ -7,7 +7,42 @@ const Battle=preload("../src/partida/combate.gd")
 func _initialize():
 	run.call_deferred()
 
+func test_detour() -> void:
+	var arena := Battle.Game.Arena.new()
+	var mover := Battle.Game.T.create(2,0)
+	arena.units.append(mover)
+	arena.place(mover,Vector2i(8,9))
+	var blockers := {}
+	var cells := [Vector2i(10,8),Vector2i(10,9),Vector2i(10,10)]
+	for x in range(6,11):
+		cells.append(Vector2i(x,7))
+		cells.append(Vector2i(x,11))
+	for cell in cells:
+		var ally := Battle.Game.T.create(2,0)
+		arena.units.append(ally)
+		arena.place(ally,cell)
+		blockers[ally]=ally.location
+	var destination := arena.motion.center(Vector2i(18,9))
+	arena.order([mover],destination)
+	for step in 1000:
+		arena.tick(0.025,false)
+		for ally in blockers:
+			assert(ally.location==blockers[ally])
+			assert(ally.location.distance_to(mover.location)>=arena.Motion.GAP-0.01)
+		if mover.goal==null: break
+	assert(mover.location.is_equal_approx(destination))
+	# Uma ordem para um ponto ocupado deve parar numa vaga vizinha.
+	var occupied_point: Vector2 = blockers.values()[1]
+	arena.order([mover],occupied_point)
+	for step in 1000:
+		arena.tick(0.025,false)
+		if mover.goal==null: break
+	assert(mover.goal==null and mover.location.distance_to(occupied_point)>=arena.Motion.GAP-0.01)
+	assert(mover.location.distance_to(occupied_point)<=arena.Motion.GAP*1.5)
+	print("DESVIO TÁTICO OK")
+
 func run():
+	test_detour()
 	var grid=Grid.new(Vector2(40,50),24)
 	for x in 6:
 		for y in 6:

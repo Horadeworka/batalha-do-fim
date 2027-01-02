@@ -4,6 +4,7 @@ const CATALOG = preload("res://src/balanceamento/catalogo.tres")
 static var COUNT = CATALOG.CLASSES.size()
 const Definition = preload("res://src/balanceamento/catalogo/unidade.gd")
 const Stats = preload("res://src/balanceamento/catalogo/combate.gd")
+const Skills = preload("res://src/balanceamento/habilidades.gd")
 static var GUARDIAN = CATALOG.CLASSES.find("guardian")
 static var TROOPS: Dictionary[String, int] = {}
 static var _definitions: Array[Definition] = []
@@ -40,32 +41,47 @@ class Unit:
 		get: return stats.index
 	var team: int
 	var hp: float
+	var max_health: float
+	var attack_factor := 1.0
+	var march_factor := 1.0
+	var route_factor := 1.0
+	var maneuver_factor := 1.0
 	var cell=null
 	var goal=null
 	var target=null
 	var delay=randf()
 	var location := Vector2.ZERO
 	var reload_left := 0.0
+	var frozen_until := 0.0
 	var boost := 1.0
 
-	func _init(troop: Definition, side: int):
+	func _init(troop: Definition, side: int, effects: Dictionary):
 		definition = troop
 		stats = troop.combat
 		team = side
-		hp = troop.health
+		max_health = troop.health*Skills.factor(effects,"vitality")
+		hp = max_health
+		attack_factor = Skills.factor(effects,"offense")
+		march_factor = Skills.factor(effects,"march")
+		route_factor = Skills.factor(effects,"route")
+		maneuver_factor = Skills.factor(effects,"maneuver")
+
+	func movement_speed(scale: float, strategic := false) -> float:
+		var speed := definition.movement_speed(scale)*march_factor
+		return speed*route_factor if strategic else speed*maneuver_factor
 
 	func receive_damage(amount: float, terrain: int) -> void:
 		hp -= amount * (1.0 - stats.defense_at(terrain) / 100.0)
 
-	func apply_attack(target_unit: Unit, terrain: int) -> void:
+	func apply_attack(target_unit: Unit, terrain: int, lawful_bonus := 0.0) -> void:
 		var power := stats.power * boost
 		if team == target_unit.team:
 			if stats.can_heal:
-				target_unit.hp = minf(target_unit.definition.health, target_unit.hp + power)
+				target_unit.hp = minf(target_unit.max_health, target_unit.hp + power)
 			return
 		if target_unit.stats.mounted:
 			power *= stats.against_mounted
-		target_unit.receive_damage(power * stats.damage_factor, terrain)
+		target_unit.receive_damage(power * attack_factor * stats.damage_factor * stats.day_damage_multiplier(lawful_bonus), terrain)
 
-static func create(kind: int, team: int) -> Unit:
-	return Unit.new(definition(kind), team)
+static func create(kind: int, team: int, effects: Dictionary = {}) -> Unit:
+	return Unit.new(definition(kind), team, effects)

@@ -21,6 +21,7 @@ var reserved := 0
 var uses_population := true
 var studies: Studies
 var free_slots: Callable
+var military_time_factor := 1.0
 
 func _init(catalog: Catalog, research: Studies, vacancies: Callable, military: bool) -> void:
 	studies = research
@@ -32,7 +33,7 @@ func _init(catalog: Catalog, research: Studies, vacancies: Callable, military: b
 
 func duration(unit: Catalog.Unit) -> float:
 	if unit.military:
-		return maxf(0.1, unit.seconds - studies.military_seconds_saved)
+		return maxf(0.1,(unit.seconds - studies.military_seconds_saved)*military_time_factor)
 	return unit.seconds
 
 func blocked_reason(id: String) -> String:

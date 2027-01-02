@@ -106,7 +106,6 @@ func draw(view, stock: Array, available: bool):
 	view.draw_line(Vector2(LEFT,666),Vector2(LEFT+WIDTH,666),Hud.BUTTON)
 	if view.observer:
 		view.label(LEFT,819,"Somente observação",16,Hud.GOLD,WIDTH)
-		view.button(LEFT,837,WIDTH,42,"Voltar ao mapa   ·   Esc",view.close,false,view.field>=0)
 		return
 	view.label(LEFT,691,"PREENCHIMENTO RÁPIDO",16,Hud.GOLD)
 	for i in view.Formation.Catalog.formations.size():
@@ -123,7 +122,5 @@ func draw(view, stock: Array, available: bool):
 		view.button(LEFT,837,WIDTH,42,"Cancelar   ·   Esc",view.close,false,not view.forming)
 	elif view.field>=0 and view.selection:
 		view.button(LEFT,837,WIDTH,42,"Enviar seleção (%d) →"%view.selection.size(),view.choose_destination)
-	elif view.field>=0:
-		view.button(LEFT,837,WIDTH,42,"Voltar ao mapa   ·   Esc",view.close)
-	else:
+	elif view.field<0:
 		view.button(LEFT,837,WIDTH,42,"Cancelar   ·   Esc",view.close,false,not view.forming and (total>0 or view.origin>=0 or view.chosen!=null))

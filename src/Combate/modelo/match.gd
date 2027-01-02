@@ -8,11 +8,15 @@ static var CAPTURE_SECONDS = Balance.CAPTURE_SECONDS
 static var COMBAT_RATE = Balance.COMBAT_RATE
 const T = preload("res://src/Combate/modelo/troops.gd")
 const Arena = preload("res://src/Combate/modelo/arena.gd")
+const Scrolls = preload("res://src/Combate/modelo/pergaminhos.gd")
 const Economy = preload("res://src/Combate/modelo/economy.gd")
+const Day = preload("../../tempo/ciclo_dia.gd")
+const Skills = preload("../../balanceamento/habilidades.gd")
 const POS = [Vector2(550,728),Vector2(550,141),Vector2(283,305),Vector2(807,305),Vector2(144,480),Vector2(939,480),Vector2(382,552),Vector2(711,552)]
 # A posição geográfica permanece fixa. O tipo de local pode mudar após a captura.
 enum Place { SOUTH, NORTH, MINE, QUARRY, FORTRESS, SHRINE, VILLAGE, BARRACKS }
 const CAPTURABLE = [Place.MINE, Place.QUARRY, Place.FORTRESS, Place.SHRINE, Place.VILLAGE, Place.BARRACKS]
+const FORECAST_COUNT = 3
 static var Reward = preload("res://src/balanceamento/catalogo.tres").beneficios
 static var CASTLE_HP = Arena.Balance.CASTLE_HP
 static var places = {
@@ -27,7 +31,10 @@ static var places = {
 }
 
 var sides = [Economy.new(),Economy.new()]
+var scroll_stock := [Scrolls.starting_stock(),Scrolls.starting_stock()]
 var health = [CASTLE_HP,CASTLE_HP]
+var max_gate_health = [CASTLE_HP,CASTLE_HP]
+var skill_effects := [{},{}]
 var sites = []
 var groups = []
 var carts = []
@@ -40,10 +47,30 @@ var next_bot = 1.0
 
 func _init(integrated := false):
 	for i in POS.size():
-		sites.append({arena=Arena.new(i if i<2 else -1),kind=i,spawned=-1.0,progress=0.0,claim=-1,locked=0.0,contested=false})
+		var forecast := PackedByteArray()
+		if i>=2:
+			var previous := i
+			for step in FORECAST_COUNT:
+				previous=next_kind(previous)
+				forecast.append(previous)
+		sites.append({arena=Arena.new(i if i<2 else -1),kind=i,forecast=forecast,spawned=-1.0,progress=0.0,claim=-1,locked=0.0,contested=false})
 	for s in sides:
 		s.simulated = not integrated
 		s.tick(0)
+
+func setup_skills(team: int, effects: Dictionary) -> void:
+	skill_effects[team]=effects
+	max_gate_health[team]=CASTLE_HP*Skills.factor(effects,"gate")
+	health[team]=max_gate_health[team]
+	sites[team].arena.tower_damage_factor=Skills.factor(effects,"towers")
+	var reserves = sides[team].stock
+	reserves[T.TROOPS.spearman]+=effects.get("vanguard",0)
+	reserves[T.TROOPS.bowman]+=effects.get("archers",0)
+	reserves[T.TROOPS.cavalryman]+=effects.get("cavalry",0)
+	reserves[T.GUARDIAN]+=effects.get("guard",0)
+
+func create_soldier(kind: int, team: int) -> T.Unit:
+	return T.create(kind,team,skill_effects[team])
 
 func mine(team):
 	return groups.filter(func(g): return g.team==team)
@@ -51,6 +78,10 @@ func mine(team):
 func site_name(id):
 	var title = places[sites[id].kind].title
 	return title if id < 2 else "%s · %s" % [title, FIELD_KEYS[id-2]]
+
+static func next_kind(current: int) -> int:
+	var offset := randi_range(1,CAPTURABLE.size()-1)
+	return CAPTURABLE[(CAPTURABLE.find(current)+offset)%CAPTURABLE.size()]
 
 # A vaga permanece com o batalhão mesmo que outros sejam eliminados ou unidos.
 func free_slot(team):
@@ -64,8 +95,22 @@ func strength(team):
 	for g in mine(team): n+=g.units.size()
 	return n
 
+func march_speed(units: Array) -> float:
+	var total := 0.0
+	for unit in units:
+		total+=unit.movement_speed(Balance.MARCH_STEP_PIXELS,true)
+	return total/units.size()
+
 func valid_destination(id) -> bool:
 	return id is int and id >= 0 and id < sites.size()
+
+func cast_scroll(team: int, site: int, kind: int, point: Vector2) -> bool:
+	if winner>=0 or team not in [0,1] or not valid_destination(site) or not Scrolls.valid(kind): return false
+	var destination: Dictionary = sites[site]
+	if destination.locked>0 or scroll_stock[team][kind]<=0 or not destination.arena.motion.valid(point): return false
+	scroll_stock[team][kind]-=1
+	destination.arena.scrolls.launch(destination.arena,kind,point,elapsed)
+	return true
 
 func form(team, counts, destination = null):
 	if destination == null: destination = team
@@ -85,7 +130,7 @@ func form(team, counts, destination = null):
 	for k in T.COUNT:
 		side.stock[k]-=counts[k]
 		for n in counts[k]:
-			var u = T.create(k,team)
+			var u := create_soldier(k,team)
 			u.net_id = u.get_instance_id()
 			g.units.append(u)
 	groups.append(g)
@@ -99,6 +144,7 @@ func find_group(team,id):
 
 func send(g,id):
 	if not valid_destination(id): return false
+	if g.at>=0 and g.dest!=id and g.units.any(func(u): return u.hp>0 and u.frozen_until>elapsed): return false
 	g.follow=0
 	if g.dest==id: return true
 	if g.at>=0: sites[g.at].arena.leave(g.units)
@@ -137,6 +183,7 @@ func dispatch(team,origin,id,ids):
 		moving.append_array(picked)
 		if picked.size()==g.units.size(): complete.append(g)
 	if moving.size()!=ids.size(): return false
+	if moving.any(func(u): return u.frozen_until>elapsed): return false
 	if complete.is_empty() and mine(team).size()>=sides[team].limit(): return false
 	var convoy
 	if complete.is_empty():
@@ -171,7 +218,8 @@ func split(team: int, group_id: int, site: int, ids: Array) -> bool:
 	return true
 
 func order(team: int, site: int, ids: Array, point: Vector2, target_id: int, split_group: int = 0) -> bool:
-	if not valid_destination(site) or sites[site].locked>0 or ids.size()>MAX_UNITS: return false
+	if not valid_destination(site) or ids.size()>MAX_UNITS: return false
+	if sites[site].locked>0 and target_id!=0: return false
 	var arena = sites[site].arena
 	if not arena.motion.valid(point): return false
 	var target = null
@@ -218,20 +266,24 @@ func reward(id,team,local):
 
 func resolve(id,dt):
 	var site = sites[id]
+	site.arena.scrolls.advance(site.arena,elapsed,dt,site.locked<=0)
 	if site.locked>0:
+		if site.arena.units or site.arena.events:
+			site.arena.tick(dt*COMBAT_RATE,false,false)
 		site.locked-=dt
 		if site.locked<=0.00001:
 			site.locked=0.0
-			var current := CAPTURABLE.find(site.kind)
-			var offset := randi_range(1, CAPTURABLE.size() - 1)
-			site.kind = CAPTURABLE[(current + offset) % CAPTURABLE.size()]
+			site.kind=site.forecast[0]
+			site.forecast.remove_at(0)
+			site.forecast.append(next_kind(site.forecast[-1]))
 			site.spawned=elapsed
 		return
 	var local = groups.filter(func(g): return g.at==id)
 	var teams = [0,0]
 	for g in local: teams[g.team]+=g.units.size()
 	site.contested=teams[0]>0 and teams[1]>0
-	if teams[0]+teams[1]>0 or not site.arena.events.is_empty(): site.arena.tick(dt*COMBAT_RATE,site.contested)
+	if teams[0]+teams[1]>0 or not site.arena.events.is_empty():
+		site.arena.tick(dt*COMBAT_RATE,site.contested,true,Day.damage_bonus(elapsed))
 	var won_battle=false
 	if id>=2 and site.contested:
 		var survivors=site.arena.units
@@ -244,7 +296,7 @@ func resolve(id,dt):
 			won_battle=true
 			site.contested=false
 			local=local.filter(func(g): return g.team==victor)
-	if site.contested or local.is_empty():
+	if site.contested or local.is_empty() or site.arena.units.is_empty():
 		site.progress=0
 		return
 	var team = local[0].team
@@ -262,10 +314,6 @@ func resolve(id,dt):
 		site.progress=0
 		site.locked=RESET_SECONDS
 		reward(id,team,local)
-		# As marchas continuam. Só as ações dentro da arena param até o próximo evento.
-		for unit in site.arena.units:
-			unit.goal = null
-			unit.target = null
 
 func tick(dt):
 	if winner>=0: return
@@ -295,7 +343,7 @@ func tick(dt):
 			if not leader: g.follow=0
 			elif g.dest!=leader.dest and send(g,leader.dest): g.follow=leader.id
 		if g.at<0:
-			g.pos=g.pos.move_toward(POS[g.dest],dt*Balance.MARCH_SPEED)
+			g.pos=g.pos.move_toward(POS[g.dest],dt*march_speed(g.units))
 			if g.pos==POS[g.dest]:
 				arrive(g)
 	for i in sites.size(): resolve(i,dt)

@@ -30,6 +30,7 @@ Abra `catalogo.tres` no Inspetor do Godot ou abra diretamente o arquivo da entid
 | `recursos/` | Preços de compra e venda, estoque inicial, nome, descrição e ícone de cada um dos quatro recursos. |
 | `construcoes/` | Casa e 25 construções de coleta. Cada construção de coleta indica o parceiro por ID para evitar referências circulares. |
 | `formacoes/` | Pesos por classe nos três perfis de formação. |
+| `habilidades.gd` | Caminhos, níveis, efeitos, orçamento e pré-requisitos das árvores de habilidades. |
 | `configuracoes/partida.tres`, `cerco.tres`, `simulacao.tres` | Batalhões, captura, marcha no mapa estratégico, caravanas, castelo, torres e simulação isolada. |
 | `configuracoes/feudo.tres`, `coleta.tres`, `madeira.tres` | População, ouro inicial, taxas de produção, adjacência e processamento. |
 | `configuracoes/beneficios.tres`, `bots.tres` | Recompensas e decisões automáticas. |

@@ -212,6 +212,10 @@ func test_shortcuts():
 	for i in 7:
 		key(v,[KEY_Q,KEY_W,KEY_E,KEY_R,KEY_A,KEY_S,KEY_D][i])
 		assert(v.field==(i+2 if i<6 else 0))
+	key(v,KEY_ESCAPE)
+	assert(v.field==0)
+	key(v,KEY_SPACE)
+	assert(v.field==-1)
 	key(v,KEY_1)
 	key(v,KEY_A)
 	assert(game.groups[0].dest==1 and v.field==6)
@@ -299,11 +303,28 @@ func test_renewal():
 	var hp=a.hp
 	b.hp-=1
 	var other_hp=b.hp
+	var forecast: PackedByteArray = site.forecast.duplicate()
+	var before: Vector2 = b.location
+	var destination := before+Vector2(0,90)
+	assert(not game.order(0,2,[b.net_id],a.location,a.net_id))
+	assert(game.order(0,2,[b.net_id],destination,0))
+	for i in 100:
+		game.tick(0.05)
+		assert(a.hp==hp and b.hp==other_hp and site.progress==0)
+		if b.goal==null: break
+	assert(b.location.is_equal_approx(destination) and site.locked>0)
+	assert(game.order(0,2,[b.net_id],before,0))
 	while site.locked>0:
 		game.tick(0.05)
 		assert(a.hp==hp and b.hp==other_hp and site.progress==0)
+	assert(site.kind==forecast[0] and site.forecast.slice(0,2)==forecast.slice(1))
+	assert(site.forecast[-1]!=forecast[-1])
 	game.tick(0.05)
 	assert(site.contested and a.hp<hp and b.hp<other_hp)
+	for kind in forecast.slice(1):
+		site.locked=0.05
+		game.resolve(2,0.05)
+		assert(site.kind==kind and site.forecast.size()==Game.FORECAST_COUNT)
 	print("RENOVAÇÃO OK")
 
 func test_map_input():
@@ -442,8 +463,6 @@ func test_division():
 	assert(not battle.execute(0,order) and game.groups.size()==1)
 	order.target=0
 	game.sites[2].locked=1.0
-	assert(not battle.execute(0,order) and game.groups.size()==1)
-	game.sites[2].locked=0.0
 	await process_frame
 	await process_frame
 	var second_point=arena.motion.center(Vector2i(17,12))
@@ -451,6 +470,7 @@ func test_division():
 	assert(actions.back().op=="split_order" and actions.back().ids==ids)
 	assert(game.groups.size()==2 and game.groups[1].units.size()==19 and g.units.size()==3)
 	assert(stayed.goal==previous_goal and u.goal.distance_to(second_point)<u.goal.distance_to(first_point))
+	game.sites[2].locked=0.0
 	assert(u.hp==hp and u.cell==cell and game.sites[2].arena.occupied[cell]==u)
 	assert(not battle.execute(0,actions.back()))
 	game.tick(0.05)
@@ -523,7 +543,80 @@ func test_immediate():
 	a.leave([u,enemy])
 	print("ORDENS IMEDIATAS OK")
 
+func test_march_speed() -> void:
+	var game := Game.new(true)
+	var infantry: int = Game.T.TROOPS.spearman
+	var cavalry: int = Game.T.TROOPS.cavalryman
+	var destination := 2
+	var groups := []
+	for mounted in [0,1,4]:
+		var counts: Array = Game.T.empty_counts()
+		counts[infantry]=4-mounted
+		counts[cavalry]=mounted
+		game.sides[0].receive(counts)
+		groups.append(game.form(0,counts,destination))
+
+	const STEP := 0.05
+	game.tick(STEP)
+	var walked := []
+	for group in groups: walked.append(Game.POS[0].distance_to(group.pos))
+	assert(absf(walked[1]-(3.0*walked[0]+walked[2])/4.0)<0.001)
+	assert(walked[2]>walked[0]*1.5)
+
+	var distance: float = Game.POS[0].distance_to(Game.POS[destination])
+	var elapsed := STEP
+	var arrivals := [0.0,0.0,0.0]
+	for i in 200:
+		game.tick(STEP)
+		elapsed+=STEP
+		for j in groups.size():
+			if arrivals[j]==0.0 and groups[j].at==destination: arrivals[j]=elapsed
+	for j in groups.size():
+		assert(arrivals[j]>0.0)
+		assert(absf(arrivals[j]-distance*STEP/walked[j])<=STEP+0.001)
+	assert(arrivals[2]<arrivals[1] and arrivals[1]<arrivals[0])
+	print("MARCHA: infantaria %.2f s, misto %.2f s, cavalaria %.2f s" % arrivals)
+
+func test_day_cycle() -> void:
+	var day = Game.Day
+	assert(day.phase(59.99)==day.Period.DAWN and day.phase(60.0)==day.Period.DAY)
+	assert(day.phase(179.99)==day.Period.DAY and day.phase(180.0)==day.Period.DUSK)
+	assert(day.phase(239.99)==day.Period.DUSK and day.phase(240.0)==day.Period.NIGHT)
+	assert(day.phase(359.99)==day.Period.NIGHT and day.phase(360.0)==day.Period.DAWN)
+	assert(day.damage_multiplier(day.Alignment.CHAOTIC,day.damage_bonus(90.0))==0.75)
+	assert(day.damage_multiplier(day.Alignment.CHAOTIC,day.damage_bonus(270.0))==1.25)
+	assert(day.damage_multiplier(day.Alignment.NEUTRAL,day.damage_bonus(270.0))==1.0)
+	for kind in Game.T.COUNT:
+		assert(Game.T.definition(kind).combat.alignment==day.Alignment.LAWFUL)
+
+	var game := Game.new(true)
+	var arena = game.sites[2].arena
+	var counts: Array = Game.T.empty_counts()
+	counts[Game.T.TROOPS.spearman]=1
+	for side in 2:
+		game.sides[side].receive(counts)
+		var group = game.form(side,counts,2)
+		group.pos=Game.POS[2]
+		game.arrive(group)
+		arena.place(group.units[0],Vector2i(11+side,9))
+	var attacker = arena.units[0]
+	var target = arena.units[1]
+	target.delay=10.0
+	var damage := []
+	for time in [5.0,90.0,195.0,270.0,365.0]:
+		game.elapsed=time
+		target.hp=target.definition.health
+		attacker.delay=0.0
+		attacker.reload_left=0.0
+		game.resolve(2,0.05)
+		damage.append(target.definition.health-target.hp)
+	assert(damage[0]>0.0 and damage[0]==damage[2] and damage[0]==damage[4])
+	assert(is_equal_approx(damage[1],damage[0]*1.25) and is_equal_approx(damage[3],damage[0]*0.75))
+	print("CICLO DO DIA OK")
+
 func run():
+	test_day_cycle()
+	test_march_speed()
 	test_immediate()
 	test_hold_to_add()
 	await test_division()

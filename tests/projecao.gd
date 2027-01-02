@@ -25,6 +25,7 @@ func run():
 	client.display(host.snapshot(true))
 	var v=client.view.visuals
 	var site=client.model.sites[2]
+	assert(site.forecast==model.sites[2].forecast)
 	v.update(site,0.01)
 	var a=model.sites[2].arena
 	a.order([a.units[0]],a.units[2].location,a.units[2])
@@ -36,6 +37,11 @@ func run():
 	client.display(data)
 	v.update(site,0.01)
 	assert(v.shots.size()==4)
+	var forecast: PackedByteArray = site.forecast.duplicate()
+	model.sites[2].locked=0.05
+	model.resolve(2,0.05)
+	client.display(host.snapshot(false))
+	assert(site.kind==forecast[0] and site.forecast.slice(0,2)==forecast.slice(1))
 	client.present(false,true)
 	assert(v.active.is_empty() and v.shots.is_empty() and not v.arena)
 	v.update(site,0.01)
